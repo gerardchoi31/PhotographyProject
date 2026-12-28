@@ -83,8 +83,15 @@ form.addEventListener("submit", event => {
     }
 });
 
-// The Back button can bring this page back as it was left.
-window.addEventListener("pageshow", () => setSaving(false));
+// The Back button can bring this page back as it was left, with times that may have been taken since.
+window.addEventListener("pageshow", event => {
+    setSaving(false);
+
+    if (event.persisted) {
+        popup.close();
+        refresh();
+    }
+});
 
 if (popup.open) {
     // Opened by the server for its messages. Only a script can open it over the page.

@@ -69,6 +69,7 @@ The page behind the Book now links. A visitor chooses a photographer, unless the
 - Customer and schedule are saved together or not at all, and simultaneous bookings for one slot save only one. Enforced in `BookingRepository` with a serializable transaction; not tested.
 - Every booking adds a new customer, even when the email is already stored, so the page never reveals whether an email is known.
 - Errors keep the visitor's entries, except a date or time that is no longer free, and appear beside their fields. The hours are loaded again after a refusal. Not tested.
+- After the browser's Back button, the photographer, date and times are chosen again, because browsers would restore them by position and could select different ones. A page the browser kept as it was refreshes its free times instead. Not tested.
 
 ## Data
 
@@ -82,7 +83,6 @@ Reads `Photographers` and `Schedules`; adds to `Customers` and `Schedules`. `Sch
 - Visitors cannot change or cancel a booking on the site. The photographer can approve or cancel it; see `photographer-bookings.md`.
 - Nothing limits how many bookings one visitor can submit.
 - Submitting twice can show the overlap message although the first booking was saved: without JavaScript, or when saving takes more than 10 seconds.
-- After the browser's Back button, the browser can select a different date or time from the one chosen, because the lists changed after the page loaded. The popup shows what is selected.
 - Choosing months that leave out the chosen date clears it, with a notice.
 - "Today" is the server's local date, which can differ from the visitor's.
 - Without JavaScript, the hours match the last date, photographer and From time only after Show times is pressed.

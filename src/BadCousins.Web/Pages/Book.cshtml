@@ -39,8 +39,10 @@
         <p class="booking-notice">That photographer isn’t available. Please choose another one.</p>
     }
 
-    @* The address carries a locked photographer, so the form has no second ID that could differ. *@
-    <form id="booking-form" method="post" asp-page="/Book" asp-route-photographerId="@Model.LockedPhotographer?.Id">
+    @* The address carries a locked photographer, so the form has no second ID that could differ.
+       Autocomplete is off because, after the Back button, browsers restore choices by their position in the form,
+       and the dates and times there may have changed. The details fields have their own values, so autofill still works. *@
+    <form id="booking-form" autocomplete="off" method="post" asp-page="/Book" asp-route-photographerId="@Model.LockedPhotographer?.Id">
         @* Pressing Enter uses the form's first button, which would otherwise be Show months. booking.js makes it
            open the popup, or save when the popup is open. Neither Book button checks the fields in the browser,
            because the empty ones in a closed popup would block it without a message. *@
