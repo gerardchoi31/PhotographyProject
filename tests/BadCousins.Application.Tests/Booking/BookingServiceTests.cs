@@ -12,7 +12,7 @@ public sealed class BookingServiceTests
     private static readonly DateOnly _today = new(2026, 6, 15);
 
     private static readonly BookingRequest _valid = new(
-        _today.AddDays(1), Hour(14), Hour(16), 2, "Test", "Visitor", "visitor@example.com", "555-0100");
+        _today.AddDays(1), Hour(14), Hour(16), 2, "Test", "Visitor", "visitor@example.com", "555-0100", "Wedding");
 
     private readonly FakeTimeProvider _time = new();
     private readonly FakeBookingRepository _repository = new();
@@ -40,7 +40,7 @@ public sealed class BookingServiceTests
 
         Assert.Equal(
             new NewBooking(
-                _today.AddDays(1), Hour(14), Hour(16), 2, "Test", "Visitor", "visitor@example.com", "555-0100"),
+                _today.AddDays(1), Hour(14), Hour(16), 2, "Test", "Visitor", "visitor@example.com", "555-0100", "Wedding"),
             Assert.Single(_repository.Saved));
     }
 
@@ -55,10 +55,21 @@ public sealed class BookingServiceTests
         Assert.Null(saved.Phone);
     }
 
+    [Theory]
+    [InlineData(" Birthday party ", "Birthday party")]
+    [InlineData("  ", null)]
+    [InlineData(null, null)]
+    public async Task Book_trims_the_event_type_and_saves_none_when_it_is_blank(string? entered, string? expected)
+    {
+        Assert.Empty(await BookAsync(_valid with { EventType = entered }));
+
+        Assert.Equal(expected, Assert.Single(_repository.Saved).EventType);
+    }
+
     [Fact]
     public async Task Book_returns_an_error_for_each_required_field_when_nothing_is_entered()
     {
-        var errors = await BookAsync(new BookingRequest(null, null, null, null, null, " ", null, null));
+        var errors = await BookAsync(new BookingRequest(null, null, null, null, null, " ", null, null, null));
 
         Assert.Equal(
             ["Date", "From", "To", "PhotographerId", "FirstName", "LastName", "Email"],
@@ -128,7 +139,8 @@ public sealed class BookingServiceTests
             FirstName = new string('a', 50),
             LastName = new string('b', 50),
             Email = new string('c', 243) + "@example.com",
-            Phone = new string('1', 20)
+            Phone = new string('1', 20),
+            EventType = new string('d', 100)
         }));
 
     [Fact]
@@ -139,10 +151,11 @@ public sealed class BookingServiceTests
             FirstName = new string('a', 51),
             LastName = new string('b', 51),
             Email = new string('c', 244) + "@example.com",
-            Phone = new string('1', 21)
+            Phone = new string('1', 21),
+            EventType = new string('d', 101)
         });
 
-        Assert.Equal(["FirstName", "LastName", "Email", "Phone"], errors.Select(error => error.Field));
+        Assert.Equal(["FirstName", "LastName", "Email", "Phone", "EventType"], errors.Select(error => error.Field));
         Assert.Empty(_repository.Saved);
     }
 

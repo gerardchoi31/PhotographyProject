@@ -68,7 +68,8 @@ internal sealed class BookingRepository(PhotographyDbContext db) : IBookingRepos
             FirstName = booking.FirstName,
             LastName = booking.LastName,
             Email = booking.Email,
-            Phone = booking.Phone
+            Phone = booking.Phone,
+            EventType = booking.EventType
         }
     };
 }

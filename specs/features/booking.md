@@ -51,7 +51,8 @@ The page behind the Book now links. A visitor chooses a photographer, unless the
 - Without a lock, the visitor chooses the photographer (Owner request). Either way, the customer and schedule both use that one (Owner request). The photographer in `Gallery:ExcludedPhotographerId` is not offered (Owner request). Tests: `GetPhotographers_leaves_out_the_excluded_photographer`, `Book_refuses_the_photographer_when_excluded_or_unknown`.
 - The date must be today or later, up to the end of the last year offered. Tests: `Book_accepts_the_first_and_last_dates_offered`, `Book_refuses_the_date_when_it_is_past_or_out_of_range`.
 - A From time already past today is refused. Test: `Book_refuses_the_start_time_when_it_has_passed_today`.
-- First name, last name and email are required; phone is optional. Email is required so the business can reply (Owner request). Lengths match the columns. Tests: `Book_returns_an_error_for_each_required_field_when_nothing_is_entered`, `Book_refuses_text_when_it_is_too_long_for_the_columns`.
+- First name, last name and email are required; phone and event type are optional. Email is required so the business can reply (Owner request). Lengths match the columns. Tests: `Book_returns_an_error_for_each_required_field_when_nothing_is_entered`, `Book_refuses_text_when_it_is_too_long_for_the_columns`.
+- Event type is free text on one line, saved with the customer (Owner request). Blank saves nothing. Test: `Book_trims_the_event_type_and_saves_none_when_it_is_blank`.
 - A booking that overlaps another for the same photographer is refused and nothing is saved (Owner request). Back-to-back bookings are allowed, and a cancelled booking leaves its time free (Owner request). The message suggests another time or date, not another photographer, so it is true on a locked page too. The rule is `BookingOverlap`. Tests: `Book_refuses_the_time_when_it_overlaps_another_booking`, `Book_accepts_back_to_back_bookings`, `Book_accepts_the_time_when_the_booking_there_is_cancelled`, `Book_suggests_only_another_time_or_date_when_the_time_is_taken`.
 - Customer and schedule are saved together or not at all, and simultaneous bookings for one slot save only one. Enforced in `BookingRepository` with a serializable transaction; not tested.
 - Every booking adds a new customer, even when the email is already stored, so the page never reveals whether an email is known.
@@ -63,6 +64,7 @@ Reads `Photographers` and `Schedules`; adds to `Customers` and `Schedules`. `Sch
 
 ## Known gaps
 
+- The event type is saved but not shown on any page after booking.
 - A time can be taken after the page is loaded; the visitor then finds out after submitting.
 - Nobody is told about a new booking: no email is sent. The photographer sees it on `/Bookings` after signing in.
 - Visitors cannot change or cancel a booking on the site. The photographer can cancel it; see `photographer-bookings.md`.

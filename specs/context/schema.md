@@ -5,7 +5,7 @@ Defined in `create_tables.sql`. How to change it is in `CLAUDE.md`. All primary 
 | Table | Required columns | Optional columns |
 |---|---|---|
 | `Photographers` | `PhotographerID`, `FirstName`, `LastName`, `Email`, `MustChangePassword` | `Phone`, `FacebookAccount`, `PasswordHash` |
-| `Customers` | `CustomerID`, `PhotographerID`, `FirstName`, `LastName` | `Email`, `Phone` |
+| `Customers` | `CustomerID`, `PhotographerID`, `FirstName`, `LastName` | `Email`, `Phone`, `EventType` |
 | `Schedules` | `ScheduleID`, `CustomerID`, `PhotographerID`, `ScheduleDate`, `ScheduleTime`, `ScheduleEndTime` | `Location`, `Notes`, `CancelledAt` |
 | `Pictures` | `PictureID`, `PhotographerID`, `UploadedAt` | `Title`, `FilePath`, `ImageData` |
 | `Portfolio` | `PortfolioID`, `PhotographerID`, `Title` | `Description` |
@@ -17,6 +17,7 @@ Defined in `create_tables.sql`. How to change it is in `CLAUDE.md`. All primary 
 - `Photographers.PasswordHash` (`NVARCHAR(256)`) is null until a password is set, and that photographer cannot sign in. (Owner request)
 - `Photographers.FacebookAccount` (`NVARCHAR(255)`) holds the address of the photographer's Facebook page, and is null until one is entered. (Owner request)
 - Each customer belongs to exactly one photographer.
+- `Customers.EventType` (`NVARCHAR(100)`) holds the event type the visitor typed on the booking form, and is null when left blank. (Owner request)
 - Foreign keys do not cascade, so a photographer or customer with related rows cannot be deleted.
 - `ScheduleEndTime` must be after `ScheduleTime` (`CK_Schedules_ScheduleEndTime`). (Owner request)
 - `Schedules.CancelledAt` (`DATETIME2(0)`) is null until the booking is cancelled, then holds the site server's local time. The row is kept. (Owner request)

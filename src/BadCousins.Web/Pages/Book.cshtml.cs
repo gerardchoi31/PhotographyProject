@@ -45,6 +45,9 @@ public sealed class BookModel(
     [BindProperty]
     public string? Phone { get; set; }
 
+    [BindProperty]
+    public string? EventType { get; set; }
+
     public BookingCalendar Calendar { get; private set; } = new([], [], true);
 
     public BookingAvailability Availability { get; private set; } =
@@ -80,7 +83,7 @@ public sealed class BookModel(
         await LoadAsync(cancellationToken);
 
         var errors = await bookings.BookAsync(
-            new BookingRequest(Date, From, To, PhotographerId, FirstName, LastName, Email, Phone),
+            new BookingRequest(Date, From, To, PhotographerId, FirstName, LastName, Email, Phone, EventType),
             cancellationToken);
 
         if (errors.Count == 0)

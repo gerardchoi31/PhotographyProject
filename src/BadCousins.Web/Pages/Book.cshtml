@@ -261,6 +261,12 @@
                        aria-invalid="@Invalid("Phone")" aria-describedby="phone-error" />
                 <span id="phone-error" asp-validation-for="Phone"></span>
             </div>
+            <div>
+                <label for="event-type">Event type (optional)</label>
+                <input id="event-type" asp-for="EventType" type="text" maxlength="@BookingRequest.EventTypeMaxLength"
+                       aria-invalid="@Invalid("EventType")" aria-describedby="event-type-error" />
+                <span id="event-type-error" asp-validation-for="EventType"></span>
+            </div>
             <button class="button" type="submit">Book</button>
         </div>
     </form>

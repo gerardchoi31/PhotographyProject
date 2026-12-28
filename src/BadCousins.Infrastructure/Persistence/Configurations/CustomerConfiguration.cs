@@ -15,5 +15,6 @@ internal sealed class CustomerConfiguration : IEntityTypeConfiguration<Customer>
         builder.Property(c => c.LastName).HasMaxLength(50);
         builder.Property(c => c.Email).HasMaxLength(255);
         builder.Property(c => c.Phone).HasMaxLength(20);
+        builder.Property(c => c.EventType).HasMaxLength(100);
     }
 }

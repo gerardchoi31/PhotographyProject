@@ -25,6 +25,7 @@ CREATE TABLE dbo.Customers (
     LastName       NVARCHAR(50)      NOT NULL,
     Email          NVARCHAR(255)     NULL,
     Phone          NVARCHAR(20)      NULL,
+    EventType      NVARCHAR(100)     NULL,
     CONSTRAINT PK_Customers PRIMARY KEY (CustomerID),
     CONSTRAINT FK_Customers_Photographers
         FOREIGN KEY (PhotographerID) REFERENCES dbo.Photographers (PhotographerID)
