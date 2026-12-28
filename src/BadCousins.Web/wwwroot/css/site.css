@@ -202,6 +202,41 @@ h2 { margin: 0 0 1.25rem; font-size: 2rem; }
 
 .calendar-key { margin: 1.5rem 0 2.5rem; color: var(--muted); }
 
+.bookings-list { margin: 2rem 0 2.5rem; padding: 0; list-style: none; text-align: left; }
+
+.bookings-list li {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+    gap: 0.25rem 2rem;
+    padding: 1rem 0;
+    border-top: 1px solid #e5dfd7;
+    overflow-wrap: anywhere;
+}
+
+.bookings-list span { display: block; }
+
+.photographer-nav {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: end;
+    gap: 0.5rem 1.5rem;
+    padding: 0.75rem 1.5rem;
+    border-bottom: 1px solid #e5dfd7;
+}
+
+.photographer-nav span { margin-right: auto; font-weight: 600; }
+
+.photographer-nav a, .photographer-nav button { color: var(--ink); text-decoration: underline; }
+
+.photographer-nav button { padding: 0; border: 0; background: none; font: inherit; cursor: pointer; }
+
+.site-footer { padding: 0 1.5rem 2rem; font-size: 0.875rem; text-align: center; }
+
+.site-footer a { color: var(--muted); }
+
+.photographer-nav a:focus-visible, .photographer-nav button:focus-visible, .site-footer a:focus-visible { outline: 3px solid var(--copper); outline-offset: 3px; }
+
 .visually-hidden {
     position: absolute;
     width: 1px;

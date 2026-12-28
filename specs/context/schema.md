@@ -4,7 +4,7 @@ Defined in `create_tables.sql`. How to change it is in `CLAUDE.md`. All primary 
 
 | Table | Required columns | Optional columns |
 |---|---|---|
-| `Photographers` | `PhotographerID`, `FirstName`, `LastName`, `Email` | `Phone` |
+| `Photographers` | `PhotographerID`, `FirstName`, `LastName`, `Email`, `MustChangePassword` | `Phone`, `PasswordHash` |
 | `Customers` | `CustomerID`, `PhotographerID`, `FirstName`, `LastName` | `Email`, `Phone` |
 | `Schedules` | `ScheduleID`, `CustomerID`, `PhotographerID`, `ScheduleDate`, `ScheduleTime`, `ScheduleEndTime` | `Location`, `Notes` |
 | `Pictures` | `PictureID`, `PhotographerID`, `UploadedAt` | `Title`, `FilePath`, `ImageData` |
@@ -13,6 +13,8 @@ Defined in `create_tables.sql`. How to change it is in `CLAUDE.md`. All primary 
 ## Rules
 
 - `Photographers.Email` is unique (`UQ_Photographers_Email`). `Phone` is not, and photographers may share one.
+- `Photographers.MustChangePassword` defaults to 0 (`DF_Photographers_MustChangePassword`). It is 1 while the password is a temporary one. (Owner request)
+- `Photographers.PasswordHash` (`NVARCHAR(256)`) is null until a password is set, and that photographer cannot sign in. (Owner request)
 - Each customer belongs to exactly one photographer.
 - Foreign keys do not cascade, so a photographer or customer with related rows cannot be deleted.
 - `ScheduleEndTime` must be after `ScheduleTime` (`CK_Schedules_ScheduleEndTime`). (Owner request)
@@ -26,7 +28,7 @@ Defined in `create_tables.sql`. How to change it is in `CLAUDE.md`. All primary 
 
 ## What the site maps
 
-- `Photographer`: ID, first name and last name. `Email` and `Phone` are not mapped.
+- `Photographer`: every column except `Phone`.
 - `Picture`: ID, photographer, title and image data. `FilePath` and `UploadedAt` are not mapped.
 - `Customer`: every column.
 - `Schedule`: every column except `Location` and `Notes`.

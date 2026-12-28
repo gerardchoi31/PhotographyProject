@@ -51,7 +51,7 @@ Reads `Photographers` and `Schedules`; adds to `Customers` and `Schedules`. `Sch
 ## Known gaps
 
 - Taken times are not shown; the visitor finds out after submitting.
-- Nobody is told about a new booking: no email is sent and no page lists bookings.
+- Nobody is told about a new booking: no email is sent. The photographer sees it on `/Bookings` after signing in.
 - Bookings cannot be changed or cancelled on the site.
 - Nothing limits how many bookings one visitor can submit.
 - Submitting twice quickly can show the overlap message although the first booking was saved.

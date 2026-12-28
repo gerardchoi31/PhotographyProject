@@ -25,6 +25,19 @@ Booking, POST `/Book`:
 3. `BookingRepository.TryAddAsync` checks for an overlap and adds the customer and schedule in one serializable transaction, run through the EF Core execution strategy.
 4. The page shows the errors, or redirects to `/BookingConfirmed`.
 
+Sign-in, POST `/SignIn`:
+
+1. `SignInModel.OnPostAsync` takes one attempt from the limiter in `SignInLimit`, then calls `IAccountService.SignInAsync`.
+2. `AccountService` finds the photographer through `IAccountRepository` and checks the password with `IPasswordHasher`. It returns a `PhotographerSession`, or null.
+3. The page stores the session in an encrypted cookie, using `PhotographerIdentity`.
+4. On every later request that sends the cookie, `EndReplacedSessionAsync` calls `IAccountService.IsCurrentAsync`, which reads the photographer's row. The cookie is dropped if the password has changed.
+
+Photographer's bookings, `/Bookings`:
+
+1. Authorization sends signed-out visitors to `/SignIn`, and photographers with a temporary password to `/ChangePassword`.
+2. `BookingsModel.OnGetAsync` takes the photographer ID from the signed-in identity and calls `IPhotographerBookingService`.
+3. `PhotographerBookingService` gets today from `TimeProvider`, and `PhotographerBookingRepository` filters by photographer and date.
+
 Image, `/pictures/{id}`:
 
 1. `PictureEndpoints` calls `IGalleryService.GetImageAsync`.
@@ -33,8 +46,9 @@ Image, `/pictures/{id}`:
 
 ## Boundaries
 
-- Application defines `IPictureRepository` and `IBookingRepository`; Infrastructure implements them. Application has no EF Core or ASP.NET Core reference.
-- `GalleryService`, `BookingCalendarService`, `BookingTimeService`, `BookingService`, `PictureRepository`, `BookingRepository` and `PhotographyDbContext` are `internal`, so Web cannot use them directly. The compiler enforces this.
+- Application defines `IPictureRepository`, `IBookingRepository`, `IPhotographerBookingRepository`, `IAccountRepository` and `IPasswordHasher`; Infrastructure implements them. Application has no EF Core or ASP.NET Core reference.
+- Infrastructure references the ASP.NET Core shared framework, only for the password hasher in `Security/PasswordHasher.cs`.
+- `GalleryService`, `BookingCalendarService`, `BookingTimeService`, `BookingService`, `PhotographerBookingService`, `AccountService`, `PictureRepository`, `BookingRepository`, `PhotographerBookingRepository`, `AccountRepository`, `PasswordHasher` and `PhotographyDbContext` are `internal`, so Web cannot use them directly. The compiler enforces this.
 - `BadCousins.Application.csproj` exposes its internals to `BadCousins.Application.Tests`.
 - No architecture test checks the project references.
 
@@ -48,6 +62,8 @@ Image, `/pictures/{id}`:
 | Repository | `src/BadCousins.Infrastructure/Persistence`, registered in that project's `DependencyInjection.cs` |
 | Page | `src/BadCousins.Web/Pages` |
 | Non-page route | `src/BadCousins.Web/Endpoints`, mapped in `Program.cs` |
+| Sign-in cookie, policy and attempt limit | `src/BadCousins.Web/Authentication` |
+| Terminal command | `src/BadCousins.Web/Commands`, run from `Program.cs` before the web server starts |
 
 ## Startup checks
 

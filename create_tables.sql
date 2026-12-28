@@ -5,11 +5,14 @@ SET XACT_ABORT ON;
 BEGIN TRANSACTION;
 
 CREATE TABLE dbo.Photographers (
-    PhotographerID INT IDENTITY(1,1) NOT NULL,
-    FirstName      NVARCHAR(50)      NOT NULL,
-    LastName       NVARCHAR(50)      NOT NULL,
-    Email          NVARCHAR(255)     NOT NULL,
-    Phone          NVARCHAR(20)      NULL,
+    PhotographerID     INT IDENTITY(1,1) NOT NULL,
+    FirstName          NVARCHAR(50)      NOT NULL,
+    LastName           NVARCHAR(50)      NOT NULL,
+    Email              NVARCHAR(255)     NOT NULL,
+    Phone              NVARCHAR(20)      NULL,
+    PasswordHash       NVARCHAR(256)     NULL,
+    MustChangePassword BIT               NOT NULL
+        CONSTRAINT DF_Photographers_MustChangePassword DEFAULT 0,
     CONSTRAINT PK_Photographers PRIMARY KEY (PhotographerID),
     CONSTRAINT UQ_Photographers_Email UNIQUE (Email)
 );
