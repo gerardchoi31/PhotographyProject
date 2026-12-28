@@ -9,4 +9,5 @@ public sealed record NewBooking(
     string FirstName,
     string LastName,
     string Email,
-    string? Phone);
+    string? Phone,
+    string? EventType);

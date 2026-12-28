@@ -23,7 +23,8 @@ internal sealed class BookingService(
             FirstName = Clean(request.FirstName),
             LastName = Clean(request.LastName),
             Email = Clean(request.Email),
-            Phone = Clean(request.Phone)
+            Phone = Clean(request.Phone),
+            EventType = Clean(request.EventType)
         };
 
         var errors = new List<BookingError>();
@@ -39,7 +40,7 @@ internal sealed class BookingService(
 
         var booking = new NewBooking(
             entered.Date!.Value, entered.From!.Value, entered.To!.Value, entered.PhotographerId!.Value,
-            entered.FirstName!, entered.LastName!, entered.Email!, entered.Phone);
+            entered.FirstName!, entered.LastName!, entered.Email!, entered.Phone, entered.EventType);
 
         return await bookings.TryAddAsync(booking, cancellationToken)
             ? []
@@ -115,6 +116,11 @@ internal sealed class BookingService(
         if (entered.Phone is not null)
         {
             CheckText(nameof(BookingRequest.Phone), entered.Phone, "phone number", BookingRequest.PhoneMaxLength, errors);
+        }
+
+        if (entered.EventType is not null)
+        {
+            CheckText(nameof(BookingRequest.EventType), entered.EventType, "event type", BookingRequest.EventTypeMaxLength, errors);
         }
     }
 

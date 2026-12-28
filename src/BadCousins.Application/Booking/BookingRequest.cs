@@ -9,9 +9,11 @@ public sealed record BookingRequest(
     string? FirstName,
     string? LastName,
     string? Email,
-    string? Phone)
+    string? Phone,
+    string? EventType)
 {
     public const int NameMaxLength = 50;
     public const int EmailMaxLength = 255;
     public const int PhoneMaxLength = 20;
+    public const int EventTypeMaxLength = 100;
 }
