@@ -4,6 +4,7 @@
     --copper: #b07a45;
     --muted: #6b645c;
     --error: #a3271f;
+    --script: "Snell Roundhand", "Monotype Corsiva", Gabriola, cursive;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -183,7 +184,13 @@ p { margin: 0 0 0.75rem; }
 
 .booking-dates { min-width: 0; margin: 0; padding: 0; border: 0; }
 
-.booking-dates legend { margin-inline: auto; padding: 0; font-weight: 600; }
+/* Floated, because a legend is otherwise drawn over the border at the top of its fieldset. */
+.booking-dates legend { float: left; width: 100%; padding: 0; font-weight: 600; }
+
+.booking-dates legend ~ * { clear: both; }
+
+/* The line that marks off each main section of the home and booking pages. */
+.about > h2, .gallery > h2, .booking-dates, #times { padding-top: 1rem; border-top: 2px solid var(--copper); }
 
 .calendar-grid {
     display: grid;
@@ -246,6 +253,11 @@ p { margin: 0 0 0.75rem; }
 .hour-list { min-width: 0; margin: 0; padding: 0; border: 0; }
 
 .hour-list legend { margin-inline: auto; padding: 0; font-weight: 600; }
+
+/* Section headings and field labels. Script faces look clumsy in bold, and need a larger size to stay readable. */
+.about > h2, .gallery > h2, #times > h2, .booking-popup > h2 { font-family: var(--script); font-size: 2.125rem; font-weight: 400; }
+
+.booking-form label, .booking-details label, .booking-dates legend, .hour-list legend { font-family: var(--script); font-size: 1.375rem; font-weight: 400; line-height: 1.2; }
 
 .hour-list ul {
     display: grid;
@@ -361,12 +373,20 @@ p { margin: 0 0 0.75rem; }
 
     .calendar-key { margin: 0.25rem 0; font-size: 0.875rem; }
 
+    .about > h2, .gallery > h2, .booking-dates, #times { padding-top: 0.25rem; }
+
+    .about > h2, .gallery > h2 { font-size: 1.875rem; }
+
+    .booking-form label, .booking-dates legend, .hour-list legend { font-size: 1.25rem; line-height: 1.1; }
+
     /* The heading and Show times share a line, and the rest take full lines. */
     #times { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 1rem; }
 
     #times > * { flex-basis: 100%; }
 
     #times > h2, #times > .button { flex-basis: auto; margin: 0; }
+
+    #times > h2 { font-size: 1.5rem; }
 
     .hour-lists { gap: 1.5rem; }
 
