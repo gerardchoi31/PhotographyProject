@@ -22,4 +22,10 @@ public interface IPhotographerBookingRepository
     /// keeps its first time, including when both are cancelled at the same moment.
     /// </summary>
     Task CancelAsync(int photographerId, int bookingId, DateTime cancelledAt, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Marks this photographer's booking as approved in a single update, unless it is cancelled. One that is
+    /// already approved keeps its first time, including when both are approved at the same moment.
+    /// </summary>
+    Task ApproveAsync(int photographerId, int bookingId, DateTime approvedAt, CancellationToken cancellationToken);
 }

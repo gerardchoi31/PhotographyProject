@@ -1,6 +1,6 @@
 # Overview
 
-A public-facing website for Bad Cousins Photography. It introduces the business, shows its photographers' pictures from SQL Server and takes bookings. Photographers can sign in to see and cancel their own bookings. The site writes to the database only when a booking is made on `/Book`, a booking is cancelled on `/CancelBooking/{id}` or a password is changed on `/ChangePassword`; the `set-password` command also writes a password.
+A public-facing website for Bad Cousins Photography. It introduces the business, shows its photographers' pictures from SQL Server and takes bookings. Photographers can sign in to see, approve and cancel their own bookings. The site writes to the database only when a booking is made on `/Book`, a booking is approved on `/Bookings`, a booking is cancelled on `/CancelBooking/{id}` or a password is changed on `/ChangePassword`; the `set-password` command also writes a password.
 
 | Entry point | Result | Code |
 |---|---|---|
@@ -9,7 +9,7 @@ A public-facing website for Bad Cousins Photography. It introduces the business,
 | `/BookingConfirmed` | The booking just made, or a redirect to `/Book` | `src/BadCousins.Web/Pages/BookingConfirmed.cshtml` |
 | `/SignIn` | Sign-in form for photographers | `src/BadCousins.Web/Pages/SignIn.cshtml` |
 | `/ChangePassword` | Form for a signed-in photographer to choose a password | `src/BadCousins.Web/Pages/ChangePassword.cshtml` |
-| `/Bookings` | The signed-in photographer's own bookings | `src/BadCousins.Web/Pages/Bookings.cshtml` |
+| `/Bookings` | The signed-in photographer's own bookings, which they can approve there | `src/BadCousins.Web/Pages/Bookings.cshtml` |
 | `/CancelBooking/{id}` | Confirmation for cancelling one of the photographer's own bookings, then the result | `src/BadCousins.Web/Pages/CancelBooking.cshtml` |
 | POST `/SignOut` | Signs out and redirects to `/` | `src/BadCousins.Web/Endpoints/AccountEndpoints.cs` |
 | `set-password` command | Sets a photographer's temporary password from a terminal | `src/BadCousins.Web/Commands/SetPasswordCommand.cs` |
@@ -27,5 +27,5 @@ A public-facing website for Bad Cousins Photography. It introduces the business,
 
 ## Known gaps
 
-- The site does not send emails about bookings. They can be cancelled, but not changed.
+- The site does not send emails about bookings. They can be approved or cancelled, but not changed.
 - No automated test covers the pages or routes.

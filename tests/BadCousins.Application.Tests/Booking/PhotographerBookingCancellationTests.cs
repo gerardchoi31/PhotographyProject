@@ -92,6 +92,7 @@ public sealed class PhotographerBookingCancellationTests
         "Test Visitor",
         "visitor@example.com",
         null,
+        null,
         null);
 
     private sealed class FakePhotographerBookingRepository : IPhotographerBookingRepository
@@ -132,6 +133,10 @@ public sealed class PhotographerBookingCancellationTests
             _saved[index] = (photographerId, _saved[index].Booking with { CancelledAt = cancelledAt });
             return Task.CompletedTask;
         }
+
+        public Task ApproveAsync(
+            int photographerId, int bookingId, DateTime approvedAt, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
     }
 
     private sealed class FakeTimeProvider : TimeProvider

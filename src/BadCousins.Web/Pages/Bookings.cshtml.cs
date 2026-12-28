@@ -28,5 +28,12 @@ public sealed class BookingsModel(IPhotographerBookingService bookings) : PageMo
             : await bookings.GetUpcomingAsync(photographerId, cancellationToken);
     }
 
+    public async Task<IActionResult> OnPostApproveAsync([FromQuery] int id, CancellationToken cancellationToken) =>
+        await bookings.ApproveAsync(User.GetPhotographerId(), id, cancellationToken)
+            ? RedirectToPage("/Bookings")
+            : NotFound();
+
     public bool CanCancel(PhotographerBooking booking) => bookings.CanCancel(booking);
+
+    public bool CanApprove(PhotographerBooking booking) => bookings.CanApprove(booking);
 }

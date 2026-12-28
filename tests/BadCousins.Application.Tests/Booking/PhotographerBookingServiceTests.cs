@@ -53,12 +53,16 @@ public sealed class PhotographerBookingServiceTests
             int photographerId, int bookingId, DateTime cancelledAt, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
+        public Task ApproveAsync(
+            int photographerId, int bookingId, DateTime approvedAt, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
         private Task<IReadOnlyList<PhotographerBooking>> RecordAsync(
             string kind, int photographerId, DateOnly date, string customerName)
         {
             Requests.Add((kind, photographerId, date));
             return Task.FromResult<IReadOnlyList<PhotographerBooking>>(
-                [new(1, date, new TimeOnly(9, 0), new TimeOnly(10, 0), customerName, null, null, null)]);
+                [new(1, date, new TimeOnly(9, 0), new TimeOnly(10, 0), customerName, null, null, null, null)]);
         }
     }
 

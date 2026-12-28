@@ -40,6 +40,13 @@ Photographer's bookings, `/Bookings`:
 2. `BookingsModel.OnGetAsync` takes the photographer ID from the signed-in identity and calls `IPhotographerBookingService`.
 3. `PhotographerBookingService` gets today from `TimeProvider`, and `PhotographerBookingRepository` filters by photographer and date, or lists the cancelled ones.
 
+Approving, POST `/Bookings?handler=Approve&id={id}`:
+
+1. Authorization is the same as for `/Bookings`. `BookingsModel.OnPostApproveAsync` takes the photographer ID from the signed-in identity and calls `IPhotographerBookingService.ApproveAsync`.
+2. `PhotographerBookingService` finds the photographer's booking and checks with `TimeProvider` that it has not started.
+3. `PhotographerBookingRepository.ApproveAsync` sets `ApprovedAt` in one update that filters by schedule, photographer, not cancelled and not yet approved.
+4. The page redirects to `/Bookings`, or returns 404.
+
 Cancelling, POST `/CancelBooking/{id}`:
 
 1. Authorization is the same as for `/Bookings`. `CancelBookingModel.OnPostAsync` takes the photographer ID from the signed-in identity and calls `IPhotographerBookingService.CancelAsync`.

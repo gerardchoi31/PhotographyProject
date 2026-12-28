@@ -22,4 +22,13 @@ public interface IPhotographerBookingService
     /// One that has started or is already cancelled is left as it is.
     /// </summary>
     Task<bool> CancelAsync(int photographerId, int bookingId, CancellationToken cancellationToken);
+
+    /// <summary>Whether the booking is neither approved, cancelled nor started.</summary>
+    bool CanApprove(PhotographerBooking booking);
+
+    /// <summary>
+    /// Approves the photographer's own booking. Returns false when they have no such booking.
+    /// One that has started, is cancelled or is already approved is left as it is.
+    /// </summary>
+    Task<bool> ApproveAsync(int photographerId, int bookingId, CancellationToken cancellationToken);
 }

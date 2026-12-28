@@ -27,6 +27,7 @@
         <ul class="bookings-list">
             @foreach (var booking in Model.Bookings)
             {
+                var customerAndTime = $" the booking with {booking.CustomerName} on {booking.Date.ToString("d MMMM yyyy", english)} at {booking.From.ToString("h:mm tt", english)}";
                 <li>
                     <div>
                         <strong>@booking.Date.ToString("ddd d MMMM yyyy", english)</strong>
@@ -41,15 +42,28 @@
                     {
                         <span>Cancelled @cancelledAt.ToString("ddd d MMMM yyyy", english)</span>
                     }
-                    else if (Model.CanCancel(booking))
+                    else if (isUpcoming || booking.ApprovedAt is not null)
                     {
-                        <div>
-                            <a asp-page="/CancelBooking" asp-route-id="@booking.Id">Cancel<span class="visually-hidden"> the booking with @booking.CustomerName on @booking.Date.ToString("d MMMM yyyy", english) at @booking.From.ToString("h:mm tt", english)</span></a>
+                        <div class="bookings-status">
+                            @if (booking.ApprovedAt is { } approvedAt)
+                            {
+                                <span>Approved @approvedAt.ToString("d MMMM yyyy", english)</span>
+                            }
+                            else if (Model.CanApprove(booking))
+                            {
+                                <form method="post" asp-page="/Bookings" asp-page-handler="Approve" asp-route-id="@booking.Id">
+                                    <button type="submit">Approve<span class="visually-hidden">@customerAndTime</span></button>
+                                </form>
+                            }
+                            @if (Model.CanCancel(booking))
+                            {
+                                <a asp-page="/CancelBooking" asp-route-id="@booking.Id">Cancel<span class="visually-hidden">@customerAndTime</span></a>
+                            }
+                            else if (isUpcoming)
+                            {
+                                <span>Already started</span>
+                            }
                         </div>
-                    }
-                    else if (isUpcoming)
-                    {
-                        <span>Already started</span>
                     }
                 </li>
             }
