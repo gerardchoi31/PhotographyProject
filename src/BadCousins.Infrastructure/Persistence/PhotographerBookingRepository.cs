@@ -16,7 +16,8 @@ internal sealed class PhotographerBookingRepository(PhotographyDbContext db) : I
             s.Customer!.FirstName + " " + s.Customer.LastName,
             s.Customer.Email,
             s.Customer.Phone,
-            s.CancelledAt);
+            s.CancelledAt,
+            s.ApprovedAt);
 
     public async Task<IReadOnlyList<PhotographerBooking>> ListFromAsync(
         int photographerId, DateOnly date, CancellationToken cancellationToken) =>
@@ -59,4 +60,11 @@ internal sealed class PhotographerBookingRepository(PhotographyDbContext db) : I
         db.Schedules
             .Where(s => s.Id == bookingId && s.PhotographerId == photographerId && s.CancelledAt == null)
             .ExecuteUpdateAsync(update => update.SetProperty(s => s.CancelledAt, cancelledAt), cancellationToken);
+
+    public Task ApproveAsync(
+        int photographerId, int bookingId, DateTime approvedAt, CancellationToken cancellationToken) =>
+        db.Schedules
+            .Where(s => s.Id == bookingId && s.PhotographerId == photographerId
+                && s.CancelledAt == null && s.ApprovedAt == null)
+            .ExecuteUpdateAsync(update => update.SetProperty(s => s.ApprovedAt, approvedAt), cancellationToken);
 }

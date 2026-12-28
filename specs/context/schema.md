@@ -6,7 +6,7 @@ Defined in `create_tables.sql`. How to change it is in `CLAUDE.md`. All primary 
 |---|---|---|
 | `Photographers` | `PhotographerID`, `FirstName`, `LastName`, `Email`, `MustChangePassword` | `Phone`, `FacebookAccount`, `PasswordHash` |
 | `Customers` | `CustomerID`, `PhotographerID`, `FirstName`, `LastName` | `Email`, `Phone`, `EventType` |
-| `Schedules` | `ScheduleID`, `CustomerID`, `PhotographerID`, `ScheduleDate`, `ScheduleTime`, `ScheduleEndTime` | `Location`, `Notes`, `CancelledAt` |
+| `Schedules` | `ScheduleID`, `CustomerID`, `PhotographerID`, `ScheduleDate`, `ScheduleTime`, `ScheduleEndTime` | `Location`, `Notes`, `CancelledAt`, `ApprovedAt` |
 | `Pictures` | `PictureID`, `PhotographerID`, `UploadedAt` | `Title`, `FilePath`, `ImageData` |
 | `Portfolio` | `PortfolioID`, `PhotographerID`, `Title` | `Description` |
 
@@ -21,6 +21,7 @@ Defined in `create_tables.sql`. How to change it is in `CLAUDE.md`. All primary 
 - Foreign keys do not cascade, so a photographer or customer with related rows cannot be deleted.
 - `ScheduleEndTime` must be after `ScheduleTime` (`CK_Schedules_ScheduleEndTime`). (Owner request)
 - `Schedules.CancelledAt` (`DATETIME2(0)`) is null until the booking is cancelled, then holds the site server's local time. The row is kept. (Owner request)
+- `Schedules.ApprovedAt` (`DATETIME2(0)`) is null until the photographer approves the booking, then holds the site server's local time. A cancelled booking keeps it.
 - `Pictures.UploadedAt` defaults to the server's local time (`SYSDATETIME()`).
 
 ## Deliberate choices

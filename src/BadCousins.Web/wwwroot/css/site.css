@@ -254,6 +254,8 @@ p { margin: 0 0 0.75rem; }
 
 .bookings-list a { display: inline-block; color: var(--ink); }
 
+.bookings-status { display: flex; flex-wrap: wrap; align-items: start; gap: 0 0.75rem; }
+
 .photographer-nav {
     display: flex;
     flex-wrap: wrap;
@@ -266,15 +268,15 @@ p { margin: 0 0 0.75rem; }
 
 .photographer-nav span { margin-right: auto; font-weight: 600; }
 
-.photographer-nav a, .photographer-nav button { color: var(--ink); text-decoration: underline; }
+.photographer-nav a, .photographer-nav button, .bookings-list button { color: var(--ink); text-decoration: underline; }
 
-.photographer-nav button { padding: 0; border: 0; background: none; font: inherit; cursor: pointer; }
+.photographer-nav button, .bookings-list button { padding: 0; border: 0; background: none; font: inherit; cursor: pointer; }
 
 .site-footer { padding: 0 1.5rem 0.5rem; font-size: 0.875rem; text-align: center; }
 
 .site-footer a { display: inline-block; padding: 0.25rem; color: var(--muted); }
 
-.bookings-list a:focus-visible, .photographer-nav a:focus-visible, .photographer-nav button:focus-visible, .site-footer a:focus-visible { outline: 3px solid var(--copper); outline-offset: 3px; }
+.bookings-list a:focus-visible, .bookings-list button:focus-visible, .photographer-nav a:focus-visible, .photographer-nav button:focus-visible, .site-footer a:focus-visible { outline: 3px solid var(--copper); outline-offset: 3px; }
 
 .visually-hidden {
     position: absolute;

@@ -1,12 +1,13 @@
 # Photographer bookings
 
-Photographers sign in to see their own bookings and those customers' contact details, and can cancel a booking that has not started.
+Photographers sign in to see their own bookings and those customers' contact details, and can approve or cancel a booking that has not started.
 
 | Entry point | Result | Code |
 |---|---|---|
 | `/SignIn` | Sign-in form; redirects to `/Bookings` when already signed in | `src/BadCousins.Web/Pages/SignIn.cshtml` |
 | `/ChangePassword` | Form to choose a new password | `src/BadCousins.Web/Pages/ChangePassword.cshtml` |
-| `/Bookings` | Bookings from today onwards, by date then time, each with a Cancel link until it starts | `src/BadCousins.Web/Pages/Bookings.cshtml` |
+| `/Bookings` | Bookings from today onwards, by date then time, each with Approve and Cancel until it starts | `src/BadCousins.Web/Pages/Bookings.cshtml` |
+| POST `/Bookings?handler=Approve&id={id}` | Approves the booking and redirects to `/Bookings` | `BookingsModel.OnPostApproveAsync` |
 | `/Bookings?past=true` | Bookings before today, latest first | `src/BadCousins.Web/Pages/Bookings.cshtml.cs` |
 | `/Bookings?cancelled=true` | Cancelled bookings of any date, last cancelled first | `src/BadCousins.Web/Pages/Bookings.cshtml.cs` |
 | `/CancelBooking/{id}` | Asks for confirmation, or shows that the booking is cancelled or has started | `src/BadCousins.Web/Pages/CancelBooking.cshtml` |
@@ -22,6 +23,17 @@ Photographers sign in to see their own bookings and those customers' contact det
 - The photographer in `Gallery:ExcludedPhotographerId` can sign in and sees an empty list, because they cannot be booked (Owner request).
 - "Today" is the server's local date. A booking earlier today still counts as upcoming.
 - `/Bookings` and `/CancelBooking/{id}` are sent with `Cache-Control: no-store`. Not tested.
+
+### Approving
+
+- Photographers can approve a booking, beside Cancel (Owner request). Approving stores the time in `Schedules.ApprovedAt`. Test: `Approve_marks_the_booking_with_the_local_time_when_it_is_the_photographers_own`.
+- Approve is one click with no confirmation page, because it frees and removes nothing. It needs a POST with the antiforgery token; a GET never approves. Not tested.
+- An approved booking shows "Approved" and the date in place of the button, in the upcoming and past lists. Not tested.
+- Someone else's booking and one that does not exist both give the same 404. Test: `Approve_finds_nothing_when_the_booking_is_someone_elses_or_missing`. The update also filters by schedule and photographer ID; not tested.
+- A booking that has started, even at this moment, or is cancelled cannot be approved. Tests: `Approve_changes_the_booking_only_when_it_has_not_started`, `Approve_changes_nothing_when_the_booking_is_cancelled`.
+- Approving again changes nothing and keeps the first time. Test: `Approve_keeps_the_first_time_when_the_booking_is_already_approved`. For simultaneous requests, a single conditional update in `PhotographerBookingRepository` does this; not tested.
+- An approved booking can still be cancelled until it starts, and then counts as cancelled. Test: `Cancel_marks_the_booking_when_it_is_approved`.
+- Approval does not affect availability: a booking takes up its time whether or not it is approved.
 
 ### Cancelling
 
@@ -54,7 +66,7 @@ Photographers sign in to see their own bookings and those customers' contact det
 
 ## Data
 
-Reads `Photographers`, `Schedules` and `Customers`. Writes only `Photographers.PasswordHash` and `MustChangePassword`, and `Schedules.CancelledAt` in the server's local time. Hashes come from ASP.NET Core Identity's `PasswordHasher` (PBKDF2, 210,000 iterations). The cookie holds the photographer's ID, name, whether the password must change, and a hash of the stored hash.
+Reads `Photographers`, `Schedules` and `Customers`. Writes only `Photographers.PasswordHash` and `MustChangePassword`, and `Schedules.CancelledAt` and `ApprovedAt` in the server's local time. Hashes come from ASP.NET Core Identity's `PasswordHasher` (PBKDF2, 210,000 iterations). The cookie holds the photographer's ID, name, whether the password must change, and a hash of the stored hash.
 
 ## Deliberate choices
 
@@ -70,7 +82,8 @@ Reads `Photographers`, `Schedules` and `Customers`. Writes only `Photographers.P
 - Raising the iteration count does not upgrade stored hashes until the password is next set.
 - Past and cancelled bookings have no paging.
 - Cancelling cannot be undone on the site, and other details of a booking cannot be changed.
-- Customers are not told about a cancellation; the photographer has to contact them.
+- Approving cannot be undone on the site.
+- Customers are not told about an approval or a cancellation; the photographer has to contact them.
 - No automated test covers the pages, the cookie, the limit or the command.
 
 ## Open questions

@@ -34,7 +34,7 @@ The page behind the Book now links. A visitor chooses a photographer, unless the
 - With a From time chosen, only To times that can be reached without crossing a taken hour can be chosen. The others lose their border. Test: `GetAvailability_offers_only_end_times_reachable_from_the_start_time`.
 - A date or time that stops being free, for example after changing photographer, is cleared with a notice. Tests: `GetAvailability_keeps_only_requested_times_that_can_be_booked`, `GetAvailability_selects_nothing_when_the_date_is_fully_booked`.
 - The page shows only that a time is taken. `TakenTime` holds a date and times, nothing about the customer.
-- `BookingOverlap.TakingUpTimeOf` decides which schedules take up time, for both the crossed-out hours and the check on saving. A cancelled one does not, so its hours are free again (Owner request). Test: `GetAvailability_frees_the_hours_when_the_booking_there_is_cancelled`. A new condition goes only there.
+- `BookingOverlap.TakingUpTimeOf` decides which schedules take up time, for both the crossed-out hours and the check on saving. A cancelled one does not, so its hours are free again (Owner request). Test: `GetAvailability_frees_the_hours_when_the_booking_there_is_cancelled`. One the photographer has not approved still takes up its time. A new condition goes only there.
 - `wwwroot/js/booking.js` posts the photographer, date and times to `?handler=Months` when one changes, and replaces the calendars and hours. It never sends the visitor's details, and it keeps focus and scroll position. Without it, Show times does the same. Not tested.
 
 ### Photographer from a Book now link
@@ -67,7 +67,7 @@ Reads `Photographers` and `Schedules`; adds to `Customers` and `Schedules`. `Sch
 - The event type is saved but not shown on any page after booking.
 - A time can be taken after the page is loaded; the visitor then finds out after submitting.
 - Nobody is told about a new booking: no email is sent. The photographer sees it on `/Bookings` after signing in.
-- Visitors cannot change or cancel a booking on the site. The photographer can cancel it; see `photographer-bookings.md`.
+- Visitors cannot change or cancel a booking on the site. The photographer can approve or cancel it; see `photographer-bookings.md`.
 - Nothing limits how many bookings one visitor can submit.
 - Submitting twice quickly can show the overlap message although the first booking was saved.
 - Choosing months that leave out the chosen date clears it, with a notice.

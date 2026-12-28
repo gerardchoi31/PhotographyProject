@@ -9,4 +9,5 @@ public sealed record PhotographerBooking(
     string CustomerName,
     string? CustomerEmail,
     string? CustomerPhone,
-    DateTime? CancelledAt);
+    DateTime? CancelledAt,
+    DateTime? ApprovedAt);

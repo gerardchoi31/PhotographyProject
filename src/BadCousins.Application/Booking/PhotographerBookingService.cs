@@ -41,4 +41,23 @@ internal sealed class PhotographerBookingService(IPhotographerBookingRepository 
 
         return true;
     }
+
+    public bool CanApprove(PhotographerBooking booking) =>
+        booking.ApprovedAt is null && CanCancel(booking);
+
+    public async Task<bool> ApproveAsync(int photographerId, int bookingId, CancellationToken cancellationToken)
+    {
+        var booking = await FindAsync(photographerId, bookingId, cancellationToken);
+        if (booking is null)
+        {
+            return false;
+        }
+
+        if (CanApprove(booking))
+        {
+            await bookings.ApproveAsync(photographerId, bookingId, Now, cancellationToken);
+        }
+
+        return true;
+    }
 }
