@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using BadCousins.Application.Gallery;
+using BadCousins.Web.Links;
 using Microsoft.Net.Http.Headers;
 
 namespace BadCousins.Web.Endpoints;
@@ -7,11 +8,20 @@ namespace BadCousins.Web.Endpoints;
 internal static class PictureEndpoints
 {
     public static void MapPictureEndpoints(this IEndpointRouteBuilder routes) =>
-        routes.MapGet("/pictures/{id:int}", GetPictureAsync);
+        routes.MapGet("/pictures/{token}", GetPictureAsync);
 
     private static async Task<IResult> GetPictureAsync(
-        int id, IGalleryService gallery, HttpResponse response, CancellationToken cancellationToken)
+        string token,
+        LinkTokens links,
+        IGalleryService gallery,
+        HttpResponse response,
+        CancellationToken cancellationToken)
     {
+        if (links.Read(LinkKind.Picture, token) is not { } id)
+        {
+            return Results.NotFound();
+        }
+
         var image = await gallery.GetImageAsync(id, cancellationToken);
         if (image is null)
         {

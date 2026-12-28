@@ -1,7 +1,8 @@
-@page "{id:int}"
+@page "{token}"
 @using System.Globalization
 @using BadCousins.Application.Booking
 @model CancelBookingModel
+@inject LinkTokens Links
 @{
     var booking = Model.Booking!;
     var heading = booking.CancelledAt is not null ? "This booking is cancelled"
@@ -48,7 +49,7 @@
     {
         <p>The time becomes free for other visitors. You can’t undo this on the site.</p>
         <div class="booking-actions">
-            <form method="post" asp-page="/CancelBooking" asp-route-id="@booking.Id">
+            <form method="post" asp-page="/CancelBooking" asp-route-token="@Links.Create(LinkKind.Booking, booking.Id)">
                 <button class="button" type="submit">Cancel booking</button>
             </form>
             <a class="button" asp-page="/Bookings">Keep booking</a>

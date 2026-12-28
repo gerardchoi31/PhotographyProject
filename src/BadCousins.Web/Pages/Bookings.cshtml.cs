@@ -1,5 +1,6 @@
 using BadCousins.Application.Booking;
 using BadCousins.Web.Authentication;
+using BadCousins.Web.Links;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -8,7 +9,7 @@ namespace BadCousins.Web.Pages;
 
 [Authorize(Policy = DependencyInjection.OwnPasswordPolicy)]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public sealed class BookingsModel(IPhotographerBookingService bookings) : PageModel
+public sealed class BookingsModel(IPhotographerBookingService bookings, LinkTokens links) : PageModel
 {
     [BindProperty(SupportsGet = true)]
     public bool Past { get; set; }
@@ -36,8 +37,13 @@ public sealed class BookingsModel(IPhotographerBookingService bookings) : PageMo
             select (booking, email.Value)];
     }
 
-    public async Task<IActionResult> OnPostApproveAsync([FromQuery] int id, CancellationToken cancellationToken)
+    public async Task<IActionResult> OnPostApproveAsync([FromQuery] string? token, CancellationToken cancellationToken)
     {
+        if (links.Read(LinkKind.Booking, token) is not { } id)
+        {
+            return NotFound();
+        }
+
         var email = await bookings.ApproveAsync(User.GetPhotographerId(), id, cancellationToken);
         if (email is null)
         {
