@@ -1,6 +1,6 @@
 # Overview
 
-A public-facing website for Bad Cousins Photography. It introduces the business, shows its photographers' pictures from SQL Server and takes bookings. Photographers can sign in to see, approve and cancel their own bookings. The customer is emailed when their booking is approved or cancelled, if the `Email` settings are filled in. The site writes to the database only when a booking is made on `/Book`, a booking is approved on `/Bookings`, a booking is cancelled on `/CancelBooking/{id}` or a password is changed on `/ChangePassword`; the `set-password` command also writes a password.
+A public-facing website for Bad Cousins Photography. It introduces the business, shows its photographers' pictures from SQL Server and takes bookings. Photographers can sign in to see, approve and cancel their own bookings. The customer is emailed when their booking is approved or cancelled, if the `Email` settings are filled in. The site writes to the database only when a booking is made on `/Book`, a booking is approved on `/Bookings`, a booking is cancelled on `/CancelBooking/{token}` or a password is changed on `/ChangePassword`; the `set-password` command also writes a password.
 
 | Entry point | Result | Code |
 |---|---|---|
@@ -10,19 +10,20 @@ A public-facing website for Bad Cousins Photography. It introduces the business,
 | `/SignIn` | Sign-in form for photographers | `src/BadCousins.Web/Pages/SignIn.cshtml` |
 | `/ChangePassword` | Form for a signed-in photographer to choose a password | `src/BadCousins.Web/Pages/ChangePassword.cshtml` |
 | `/Bookings` | The signed-in photographer's own bookings, which they can approve there | `src/BadCousins.Web/Pages/Bookings.cshtml` |
-| `/CancelBooking/{id}` | Confirmation for cancelling one of the photographer's own bookings, then the result | `src/BadCousins.Web/Pages/CancelBooking.cshtml` |
+| `/CancelBooking/{token}` | Confirmation for cancelling one of the photographer's own bookings, then the result | `src/BadCousins.Web/Pages/CancelBooking.cshtml` |
 | POST `/SignOut` | Signs out and redirects to `/` | `src/BadCousins.Web/Endpoints/AccountEndpoints.cs` |
 | `set-password` command | Sets a photographer's temporary password from a terminal | `src/BadCousins.Web/Commands/SetPasswordCommand.cs` |
 | `/Error` | Generic error message | `src/BadCousins.Web/Pages/Error.cshtml` |
-| `/pictures/{id}` | Image bytes, or 404 | `src/BadCousins.Web/Endpoints/PictureEndpoints.cs` |
+| `/pictures/{token}` | Image bytes, or 404 | `src/BadCousins.Web/Endpoints/PictureEndpoints.cs` |
 
 ## Rules
 
 - The dashboard is served at `/`, not `/Dashboard`, because `Dashboard.cshtml` declares `@page "/"`. Links use `asp-page="/Dashboard"`, which is the page name.
 - The About us text is the owner's wording. Do not reword it without asking. (Owner request)
-- `/Bookings`, `/CancelBooking/{id}` and `/ChangePassword` need a signed-in photographer. Every other route is public.
+- `/Bookings`, `/CancelBooking/{token}` and `/ChangePassword` need a signed-in photographer. Every other route is public.
 - Every page has a small sign-in link at the bottom, or a bar with the photographer's links when signed in. Both are in `_Layout.cshtml`.
 - From 64rem (1024 px) wide, pages use columns and sizes that follow the window height, so they fit a 1366x768 or larger window without scrolling (Owner request). Validation errors, more photographers, a long bookings list or `/Book` without JavaScript can still scroll. Set at the end of `site.css`; not tested.
+- Addresses hold encrypted tokens instead of database IDs (Owner request). See "IDs in addresses" in `architecture.md`.
 - Unhandled errors go to `/Error` only outside Development. Set in `Program.cs`.
 
 ## Known gaps

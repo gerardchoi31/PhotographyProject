@@ -7,11 +7,11 @@ Photographers sign in to see their own bookings and those customers' contact det
 | `/SignIn` | Sign-in form; redirects to `/Bookings` when already signed in | `src/BadCousins.Web/Pages/SignIn.cshtml` |
 | `/ChangePassword` | Form to choose a new password | `src/BadCousins.Web/Pages/ChangePassword.cshtml` |
 | `/Bookings` | Bookings from today onwards, by date then time, each with Approve and Cancel until it starts | `src/BadCousins.Web/Pages/Bookings.cshtml` |
-| POST `/Bookings?handler=Approve&id={id}` | Approves the booking and redirects to `/Bookings` | `BookingsModel.OnPostApproveAsync` |
+| POST `/Bookings?handler=Approve&token={token}` | Approves the booking and redirects to `/Bookings` | `BookingsModel.OnPostApproveAsync` |
 | `/Bookings?past=true` | Bookings before today, latest first | `src/BadCousins.Web/Pages/Bookings.cshtml.cs` |
 | `/Bookings?cancelled=true` | Cancelled bookings of any date, last cancelled first | `src/BadCousins.Web/Pages/Bookings.cshtml.cs` |
-| `/CancelBooking/{id}` | Asks for confirmation, or shows that the booking is cancelled or has started | `src/BadCousins.Web/Pages/CancelBooking.cshtml` |
-| POST `/CancelBooking/{id}` | Cancels the booking and redirects to the same address | `CancelBookingModel.OnPostAsync` |
+| `/CancelBooking/{token}` | Asks for confirmation, or shows that the booking is cancelled or has started | `src/BadCousins.Web/Pages/CancelBooking.cshtml` |
+| POST `/CancelBooking/{token}` | Cancels the booking and redirects to the same address | `CancelBookingModel.OnPostAsync` |
 | POST `/SignOut` | Signs out and redirects to `/` | `src/BadCousins.Web/Endpoints/AccountEndpoints.cs` |
 | `dotnet run --project src/BadCousins.Web -- set-password` | Sets or resets a temporary password | `src/BadCousins.Web/Commands/SetPasswordCommand.cs` |
 
@@ -21,8 +21,9 @@ Photographers sign in to see their own bookings and those customers' contact det
 
 - Each photographer sees only their own bookings and those bookings' customers. No one sees everyone's (Owner request). The ID comes from the signed-in identity, never the address or a form. Tests: `GetUpcoming_asks_only_for_the_given_photographer_from_today`, `GetPast_asks_only_for_the_given_photographer_before_today`. The filter is in `PhotographerBookingRepository`; not tested.
 - The photographer in `Gallery:ExcludedPhotographerId` can sign in and sees an empty list, because they cannot be booked (Owner request).
+- Approve and Cancel addresses hold the booking ID as an encrypted token; see "IDs in addresses" in `architecture.md`. One that cannot be read gives the same 404 as a missing booking. Not tested.
 - "Today" is the server's local date. A booking earlier today still counts as upcoming.
-- `/Bookings` and `/CancelBooking/{id}` are sent with `Cache-Control: no-store`. Not tested.
+- `/Bookings` and `/CancelBooking/{token}` are sent with `Cache-Control: no-store`. Not tested.
 
 ### Approving
 
@@ -56,7 +57,7 @@ Photographers sign in to see their own bookings and those customers' contact det
 - Emails are plain text and go to one address, with Reply-To set to the photographer. They give the date, times, and the photographer's name, email and phone. The phone is left out when there is none. Test: `Emails_leave_out_the_phone_when_the_photographer_has_none`.
 - A stored address that is not one plain address gets no email and counts as not sent. Tests: `Bookings_change_without_an_email_when_the_address_is_missing_or_invalid`, `IsValid_refuses_anything_else`.
 - Line breaks in a name become spaces, so a customer cannot add lines to an email. No subject or header contains a customer's name. Test: `Emails_keep_a_name_on_one_line_when_it_contains_line_breaks`.
-- The photographer is told once whether the mail server accepted the email, it was not sent, or there is no address. When `/CancelBooking/{id}` is opened later, it says it cannot tell. Not tested.
+- The photographer is told once whether the mail server accepted the email, it was not sent, or there is no address. When `/CancelBooking/{token}` is opened later, it says it cannot tell. Not tested.
 - The connection always uses TLS. A server without it gets no email. Not tested.
 - A failure is logged without the address, the email's text or the password. Not tested.
 

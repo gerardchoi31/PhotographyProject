@@ -42,7 +42,7 @@
     @* The address carries a locked photographer, so the form has no second ID that could differ.
        Autocomplete is off because, after the Back button, browsers restore choices by their position in the form,
        and the dates and times there may have changed. The details fields have their own values, so autofill still works. *@
-    <form id="booking-form" autocomplete="off" method="post" asp-page="/Book" asp-route-photographerId="@Model.LockedPhotographer?.Id">
+    <form id="booking-form" autocomplete="off" method="post" asp-page="/Book" asp-route-photographerId="@Model.LockedPhotographerToken">
         @* Pressing Enter uses the form's first button, which would otherwise be Show months. booking.js makes it
            open the popup, or save when the popup is open. Neither Book button checks the fields in the browser,
            because the empty ones in a closed popup would block it without a message. *@
@@ -89,7 +89,7 @@
                     }
                 </select>
             </div>
-            <button class="button" type="submit" asp-page="/Book" asp-page-handler="Months" asp-route-photographerId="@Model.LockedPhotographer?.Id" formnovalidate>Show months</button>
+            <button class="button" type="submit" asp-page="/Book" asp-page-handler="Months" asp-route-photographerId="@Model.LockedPhotographerToken" formnovalidate>Show months</button>
         </div>
 
         @if (!Model.IsRequestedMonthAvailable)
@@ -177,7 +177,7 @@
         <section id="times" aria-labelledby="times-heading">
             <h2 id="times-heading">Times</h2>
             <noscript><p>After choosing a photographer, a date or a from time, select Show times to see what is free.</p></noscript>
-            <button id="show-times" class="button" type="submit" asp-page="/Book" asp-page-handler="Months" asp-route-photographerId="@Model.LockedPhotographer?.Id" asp-fragment="times" formnovalidate>Show times</button>
+            <button id="show-times" class="button" type="submit" asp-page="/Book" asp-page-handler="Months" asp-route-photographerId="@Model.LockedPhotographerToken" asp-fragment="times" formnovalidate>Show times</button>
 
             <div id="time-notices" role="status">
                 @if (!Model.AreRequestedTimesAvailable)

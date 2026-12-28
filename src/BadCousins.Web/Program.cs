@@ -5,6 +5,7 @@ using BadCousins.Infrastructure;
 using BadCousins.Web.Authentication;
 using BadCousins.Web.Commands;
 using BadCousins.Web.Endpoints;
+using BadCousins.Web.Links;
 
 var isSetPassword = args.FirstOrDefault() == SetPasswordCommand.Name;
 var builder = WebApplication.CreateBuilder(args);
@@ -34,6 +35,7 @@ builder.Services.AddOptions<EmailOptions>()
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(connectionString);
 builder.Services.AddPhotographerSignIn();
+builder.Services.AddSingleton<LinkTokens>();
 
 if (isSetPassword)
 {

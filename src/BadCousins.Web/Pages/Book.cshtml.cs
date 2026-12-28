@@ -1,5 +1,6 @@
 using System.Globalization;
 using BadCousins.Application.Booking;
+using BadCousins.Web.Links;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -9,7 +10,8 @@ namespace BadCousins.Web.Pages;
 public sealed class BookModel(
     IBookingCalendarService bookingCalendar,
     IBookingAvailabilityService bookingAvailability,
-    IBookingService bookings) : PageModel
+    IBookingService bookings,
+    LinkTokens links) : PageModel
 {
     private static readonly string[] _choiceFields = [nameof(PhotographerId), nameof(Date), nameof(From), nameof(To)];
 
@@ -28,12 +30,14 @@ public sealed class BookModel(
     [BindProperty]
     public DateOnly? Date { get; set; }
 
+    // Only from the form: the address has a token under the same name.
     [BindProperty]
+    [FromForm]
     public int? PhotographerId { get; set; }
 
-    /// <summary>The ID in a Book now link's address. A bookable one locks the page, whatever the form says.</summary>
+    /// <summary>The token in a Book now link's address. A bookable one locks the page, whatever the form says.</summary>
     [FromQuery(Name = "photographerId")]
-    public int? LinkedPhotographerId { get; set; }
+    public string? LinkedPhotographerToken { get; set; }
 
     [BindProperty]
     public string? FirstName { get; set; }
@@ -61,6 +65,9 @@ public sealed class BookModel(
     public BookingPhotographer? ChosenPhotographer { get; private set; }
 
     public BookingPhotographer? LockedPhotographer { get; private set; }
+
+    /// <summary>The token for the form's addresses, or null when the page is not locked.</summary>
+    public string? LockedPhotographerToken => LockedPhotographer is null ? null : LinkedPhotographerToken;
 
     public bool IsLinkedPhotographerAvailable { get; private set; } = true;
 
@@ -159,9 +166,10 @@ public sealed class BookModel(
             : bookingCalendar.GetCalendar(null, null);
         IsRequestedMonthAvailable = isMonthReadable && Calendar.IsRequestedMonthAvailable;
         Photographers = await bookings.GetPhotographersAsync(cancellationToken);
-        LockedPhotographer = Photographers.SingleOrDefault(photographer => photographer.Id == LinkedPhotographerId);
+        var linkedPhotographerId = links.Read(LinkKind.Photographer, LinkedPhotographerToken);
+        LockedPhotographer = Photographers.SingleOrDefault(photographer => photographer.Id == linkedPhotographerId);
         IsLinkedPhotographerAvailable =
-            LockedPhotographer is not null || (isPhotographerReadable && LinkedPhotographerId is null);
+            LockedPhotographer is not null || (isPhotographerReadable && LinkedPhotographerToken is null);
         PhotographerId = LockedPhotographer?.Id ?? PhotographerId;
         ChosenPhotographer = Photographers.SingleOrDefault(photographer => photographer.Id == PhotographerId);
 

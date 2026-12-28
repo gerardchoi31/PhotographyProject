@@ -2,6 +2,7 @@
 @using System.Globalization
 @using BadCousins.Application.Booking
 @model BookingsModel
+@inject LinkTokens Links
 @{
     var (heading, order, empty) =
         Model.Cancelled ? ("Cancelled bookings", "Last cancelled first.", "You have no cancelled bookings.")
@@ -81,13 +82,13 @@
                             }
                             else if (Model.CanApprove(booking))
                             {
-                                <form method="post" asp-page="/Bookings" asp-page-handler="Approve" asp-route-id="@booking.Id">
+                                <form method="post" asp-page="/Bookings" asp-page-handler="Approve" asp-route-token="@Links.Create(LinkKind.Booking, booking.Id)">
                                     <button type="submit">Approve<span class="visually-hidden">@customerAndTime</span></button>
                                 </form>
                             }
                             @if (Model.CanCancel(booking))
                             {
-                                <a asp-page="/CancelBooking" asp-route-id="@booking.Id">Cancel<span class="visually-hidden">@customerAndTime</span></a>
+                                <a asp-page="/CancelBooking" asp-route-token="@Links.Create(LinkKind.Booking, booking.Id)">Cancel<span class="visually-hidden">@customerAndTime</span></a>
                             }
                             else if (isUpcoming)
                             {

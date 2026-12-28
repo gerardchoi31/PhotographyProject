@@ -1,5 +1,6 @@
 @page "/"
 @model DashboardModel
+@inject LinkTokens Links
 @{
     ViewData["Title"] = "Bad Cousins Photography";
 }
@@ -34,7 +35,7 @@
                     <figure>
                         @foreach (var picture in photographer.Pictures)
                         {
-                            <img src="/pictures/@picture.Id" loading="lazy"
+                            <img src="/pictures/@Links.Create(LinkKind.Picture, picture.Id)" loading="lazy"
                                  alt="@(picture.Title ?? $"Picture by {photographer.Name}")" />
                         }
                         <figcaption>
@@ -48,7 +49,7 @@
                             }
                         </figcaption>
                     </figure>
-                    <a class="button" asp-page="/Book" asp-route-photographerId="@photographer.Id">Book now<span class="visually-hidden"> with @photographer.Name</span></a>
+                    <a class="button" asp-page="/Book" asp-route-photographerId="@Links.Create(LinkKind.Photographer, photographer.Id)">Book now<span class="visually-hidden"> with @photographer.Name</span></a>
                 </li>
             }
         </ul>

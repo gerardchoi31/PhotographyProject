@@ -6,7 +6,7 @@ The page behind the Book now links. A visitor chooses a photographer, unless the
 |---|---|---|
 | `/Book` | Calendars from the current month, times, and a Book button that opens the details popup | `src/BadCousins.Web/Pages/Book.cshtml` |
 | `/Book?month=3&year=2027&from=14:00&to=16:00` | Calendars from March 2027, 2:00 PM to 4:00 PM selected | `src/BadCousins.Web/Pages/Book.cshtml.cs` |
-| `/Book?photographerId=2` | The same page, locked to photographer 2 | `src/BadCousins.Web/Pages/Book.cshtml.cs` |
+| `/Book?photographerId={token}` | The same page, locked to the photographer in the token | `src/BadCousins.Web/Pages/Book.cshtml.cs` |
 | POST `/Book` | Saves the booking and redirects to `/BookingConfirmed`, or shows the form with errors | `BookModel.OnPostAsync` |
 | POST `/Book?handler=Months` | Show months and Show times: shows other months and the free hours, keeping what was entered; saves nothing | `BookModel.OnPostMonthsAsync` |
 | `/BookingConfirmed` | Date, times and photographer of the booking just made; otherwise redirects to `/Book` | `src/BadCousins.Web/Pages/BookingConfirmed.cshtml` |
@@ -39,11 +39,12 @@ The page behind the Book now links. A visitor chooses a photographer, unless the
 
 ### Photographer from a Book now link
 
-- With a bookable `photographerId` in the address, the booking is locked to that photographer (Owner request). The heading names them and there is no Photographer selector. Not tested.
-- The lock stays after Show months and after a refused booking, because the form posts to an address with the same ID. Not tested.
+- The `photographerId` in the address is an encrypted token; see "IDs in addresses" in `architecture.md`. Not tested.
+- With a bookable photographer in the address, the booking is locked to that photographer (Owner request). The heading names them and there is no Photographer selector. Not tested.
+- The lock stays after Show months and after a refused booking, because the form posts to an address with the same token. Not tested.
 - The address wins: a different photographer ID in the submitted form is ignored, so the name shown is always the one booked. Not tested.
 - To change photographer, the visitor goes back to the home page and follows another link.
-- An unknown, unreadable or excluded ID locks nothing: the page shows a notice and the selector. Not tested.
+- A token that cannot be read, a plain number, and an unknown or excluded photographer lock nothing: the page shows a notice and the selector. Not tested.
 
 ### Details popup
 

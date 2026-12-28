@@ -9,20 +9,20 @@ Dashboard, `/`:
 1. `DashboardModel.OnGetAsync` calls `IGalleryService.GetPhotographersAsync`.
 2. `GalleryService` adds the excluded photographer from `GalleryOptions` and calls `IPictureRepository.ListExceptPhotographerAsync`.
 3. `PictureRepository` queries `PhotographyDbContext` and returns `GalleryPicture` records, which `GalleryService` groups into a `GalleryPhotographer` for each photographer.
-4. `Dashboard.cshtml` renders a card for each photographer, with an `<img>` for each picture pointing to `/pictures/{id}` and a link to `/Book`.
+4. `Dashboard.cshtml` renders a card for each photographer, with an `<img>` for each picture pointing to `/pictures/{token}` and a link to `/Book`. `LinkTokens` makes the tokens.
 
 Calendar, `/Book`:
 
 1. `BookModel.OnGetAsync` reads `year`, `month`, `from`, `to` and `photographerId` from the query string and calls `IBookingCalendarService.GetCalendar`.
 2. `BookingCalendarService` gets today from `TimeProvider` (the server's local date) and returns a `BookingCalendar`. It does not use the database.
-3. `IBookingService.GetPhotographersAsync` lists the photographers, without the excluded one, through `IBookingRepository`. `BookModel` locks the page to the one in the query string if it is listed.
+3. `IBookingService.GetPhotographersAsync` lists the photographers, without the excluded one, through `IBookingRepository`. `BookModel` reads the token in the query string with `LinkTokens` and locks the page to that photographer if they are listed.
 4. `IBookingAvailabilityService.GetAvailabilityAsync` loads the photographer's `TakenTime` records for all the months in one query, through `IBookingRepository`, and returns the fully booked dates and the state of each hour. The hourly times come from `IBookingTimeService`.
 5. `Book.cshtml` renders one form with the selectors, a table for each month, the From and To hours and a `<dialog>` with the customer fields.
 6. When a photographer, date or time is picked, `wwwroot/js/booking.js` posts the choices to `?handler=Months` and replaces the calendars and hours with those in the response. It also opens the dialog when Book is pressed.
 
 Booking, POST `/Book`:
 
-1. `BookModel.OnPostAsync` uses the photographer in the address if they are listed, otherwise the one in the form, and passes a `BookingRequest` to `IBookingService.BookAsync`.
+1. `BookModel.OnPostAsync` uses the photographer from the token in the address if they are listed, otherwise the one in the form, and passes a `BookingRequest` to `IBookingService.BookAsync`.
 2. `BookingService` checks every field. With errors it returns them and saves nothing.
 3. `BookingRepository.TryAddAsync` checks for an overlap and adds the customer and schedule in one serializable transaction, run through the EF Core execution strategy.
 4. The page shows the errors with the availability loaded again, or redirects to `/BookingConfirmed`.
@@ -40,27 +40,41 @@ Photographer's bookings, `/Bookings`:
 2. `BookingsModel.OnGetAsync` takes the photographer ID from the signed-in identity and calls `IPhotographerBookingService`.
 3. `PhotographerBookingService` gets today from `TimeProvider`, and `PhotographerBookingRepository` filters by photographer and date, or lists the cancelled ones.
 
-Approving, POST `/Bookings?handler=Approve&id={id}`:
+Approving, POST `/Bookings?handler=Approve&token={token}`:
 
-1. Authorization is the same as for `/Bookings`. `BookingsModel.OnPostApproveAsync` takes the photographer ID from the signed-in identity and calls `IPhotographerBookingService.ApproveAsync`.
+1. Authorization is the same as for `/Bookings`. `BookingsModel.OnPostApproveAsync` reads the booking ID from the token, or returns 404, takes the photographer ID from the signed-in identity and calls `IPhotographerBookingService.ApproveAsync`.
 2. `PhotographerBookingService` finds the photographer's booking and checks with `TimeProvider` that it has not started.
 3. `PhotographerBookingRepository.ApproveAsync` sets `ApprovedAt` in one update that filters by schedule, photographer, not cancelled and not yet approved, and reports whether a row changed.
 4. If it did, `BookingEmail` writes the email and `IEmailSender` sends it. The browser disconnecting stops neither the update nor the email.
 5. The page keeps the `BookingEmailResult` in TempData and redirects to `/Bookings`, which shows it, or returns 404.
 
-Cancelling, POST `/CancelBooking/{id}`:
+Cancelling, POST `/CancelBooking/{token}`:
 
-1. Authorization is the same as for `/Bookings`. `CancelBookingModel.OnPostAsync` takes the photographer ID from the signed-in identity and calls `IPhotographerBookingService.CancelAsync`.
+1. Authorization is the same as for `/Bookings`. `CancelBookingModel.OnPostAsync` reads the booking ID from the token, or returns 404, takes the photographer ID from the signed-in identity and calls `IPhotographerBookingService.CancelAsync`.
 2. `PhotographerBookingService` finds the photographer's booking and checks with `TimeProvider` that it has not started.
 3. `PhotographerBookingRepository.CancelAsync` sets `CancelledAt` in one update that filters by schedule, photographer and not yet cancelled, and reports whether a row changed.
 4. The email is sent as for approving.
 5. The page keeps the `BookingEmailResult` in TempData and redirects to its own address, which shows the saved booking and that result, or returns 404.
 
-Image, `/pictures/{id}`:
+Image, `/pictures/{token}`:
 
-1. `PictureEndpoints` calls `IGalleryService.GetImageAsync`.
+1. `PictureEndpoints` reads the picture ID from the token, or returns 404, and calls `IGalleryService.GetImageAsync`.
 2. `GalleryService` gets the bytes from `IPictureRepository.FindImageDataAsync` and finds the type with `ImageContentType.Detect`.
 3. The endpoint adds the cache headers and returns the file, or 404.
+
+## IDs in addresses
+
+Picture, photographer and booking IDs appear in addresses only as encrypted tokens, so visitors cannot read, guess or change them (Owner request). `LinkTokens` in `src/BadCousins.Web/Links` makes and reads them with ASP.NET Core Data Protection. Application uses plain IDs. Nothing in this section has an automated test: the only test project covers Application.
+
+- An altered token, a plain number and a token of another kind are refused without an error. `LinkKind` lists the kinds. Pictures and bookings give 404; `/Book` shows its notice and the selector.
+- A token hides an ID but gives no permission: anyone with the link can use it. Every other check stays, such as filtering bookings by the signed-in photographer.
+- An ID keeps its token while the site runs, so browsers can reuse the pictures they hold. After a restart, pictures get new addresses and are downloaded once more.
+- Tokens do not expire. One from before a restart still works, as long as its key is available.
+- The Photographer selector on `/Book` posts plain IDs in the form, not in the address.
+
+The keys are the ones that already protect the sign-in cookie, TempData and forms. Nothing configures their storage, so the defaults apply. On the development PC they are in `%LOCALAPPDATA%\ASP.NET\DataProtection-Keys`, encrypted for that Windows account. New keys are added over time and old ones are kept, so old links keep working.
+
+Old links stop working if the keys are deleted, or if the site moves to another computer, Windows account or folder; the folder path is part of the encryption by default. A shared Book now link then shows the notice and the selector. Before hosting the site, choose a lasting, protected place for the keys, outside the repository, and set a fixed application name.
 
 ## Boundaries
 
@@ -82,6 +96,7 @@ Image, `/pictures/{id}`:
 | Page | `src/BadCousins.Web/Pages` |
 | Script for a page | `src/BadCousins.Web/wwwroot/js`, loaded by that page; the page must work without it |
 | Non-page route | `src/BadCousins.Web/Endpoints`, mapped in `Program.cs` |
+| Another kind of ID in an address | `LinkKind` in `src/BadCousins.Web/Links` |
 | Sign-in cookie, policy and attempt limit | `src/BadCousins.Web/Authentication` |
 | Terminal command | `src/BadCousins.Web/Commands`, run from `Program.cs` before the web server starts |
 
