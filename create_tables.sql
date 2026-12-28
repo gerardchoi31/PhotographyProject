@@ -27,14 +27,16 @@ CREATE TABLE dbo.Customers (
 );
 
 CREATE TABLE dbo.Schedules (
-    ScheduleID     INT IDENTITY(1,1) NOT NULL,
-    CustomerID     INT               NOT NULL,
-    PhotographerID INT               NOT NULL,
-    ScheduleDate   DATE              NOT NULL,
-    ScheduleTime   TIME(0)           NOT NULL,
-    Location       NVARCHAR(255)     NULL,
-    Notes          NVARCHAR(500)     NULL,
+    ScheduleID      INT IDENTITY(1,1) NOT NULL,
+    CustomerID      INT               NOT NULL,
+    PhotographerID  INT               NOT NULL,
+    ScheduleDate    DATE              NOT NULL,
+    ScheduleTime    TIME(0)           NOT NULL,
+    ScheduleEndTime TIME(0)           NOT NULL,
+    Location        NVARCHAR(255)     NULL,
+    Notes           NVARCHAR(500)     NULL,
     CONSTRAINT PK_Schedules PRIMARY KEY (ScheduleID),
+    CONSTRAINT CK_Schedules_ScheduleEndTime CHECK (ScheduleEndTime > ScheduleTime),
     CONSTRAINT FK_Schedules_Customers
         FOREIGN KEY (CustomerID) REFERENCES dbo.Customers (CustomerID),
     CONSTRAINT FK_Schedules_Photographers

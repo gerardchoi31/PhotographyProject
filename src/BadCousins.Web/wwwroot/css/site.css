@@ -3,6 +3,7 @@
     --paper: #faf8f5;
     --copper: #b07a45;
     --muted: #6b645c;
+    --error: #a3271f;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -86,7 +87,7 @@ h2 { margin: 0 0 1.25rem; font-size: 2rem; }
 .booking-form {
     display: flex;
     flex-wrap: wrap;
-    align-items: end;
+    align-items: start;
     justify-content: center;
     gap: 1rem;
     margin: 2rem 0;
@@ -94,7 +95,7 @@ h2 { margin: 0 0 1.25rem; font-size: 2rem; }
 
 .booking-form label { display: block; font-weight: 600; }
 
-.booking-form select {
+.booking-form select, .booking-details input, .booking-details select {
     padding: 0.75rem 1rem;
     border: 1px solid var(--muted);
     border-radius: 0.5rem;
@@ -103,11 +104,49 @@ h2 { margin: 0 0 1.25rem; font-size: 2rem; }
     font: inherit;
 }
 
-.booking-form select:focus-visible { outline: 3px solid var(--copper); outline-offset: 3px; }
+.booking-form select:focus-visible, .booking-details input:focus-visible, .booking-details select:focus-visible { outline: 3px solid var(--copper); outline-offset: 3px; }
 
-.booking-form .button { border: 0; font: inherit; font-weight: 600; cursor: pointer; }
+.booking-form .button, .booking-details .button { border: 0; font: inherit; font-weight: 600; cursor: pointer; }
+
+/* Lines the button up with the selectors, below the height of a label. */
+.booking-form .button { margin-top: 1.8rem; }
 
 .booking-notice { font-weight: 600; }
+
+.booking-details {
+    display: grid;
+    gap: 1rem;
+    max-width: 24rem;
+    margin: 0 auto 2.5rem;
+    text-align: left;
+}
+
+.booking-details label { display: block; font-weight: 600; }
+
+.booking-details input, .booking-details select { width: 100%; }
+
+.booking-errors {
+    max-width: 40rem;
+    margin: 2rem auto;
+    padding: 1rem 1.5rem;
+    border: 2px solid var(--error);
+    border-radius: 0.5rem;
+    text-align: left;
+}
+
+.booking-errors h2 { margin: 0; font-size: 1.25rem; }
+
+.booking-errors ul { margin: 0.5rem 0 0; padding-left: 1.25rem; }
+
+.field-validation-error { display: block; color: var(--error); font-weight: 600; }
+
+.booking-form .field-validation-error { max-width: 14rem; }
+
+.booking-form [aria-invalid], .booking-details [aria-invalid] { border: 2px solid var(--error); }
+
+.booking-dates { min-width: 0; margin: 0; padding: 0; border: 0; }
+
+.booking-dates legend { margin-inline: auto; padding: 0; font-weight: 600; }
 
 .calendar-grid {
     display: grid;
@@ -125,17 +164,39 @@ h2 { margin: 0 0 1.25rem; font-size: 2rem; }
 
 .calendar abbr { text-decoration: none; }
 
-.calendar td { height: 2.75rem; padding: 0; }
+.calendar td { position: relative; height: 2.75rem; padding: 0; }
 
 .calendar s { color: var(--muted); }
 
-.calendar [aria-current] strong {
+/* The radio button covers its cell unseen, and the label shows its state. */
+.calendar input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.calendar label {
     display: inline-block;
-    width: 2.25rem;
-    border: 2px solid var(--copper);
-    border-radius: 50%;
+    min-width: 2.25rem;
+    border: 2px solid transparent;
+    border-radius: 1.125rem;
     line-height: 2rem;
 }
+
+.calendar [aria-current] label { border-color: var(--copper); font-weight: 600; }
+
+.calendar input:hover + label { background: #e5dfd7; }
+
+.calendar input:checked + label { background: var(--ink); color: #fff; font-weight: 600; }
+
+/* The tick shows the choice without colour. Screen readers get it from the radio button. */
+.calendar input:checked + label::before { content: "✓" / ""; }
+
+.calendar input:focus-visible + label { outline: 3px solid var(--copper); outline-offset: 2px; }
 
 .calendar-key { margin: 1.5rem 0 2.5rem; color: var(--muted); }
 

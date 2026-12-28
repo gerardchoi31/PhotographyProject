@@ -1,0 +1,11 @@
+@page
+@model BookingConfirmedModel
+@{
+    ViewData["Title"] = "Booking received | Bad Cousins Photography";
+}
+
+<section class="message">
+    <h1>Your booking is saved</h1>
+    <p>@Model.Summary</p>
+    <a class="button" asp-page="/Dashboard">Back to home</a>
+</section>

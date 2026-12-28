@@ -1,11 +1,14 @@
 @page
 @using System.Globalization
+@using BadCousins.Application.Booking
+@using Microsoft.AspNetCore.Mvc.ModelBinding
 @model BookModel
 @{
     ViewData["Title"] = "Book a shoot | Bad Cousins Photography";
 
     // The site is in English whatever the server's culture is.
     var english = CultureInfo.InvariantCulture;
+    string? Invalid(string field) => Model.ModelState.GetFieldValidationState(field) == ModelValidationState.Invalid ? "true" : null;
     var firstShown = Model.Calendar.Months[0].FirstDay;
     DayOfWeek[] weekdays =
     [
@@ -16,104 +19,170 @@
 
 <section class="booking" aria-labelledby="booking-heading">
     <h1 id="booking-heading">Book a shoot</h1>
-    <p>Online booking isn’t open yet. Please check back soon.</p>
+    <p>Choose a date, a time and a photographer, then enter your details.</p>
 
-    <form class="booking-form" method="get" asp-page="/Book">
-        <div>
-            <label for="month">Month</label>
-            <select id="month" name="month">
-                @for (var month = 1; month <= 12; month++)
-                {
-                    <option value="@month" selected="@(month == firstShown.Month)">@english.DateTimeFormat.GetMonthName(month)</option>
-                }
-            </select>
-        </div>
-        <div>
-            <label for="year">Year</label>
-            <select id="year" name="year">
-                @foreach (var year in Model.Calendar.Years)
-                {
-                    <option value="@year" selected="@(year == firstShown.Year)">@year</option>
-                }
-            </select>
-        </div>
-        <div>
-            <label for="from">From time</label>
-            <select id="from" name="from">
-                <option value="">Choose a time</option>
-                @foreach (var time in Model.Times.FromTimes)
-                {
-                    <option value="@time.ToString("HH:mm", english)" selected="@(time == Model.Times.From)">@time.ToString("h:mm tt", english)</option>
-                }
-            </select>
-        </div>
-        <div>
-            <label for="to">To time</label>
-            <select id="to" name="to">
-                <option value="">Choose a time</option>
-                @foreach (var time in Model.Times.ToTimes)
-                {
-                    <option value="@time.ToString("HH:mm", english)" selected="@(time == Model.Times.To)">@time.ToString("h:mm tt", english)</option>
-                }
-            </select>
-        </div>
-        <button class="button" type="submit">Update</button>
-    </form>
+    <form method="post" asp-page="/Book">
+        @* Pressing Enter uses the form's first button, which would otherwise be Show months. *@
+        <button class="visually-hidden" type="submit" tabindex="-1" aria-hidden="true">Book</button>
 
-    @if (!Model.IsRequestedMonthAvailable)
-    {
-        <p class="booking-notice">That month isn’t available. Showing from @firstShown.ToString("MMMM yyyy", english) instead.</p>
-    }
-
-    @if (!Model.AreRequestedTimesAvailable)
-    {
-        <p class="booking-notice">Those times aren’t available. Please choose an end time that is after the start time.</p>
-    }
-
-    <div class="calendar-grid">
-        @foreach (var month in Model.Calendar.Months)
+        @if (!Model.ModelState.IsValid)
         {
-            <table class="calendar">
-                <caption>@month.FirstDay.ToString("MMMM yyyy", english)</caption>
-                <thead>
-                    <tr>
-                        @foreach (var weekday in weekdays)
-                        {
-                            <th scope="col"><abbr title="@weekday">@english.DateTimeFormat.GetAbbreviatedDayName(weekday)</abbr></th>
-                        }
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var week in month.Weeks)
-                    {
-                        <tr>
-                            @foreach (var day in week)
-                            {
-                                if (day is null)
-                                {
-                                    <td></td>
-                                }
-                                else if (day.IsPast)
-                                {
-                                    <td><s>@day.Date.Day</s><span class="visually-hidden"> unavailable</span></td>
-                                }
-                                else if (day.IsToday)
-                                {
-                                    <td aria-current="date"><strong>@day.Date.Day</strong><span class="visually-hidden"> today</span></td>
-                                }
-                                else
-                                {
-                                    <td>@day.Date.Day</td>
-                                }
-                            }
-                        </tr>
-                    }
-                </tbody>
-            </table>
+            <div class="booking-errors" role="alert">
+                <h2>Your booking isn’t saved yet</h2>
+                <div asp-validation-summary="All"></div>
+            </div>
         }
-    </div>
 
-    <p class="calendar-key">Today is circled. Crossed-out dates have passed.</p>
+        <div class="booking-form">
+            <div>
+                <label for="month">Month</label>
+                <select id="month" name="month">
+                    @for (var month = 1; month <= 12; month++)
+                    {
+                        <option value="@month" selected="@(month == firstShown.Month)">@english.DateTimeFormat.GetMonthName(month)</option>
+                    }
+                </select>
+            </div>
+            <div>
+                <label for="year">Year</label>
+                <select id="year" name="year">
+                    @foreach (var year in Model.Calendar.Years)
+                    {
+                        <option value="@year" selected="@(year == firstShown.Year)">@year</option>
+                    }
+                </select>
+            </div>
+            <div>
+                <label for="from">From time</label>
+                <select id="from" name="from" required aria-invalid="@Invalid("From")" aria-describedby="from-error">
+                    <option value="">Choose a time</option>
+                    @foreach (var time in Model.Times.FromTimes)
+                    {
+                        <option value="@time.ToString("HH:mm", english)" selected="@(time == Model.From)">@time.ToString("h:mm tt", english)</option>
+                    }
+                </select>
+                <span id="from-error" asp-validation-for="From"></span>
+            </div>
+            <div>
+                <label for="to">To time</label>
+                <select id="to" name="to" required aria-invalid="@Invalid("To")" aria-describedby="to-error">
+                    <option value="">Choose a time</option>
+                    @foreach (var time in Model.Times.ToTimes)
+                    {
+                        <option value="@time.ToString("HH:mm", english)" selected="@(time == Model.To)">@time.ToString("h:mm tt", english)</option>
+                    }
+                </select>
+                <span id="to-error" asp-validation-for="To"></span>
+            </div>
+            <button class="button" type="submit" asp-page="/Book" asp-page-handler="Months" formnovalidate>Show months</button>
+        </div>
+
+        @if (!Model.IsRequestedMonthAvailable)
+        {
+            <p class="booking-notice">That month isn’t available. Showing from @firstShown.ToString("MMMM yyyy", english) instead.</p>
+        }
+
+        @if (!Model.AreRequestedTimesAvailable)
+        {
+            <p class="booking-notice">Those times aren’t available. Please choose an end time that is after the start time.</p>
+        }
+
+        @if (!Model.IsChosenDateShown)
+        {
+            <p class="booking-notice">The date you chose isn’t in these months. Please choose a date again.</p>
+        }
+
+        <fieldset class="booking-dates" aria-describedby="date-error">
+            <legend>Date</legend>
+            <span id="date-error" asp-validation-for="Date"></span>
+            <div class="calendar-grid">
+                @foreach (var month in Model.Calendar.Months)
+                {
+                    <table class="calendar">
+                        <caption>@month.FirstDay.ToString("MMMM yyyy", english)</caption>
+                        <thead>
+                            <tr>
+                                @foreach (var weekday in weekdays)
+                                {
+                                    <th scope="col"><abbr title="@weekday">@english.DateTimeFormat.GetAbbreviatedDayName(weekday)</abbr></th>
+                                }
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var week in month.Weeks)
+                            {
+                                <tr>
+                                    @foreach (var day in week)
+                                    {
+                                        if (day is null)
+                                        {
+                                            <td></td>
+                                        }
+                                        else if (day.IsPast)
+                                        {
+                                            <td><s>@day.Date.Day</s><span class="visually-hidden"> unavailable</span></td>
+                                        }
+                                        else
+                                        {
+                                            var value = day.Date.ToString("yyyy-MM-dd", english);
+                                            <td aria-current="@(day.IsToday ? "date" : null)">
+                                                <input type="radio" id="date-@value" name="date" value="@value" required
+                                                       checked="@(day.Date == Model.Date)"
+                                                       aria-label="@day.Date.ToString("dddd d MMMM yyyy", english)@(day.IsToday ? ", today" : "")" />
+                                                <label for="date-@value">@day.Date.Day</label>
+                                            </td>
+                                        }
+                                    }
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+            </div>
+        </fieldset>
+
+        <p class="calendar-key">Today is circled. Crossed-out dates have passed. A tick marks your chosen date.</p>
+
+        <h2>Your details</h2>
+        <div class="booking-details">
+            <div>
+                <label for="photographer">Photographer</label>
+                <select id="photographer" name="PhotographerId" required aria-invalid="@Invalid("PhotographerId")" aria-describedby="photographer-error">
+                    <option value="">Choose a photographer</option>
+                    @foreach (var photographer in Model.Photographers)
+                    {
+                        <option value="@photographer.Id" selected="@(photographer.Id == Model.PhotographerId)">@photographer.Name</option>
+                    }
+                </select>
+                <span id="photographer-error" asp-validation-for="PhotographerId"></span>
+            </div>
+            <div>
+                <label for="first-name">First name</label>
+                <input id="first-name" asp-for="FirstName" type="text" required maxlength="@BookingRequest.NameMaxLength" autocomplete="given-name"
+                       aria-invalid="@Invalid("FirstName")" aria-describedby="first-name-error" />
+                <span id="first-name-error" asp-validation-for="FirstName"></span>
+            </div>
+            <div>
+                <label for="last-name">Last name</label>
+                <input id="last-name" asp-for="LastName" type="text" required maxlength="@BookingRequest.NameMaxLength" autocomplete="family-name"
+                       aria-invalid="@Invalid("LastName")" aria-describedby="last-name-error" />
+                <span id="last-name-error" asp-validation-for="LastName"></span>
+            </div>
+            <div>
+                <label for="email">Email</label>
+                <input id="email" asp-for="Email" type="email" required maxlength="@BookingRequest.EmailMaxLength" autocomplete="email"
+                       aria-invalid="@Invalid("Email")" aria-describedby="email-error" />
+                <span id="email-error" asp-validation-for="Email"></span>
+            </div>
+            <div>
+                <label for="phone">Phone (optional)</label>
+                <input id="phone" asp-for="Phone" type="tel" maxlength="@BookingRequest.PhoneMaxLength" autocomplete="tel"
+                       aria-invalid="@Invalid("Phone")" aria-describedby="phone-error" />
+                <span id="phone-error" asp-validation-for="Phone"></span>
+            </div>
+            <button class="button" type="submit">Book</button>
+        </div>
+    </form>
 
     <a class="button" asp-page="/Dashboard">Back to home</a>
 </section>

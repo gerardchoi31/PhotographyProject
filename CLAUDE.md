@@ -22,11 +22,11 @@ Clean architecture. Dependencies point inward: Web and Infrastructure → Applic
 
 | Project | Contents |
 |---|---|
-| `src/BadCousins.Domain` | Entities (`Photographer`, `Picture`), no dependencies |
-| `src/BadCousins.Application` | `IGalleryService`, `IPictureRepository`, `IBookingCalendarService`, `IBookingTimeService`, gallery and booking calendar logic, options, image type detection |
-| `src/BadCousins.Infrastructure` | `PhotographyDbContext`, entity configurations, `PictureRepository` |
+| `src/BadCousins.Domain` | Entities (`Photographer`, `Picture`, `Customer`, `Schedule`), no dependencies |
+| `src/BadCousins.Application` | `IGalleryService`, `IPictureRepository`, `IBookingCalendarService`, `IBookingTimeService`, `IBookingService`, `IBookingRepository`, gallery and booking logic, options, image type detection |
+| `src/BadCousins.Infrastructure` | `PhotographyDbContext`, entity configurations, `PictureRepository`, `BookingRepository` |
 | `src/BadCousins.Web` | Razor Pages, picture endpoint, settings, static files |
-| `tests/BadCousins.Application.Tests` | xUnit tests using a hand-written fake repository |
+| `tests/BadCousins.Application.Tests` | xUnit tests using hand-written fake repositories |
 
 - Web references Infrastructure only to call `AddInfrastructure` in `Program.cs`. Pages and endpoints use Application interfaces, never the DbContext.
 - Application and Infrastructure each register their own services in `DependencyInjection.cs`. Implementations are `internal`.
@@ -34,7 +34,8 @@ Clean architecture. Dependencies point inward: Web and Infrastructure → Applic
 ## Pages and routes
 
 - `/` (`Pages/Dashboard.cshtml`): logo, About us, photographers' pictures, Book now link.
-- `/Book` (`Pages/Book.cshtml`): up to three month calendars with month, year, from-time and to-time selectors. Nothing can be booked: booking submission is deliberately not built yet.
+- `/Book` (`Pages/Book.cshtml`): booking form with up to three month calendars, times, photographer and customer details. Saves to `Customers` and `Schedules`.
+- `/BookingConfirmed` (`Pages/BookingConfirmed.cshtml`): shown after a booking is saved.
 - `/Error`: error page used outside Development.
 - `/pictures/{id}` (`Endpoints/PictureEndpoints.cs`): serves image bytes from the database with an ETag.
 
@@ -50,15 +51,15 @@ Database `Photography_Project` on the local default SQL Server instance, using W
 |---|---|
 | `Photographers` | none |
 | `Customers` | `PhotographerID` |
-| `Schedules` | `CustomerID`, `PhotographerID` (date and time are separate columns) |
+| `Schedules` | `CustomerID`, `PhotographerID` (date, start time and end time are separate columns) |
 | `Pictures` | `PhotographerID` |
 | `Portfolio` | `PhotographerID` |
 
-Only `Photographers` and `Pictures` are mapped in EF so far.
+All except `Portfolio` are mapped in EF.
 
 ## Behaviour to know about
 
-- The gallery leaves out the photographer set in `Gallery:ExcludedPhotographerId` (`appsettings.json`, currently 1, the main brand).
+- The gallery and the booking form leave out the photographer set in `Gallery:ExcludedPhotographerId` (`appsettings.json`, currently 1, the main brand).
 - Images are stored in `Pictures.ImageData`. `FilePath` is optional and the site doesn't use it, so rows without `ImageData` don't appear.
 - The database stores no content type. `ImageContentType` detects JPEG, PNG, GIF and WebP from the leading bytes; anything else returns 404.
 - List queries must not load `ImageData`; project to `GalleryPicture` instead.
@@ -77,6 +78,6 @@ Read `specs/context/README.md` before starting work, then the spec for the area 
 - Project boundaries, where new code goes: `specs/context/architecture.md`
 - Tables, columns, EF mapping: `specs/context/schema.md`
 - Photographers' pictures, image serving: `specs/features/gallery.md`
-- Booking calendar and times: `specs/features/booking.md`
+- Booking calendar, times and saving bookings: `specs/features/booking.md`
 
 A change to a feature or concern updates its spec in the same change. A new feature gets a new spec, listed here and in `specs/context/README.md`.
