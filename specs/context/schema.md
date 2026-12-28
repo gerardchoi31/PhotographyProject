@@ -29,7 +29,7 @@ Defined in `create_tables.sql`. How to change it is in `CLAUDE.md`. All primary 
 
 ## What the site maps
 
-- `Photographer`: every column except `Phone` and `FacebookAccount`, which the site does not use yet.
+- `Photographer`: every column except `Phone`.
 - `Picture`: ID, photographer, title and image data. `FilePath` and `UploadedAt` are not mapped.
 - `Customer`: every column.
 - `Schedule`: every column except `Location` and `Notes`.

@@ -25,7 +25,7 @@ public sealed class GalleryServiceTests
     {
         _repository.Pictures =
         [
-            new(4, "First", 2, "Same Name"), new(6, null, 2, "Same Name"), new(5, "Other", 3, "Same Name")
+            new(4, "First", 2, "Same Name", null), new(6, null, 2, "Same Name", null), new(5, "Other", 3, "Same Name", null)
         ];
 
         var photographers = await _service.GetPhotographersAsync(CancellationToken.None);
@@ -33,6 +33,26 @@ public sealed class GalleryServiceTests
         Assert.Equal([(2, "Same Name"), (3, "Same Name")], photographers.Select(p => (p.Id, p.Name)));
         Assert.Equal([4, 6], photographers[0].Pictures.Select(picture => picture.Id));
         Assert.Equal([5], photographers[1].Pictures.Select(picture => picture.Id));
+    }
+
+    [Theory]
+    [InlineData("https://www.facebook.com/example.page", "https://www.facebook.com/example.page")]
+    [InlineData(" https://facebook.com/example ", "https://facebook.com/example")]
+    [InlineData(null, null)]
+    [InlineData("", null)]
+    [InlineData("facebook.com/example", null)]
+    [InlineData("http://www.facebook.com/example", null)]
+    [InlineData("javascript:alert(1)", null)]
+    [InlineData("https://notfacebook.com/example", null)]
+    [InlineData("https://facebook.com.example.com/", null)]
+    [InlineData("https://www.facebook.com@example.com/", null)]
+    public async Task GetPhotographers_links_only_to_facebook_when_an_address_is_stored(string? stored, string? expected)
+    {
+        _repository.Pictures = [new(4, "First", 2, "Name", stored)];
+
+        var photographers = await _service.GetPhotographersAsync(CancellationToken.None);
+
+        Assert.Equal(expected, photographers[0].FacebookUrl?.AbsoluteUri);
     }
 
     [Fact]

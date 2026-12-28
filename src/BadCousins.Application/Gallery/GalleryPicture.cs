@@ -1,3 +1,5 @@
 namespace BadCousins.Application.Gallery;
 
-public sealed record GalleryPicture(int Id, string? Title, int PhotographerId, string PhotographerName);
+/// <summary>PhotographerFacebook is the stored text, not yet checked, so do not use it as a link.</summary>
+public sealed record GalleryPicture(
+    int Id, string? Title, int PhotographerId, string PhotographerName, string? PhotographerFacebook);
