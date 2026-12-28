@@ -37,7 +37,16 @@
                             <img src="/pictures/@picture.Id" loading="lazy"
                                  alt="@(picture.Title ?? $"Picture by {photographer.Name}")" />
                         }
-                        <figcaption>@photographer.Name</figcaption>
+                        <figcaption>
+                            @if (photographer.FacebookUrl is { } facebook)
+                            {
+                                <a href="@facebook.AbsoluteUri">@photographer.Name<span class="visually-hidden"> on Facebook</span></a>
+                            }
+                            else
+                            {
+                                @photographer.Name
+                            }
+                        </figcaption>
                     </figure>
                     <a class="button" asp-page="/Book" asp-route-photographerId="@photographer.Id">Book now<span class="visually-hidden"> with @photographer.Name</span></a>
                 </li>

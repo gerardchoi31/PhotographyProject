@@ -13,7 +13,11 @@ internal sealed class GalleryService(IPictureRepository pictures, IOptions<Galle
         // Grouped by ID, because two photographers can have the same name.
         return listed
             .GroupBy(picture => picture.PhotographerId)
-            .Select(group => new GalleryPhotographer(group.Key, group.First().PhotographerName, group.ToList()))
+            .Select(group => new GalleryPhotographer(
+                group.Key,
+                group.First().PhotographerName,
+                FacebookAddress.Parse(group.First().PhotographerFacebook),
+                group.ToList()))
             .ToList();
     }
 
