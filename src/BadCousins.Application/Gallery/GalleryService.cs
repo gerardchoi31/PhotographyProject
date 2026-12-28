@@ -5,8 +5,17 @@ namespace BadCousins.Application.Gallery;
 internal sealed class GalleryService(IPictureRepository pictures, IOptions<GalleryOptions> options)
     : IGalleryService
 {
-    public Task<IReadOnlyList<GalleryPicture>> GetPicturesAsync(CancellationToken cancellationToken) =>
-        pictures.ListExceptPhotographerAsync(options.Value.ExcludedPhotographerId, cancellationToken);
+    public async Task<IReadOnlyList<GalleryPhotographer>> GetPhotographersAsync(CancellationToken cancellationToken)
+    {
+        var listed = await pictures.ListExceptPhotographerAsync(
+            options.Value.ExcludedPhotographerId, cancellationToken);
+
+        // Grouped by ID, because two photographers can have the same name.
+        return listed
+            .GroupBy(picture => picture.PhotographerId)
+            .Select(group => new GalleryPhotographer(group.Key, group.First().PhotographerName, group.ToList()))
+            .ToList();
+    }
 
     public async Task<PictureImage?> GetImageAsync(int pictureId, CancellationToken cancellationToken)
     {

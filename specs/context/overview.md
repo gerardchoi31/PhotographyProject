@@ -4,7 +4,7 @@ A public-facing website for Bad Cousins Photography. It introduces the business,
 
 | Entry point | Result | Code |
 |---|---|---|
-| `/` | Logo, About us, pictures, Book now link | `src/BadCousins.Web/Pages/Dashboard.cshtml` |
+| `/` | Logo, About us, photographers' pictures, each photographer with a Book now link | `src/BadCousins.Web/Pages/Dashboard.cshtml` |
 | `/Book` | Booking form: up to three month calendars, times, photographer and customer details | `src/BadCousins.Web/Pages/Book.cshtml` |
 | `/BookingConfirmed` | The booking just made, or a redirect to `/Book` | `src/BadCousins.Web/Pages/BookingConfirmed.cshtml` |
 | `/Error` | Generic error message | `src/BadCousins.Web/Pages/Error.cshtml` |

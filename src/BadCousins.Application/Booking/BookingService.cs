@@ -45,7 +45,7 @@ internal sealed class BookingService(
         return await bookings.TryAddAsync(booking, cancellationToken)
             ? []
             : [new(nameof(BookingRequest.From),
-                "This photographer is already booked during that time. Please choose another time, date or photographer.")];
+                "This photographer is already booked during that time. Please choose another time or date.")];
     }
 
     private void CheckDate(BookingRequest entered, List<BookingError> errors)

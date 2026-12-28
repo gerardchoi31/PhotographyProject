@@ -171,6 +171,18 @@ public sealed class BookingServiceTests
         Assert.Single(_repository.Saved);
     }
 
+    [Fact]
+    public async Task Book_suggests_only_another_time_or_date_when_the_time_is_taken()
+    {
+        await BookAsync(_valid);
+
+        var errors = await BookAsync(_valid);
+
+        Assert.Equal(
+            "This photographer is already booked during that time. Please choose another time or date.",
+            Assert.Single(errors).Message);
+    }
+
     [Theory]
     [InlineData(12, 14)]
     [InlineData(16, 18)]

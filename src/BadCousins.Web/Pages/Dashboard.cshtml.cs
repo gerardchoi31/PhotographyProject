@@ -5,8 +5,8 @@ namespace BadCousins.Web.Pages;
 
 public sealed class DashboardModel(IGalleryService gallery) : PageModel
 {
-    public IReadOnlyList<GalleryPicture> Pictures { get; private set; } = [];
+    public IReadOnlyList<GalleryPhotographer> Photographers { get; private set; } = [];
 
     public async Task OnGetAsync(CancellationToken cancellationToken) =>
-        Pictures = await gallery.GetPicturesAsync(cancellationToken);
+        Photographers = await gallery.GetPhotographersAsync(cancellationToken);
 }
