@@ -22,6 +22,7 @@ A public-facing website for Bad Cousins Photography. It introduces the business,
 - The About us text is the owner's wording. Do not reword it without asking. (Owner request)
 - `/Bookings`, `/CancelBooking/{id}` and `/ChangePassword` need a signed-in photographer. Every other route is public.
 - Every page has a small sign-in link at the bottom, or a bar with the photographer's links when signed in. Both are in `_Layout.cshtml`.
+- From 64rem (1024 px) wide, pages use columns and sizes that follow the window height, so they fit a 1366x768 or larger window without scrolling (Owner request). Validation errors, more photographers or a long bookings list can still scroll. Set at the end of `site.css`; not tested.
 - Unhandled errors go to `/Error` only outside Development. Set in `Program.cs`.
 
 ## Known gaps

@@ -40,7 +40,7 @@
     }
 
     @* The address carries a locked photographer, so the form has no second ID that could differ. *@
-    <form id="booking-form" method="post" asp-page="/Book" asp-route-photographerId="@Model.LockedPhotographer?.Id">
+    <form id="booking-form" class="booking-columns" method="post" asp-page="/Book" asp-route-photographerId="@Model.LockedPhotographer?.Id">
         @* Pressing Enter uses the form's first button, which would otherwise be Show months. *@
         <button class="visually-hidden" type="submit" tabindex="-1" aria-hidden="true">Book</button>
 
@@ -88,187 +88,191 @@
             <button class="button" type="submit" asp-page="/Book" asp-page-handler="Months" asp-route-photographerId="@Model.LockedPhotographer?.Id" formnovalidate>Show months</button>
         </div>
 
-        @if (!Model.IsRequestedMonthAvailable)
-        {
-            <p class="booking-notice">That month isn’t available. Showing from @firstShown.ToString("MMMM yyyy", english) instead.</p>
-        }
-
-        <div id="date-notices" role="status">
-            @if (!Model.IsChosenDateShown)
+        <div>
+            @if (!Model.IsRequestedMonthAvailable)
             {
-                <p class="booking-notice">The date you chose isn’t in these months. Please choose a date again.</p>
+                <p class="booking-notice">That month isn’t available. Showing from @firstShown.ToString("MMMM yyyy", english) instead.</p>
             }
 
-            @if (!Model.IsChosenDateFree)
-            {
-                <p class="booking-notice">The date you chose has no free times. Please choose another one.</p>
-            }
-
-            @if (Model.ChosenPhotographer is null)
-            {
-                <p>Choose a photographer to see which dates and times are taken.</p>
-            }
-        </div>
-
-        <fieldset id="booking-dates" class="booking-dates" tabindex="-1" aria-describedby="date-error">
-            <legend>Date</legend>
-            <span id="date-error" asp-validation-for="Date"></span>
-            <div class="calendar-grid">
-                @foreach (var month in Model.Calendar.Months)
+            <div id="date-notices" role="status">
+                @if (!Model.IsChosenDateShown)
                 {
-                    <table class="calendar">
-                        <caption>@month.FirstDay.ToString("MMMM yyyy", english)</caption>
-                        <thead>
-                            <tr>
-                                @foreach (var weekday in weekdays)
-                                {
-                                    <th scope="col"><abbr title="@weekday">@english.DateTimeFormat.GetAbbreviatedDayName(weekday)</abbr></th>
-                                }
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach (var week in month.Weeks)
-                            {
+                    <p class="booking-notice">The date you chose isn’t in these months. Please choose a date again.</p>
+                }
+
+                @if (!Model.IsChosenDateFree)
+                {
+                    <p class="booking-notice">The date you chose has no free times. Please choose another one.</p>
+                }
+
+                @if (Model.ChosenPhotographer is null)
+                {
+                    <p>Choose a photographer to see which dates and times are taken.</p>
+                }
+            </div>
+
+            <fieldset id="booking-dates" class="booking-dates" tabindex="-1" aria-describedby="date-error">
+                <legend>Date</legend>
+                <span id="date-error" asp-validation-for="Date"></span>
+                <div class="calendar-grid">
+                    @foreach (var month in Model.Calendar.Months)
+                    {
+                        <table class="calendar">
+                            <caption>@month.FirstDay.ToString("MMMM yyyy", english)</caption>
+                            <thead>
                                 <tr>
-                                    @foreach (var day in week)
+                                    @foreach (var weekday in weekdays)
                                     {
-                                        if (day is null)
-                                        {
-                                            <td></td>
-                                        }
-                                        else if (day.IsPast)
-                                        {
-                                            <td><s>@day.Date.Day</s><span class="visually-hidden"> has passed</span></td>
-                                        }
-                                        else if (Model.Availability.FullyBookedDates.Contains(day.Date))
-                                        {
-                                            <td aria-current="@(day.IsToday ? "date" : null)"><s>@day.Date.Day</s><span class="visually-hidden"> is fully booked</span></td>
-                                        }
-                                        else if (day.IsToday && Model.Availability.HasTodayPassed)
-                                        {
-                                            <td aria-current="date"><s>@day.Date.Day</s><span class="visually-hidden"> has no times left today</span></td>
-                                        }
-                                        else
-                                        {
-                                            var value = day.Date.ToString("yyyy-MM-dd", english);
-                                            <td aria-current="@(day.IsToday ? "date" : null)">
-                                                <input type="radio" id="date-@value" name="date" value="@value" required
-                                                       checked="@(day.Date == Model.Date)"
-                                                       aria-label="@day.Date.ToString("dddd d MMMM yyyy", english)@(day.IsToday ? ", today" : "")" />
-                                                <label for="date-@value">@day.Date.Day</label>
-                                            </td>
-                                        }
+                                        <th scope="col"><abbr title="@weekday">@english.DateTimeFormat.GetAbbreviatedDayName(weekday)</abbr></th>
                                     }
                                 </tr>
-                            }
-                        </tbody>
-                    </table>
-                }
-            </div>
-        </fieldset>
-
-        <p class="calendar-key">Today is circled. Crossed-out dates have passed or are fully booked. A tick marks your chosen date.</p>
-
-        @* The button returns to this heading, so a visitor without the script keeps their place. *@
-        <section id="times" aria-labelledby="times-heading">
-            <h2 id="times-heading">Times</h2>
-            <noscript><p>After choosing a photographer, a date or a from time, select Show times to see what is free.</p></noscript>
-            <button id="show-times" class="button" type="submit" asp-page="/Book" asp-page-handler="Months" asp-route-photographerId="@Model.LockedPhotographer?.Id" asp-fragment="times" formnovalidate>Show times</button>
-
-            <div id="time-notices" role="status">
-                @if (!Model.AreRequestedTimesAvailable)
-                {
-                    <p class="booking-notice">A time you chose isn’t available. Please choose your times again.</p>
-                }
-            </div>
-
-            <div id="booking-hours" tabindex="-1">
-                @if (Model.HoursDate is not { } hoursDate)
-                {
-                    <p>Choose a date to see which times are taken.</p>
-                }
-                else if (Model.ChosenPhotographer is { } chosen)
-                {
-                    <p>@hoursDate.ToString("dddd d MMMM yyyy", english) with @chosen.Name</p>
-                }
-                else
-                {
-                    <p>@hoursDate.ToString("dddd d MMMM yyyy", english). Choose a photographer to see which times are taken.</p>
-                }
-
-                <div class="hour-lists">
-                    @foreach (var (name, legend, hours, selected) in hourLists)
-                    {
-                        <fieldset class="hour-list" aria-describedby="@name-error">
-                            <legend>@legend</legend>
-                            @Html.ValidationMessage(name, new { id = $"{name}-error" })
-                            <ul>
-                                @foreach (var hour in hours)
+                            </thead>
+                            <tbody>
+                                @foreach (var week in month.Weeks)
                                 {
-                                    var value = hour.Time.ToString("HH:mm", english);
-                                    var label = hour.Time.ToString("h:mm tt", english);
-                                    <li>
-                                        @switch (hour.State)
+                                    <tr>
+                                        @foreach (var day in week)
                                         {
-                                            case HourState.Free:
-                                                <input type="radio" id="@name-@value" name="@name" value="@value" required checked="@(hour.Time == selected)" />
-                                                <label for="@name-@value">@label</label>
-                                                break;
-                                            case HourState.DoesNotFit:
-                                                <span>@label</span><span class="visually-hidden"> does not fit your from time</span>
-                                                break;
-                                            case HourState.Passed:
-                                                <s>@label</s><span class="visually-hidden"> has passed</span>
-                                                break;
-                                            default:
-                                                <s>@label</s><span class="visually-hidden"> is taken</span>
-                                                break;
+                                            if (day is null)
+                                            {
+                                                <td></td>
+                                            }
+                                            else if (day.IsPast)
+                                            {
+                                                <td><s>@day.Date.Day</s><span class="visually-hidden"> has passed</span></td>
+                                            }
+                                            else if (Model.Availability.FullyBookedDates.Contains(day.Date))
+                                            {
+                                                <td aria-current="@(day.IsToday ? "date" : null)"><s>@day.Date.Day</s><span class="visually-hidden"> is fully booked</span></td>
+                                            }
+                                            else if (day.IsToday && Model.Availability.HasTodayPassed)
+                                            {
+                                                <td aria-current="date"><s>@day.Date.Day</s><span class="visually-hidden"> has no times left today</span></td>
+                                            }
+                                            else
+                                            {
+                                                var value = day.Date.ToString("yyyy-MM-dd", english);
+                                                <td aria-current="@(day.IsToday ? "date" : null)">
+                                                    <input type="radio" id="date-@value" name="date" value="@value" required
+                                                           checked="@(day.Date == Model.Date)"
+                                                           aria-label="@day.Date.ToString("dddd d MMMM yyyy", english)@(day.IsToday ? ", today" : "")" />
+                                                    <label for="date-@value">@day.Date.Day</label>
+                                                </td>
+                                            }
                                         }
-                                    </li>
+                                    </tr>
                                 }
-                            </ul>
-                        </fieldset>
+                            </tbody>
+                        </table>
                     }
                 </div>
-            </div>
+            </fieldset>
 
-            <p class="calendar-key">Crossed-out times are taken or have passed. Times without a border don’t fit your from time.</p>
-        </section>
+            <p class="calendar-key">Today is circled. Crossed-out dates have passed or are fully booked. A tick marks your chosen date.</p>
 
-        <h2>Your details</h2>
-        <div class="booking-details">
-            <div>
-                <label for="first-name">First name</label>
-                <input id="first-name" asp-for="FirstName" type="text" required maxlength="@BookingRequest.NameMaxLength" autocomplete="given-name"
-                       aria-invalid="@Invalid("FirstName")" aria-describedby="first-name-error" />
-                <span id="first-name-error" asp-validation-for="FirstName"></span>
-            </div>
-            <div>
-                <label for="last-name">Last name</label>
-                <input id="last-name" asp-for="LastName" type="text" required maxlength="@BookingRequest.NameMaxLength" autocomplete="family-name"
-                       aria-invalid="@Invalid("LastName")" aria-describedby="last-name-error" />
-                <span id="last-name-error" asp-validation-for="LastName"></span>
-            </div>
-            <div>
-                <label for="email">Email</label>
-                <input id="email" asp-for="Email" type="email" required maxlength="@BookingRequest.EmailMaxLength" autocomplete="email"
-                       aria-invalid="@Invalid("Email")" aria-describedby="email-error" />
-                <span id="email-error" asp-validation-for="Email"></span>
-            </div>
-            <div>
-                <label for="phone">Phone (optional)</label>
-                <input id="phone" asp-for="Phone" type="tel" maxlength="@BookingRequest.PhoneMaxLength" autocomplete="tel"
-                       aria-invalid="@Invalid("Phone")" aria-describedby="phone-error" />
-                <span id="phone-error" asp-validation-for="Phone"></span>
-            </div>
-            <div>
-                <label for="event-type">Event type (optional)</label>
-                <input id="event-type" asp-for="EventType" type="text" maxlength="@BookingRequest.EventTypeMaxLength"
-                       aria-invalid="@Invalid("EventType")" aria-describedby="event-type-error" />
-                <span id="event-type-error" asp-validation-for="EventType"></span>
-            </div>
-            <button class="button" type="submit">Book</button>
+            @* The button returns to this heading, so a visitor without the script keeps their place. *@
+            <section id="times" aria-labelledby="times-heading">
+                <h2 id="times-heading">Times</h2>
+                <noscript><p>After choosing a photographer, a date or a from time, select Show times to see what is free.</p></noscript>
+                <button id="show-times" class="button" type="submit" asp-page="/Book" asp-page-handler="Months" asp-route-photographerId="@Model.LockedPhotographer?.Id" asp-fragment="times" formnovalidate>Show times</button>
+
+                <div id="time-notices" role="status">
+                    @if (!Model.AreRequestedTimesAvailable)
+                    {
+                        <p class="booking-notice">A time you chose isn’t available. Please choose your times again.</p>
+                    }
+                </div>
+
+                <div id="booking-hours" tabindex="-1">
+                    @if (Model.HoursDate is not { } hoursDate)
+                    {
+                        <p>Choose a date to see which times are taken.</p>
+                    }
+                    else if (Model.ChosenPhotographer is { } chosen)
+                    {
+                        <p>@hoursDate.ToString("dddd d MMMM yyyy", english) with @chosen.Name</p>
+                    }
+                    else
+                    {
+                        <p>@hoursDate.ToString("dddd d MMMM yyyy", english). Choose a photographer to see which times are taken.</p>
+                    }
+
+                    <div class="hour-lists">
+                        @foreach (var (name, legend, hours, selected) in hourLists)
+                        {
+                            <fieldset class="hour-list" aria-describedby="@name-error">
+                                <legend>@legend</legend>
+                                @Html.ValidationMessage(name, new { id = $"{name}-error" })
+                                <ul>
+                                    @foreach (var hour in hours)
+                                    {
+                                        var value = hour.Time.ToString("HH:mm", english);
+                                        var label = hour.Time.ToString("h:mm tt", english);
+                                        <li>
+                                            @switch (hour.State)
+                                            {
+                                                case HourState.Free:
+                                                    <input type="radio" id="@name-@value" name="@name" value="@value" required checked="@(hour.Time == selected)" />
+                                                    <label for="@name-@value">@label</label>
+                                                    break;
+                                                case HourState.DoesNotFit:
+                                                    <span>@label</span><span class="visually-hidden"> does not fit your from time</span>
+                                                    break;
+                                                case HourState.Passed:
+                                                    <s>@label</s><span class="visually-hidden"> has passed</span>
+                                                    break;
+                                                default:
+                                                    <s>@label</s><span class="visually-hidden"> is taken</span>
+                                                    break;
+                                            }
+                                        </li>
+                                    }
+                                </ul>
+                            </fieldset>
+                        }
+                    </div>
+                </div>
+
+                <p class="calendar-key">Crossed-out times are taken or have passed. Times without a border don’t fit your from time.</p>
+            </section>
         </div>
+
+        <section aria-labelledby="details-heading">
+            <h2 id="details-heading">Your details</h2>
+            <div class="booking-details">
+                <div>
+                    <label for="first-name">First name</label>
+                    <input id="first-name" asp-for="FirstName" type="text" required maxlength="@BookingRequest.NameMaxLength" autocomplete="given-name"
+                           aria-invalid="@Invalid("FirstName")" aria-describedby="first-name-error" />
+                    <span id="first-name-error" asp-validation-for="FirstName"></span>
+                </div>
+                <div>
+                    <label for="last-name">Last name</label>
+                    <input id="last-name" asp-for="LastName" type="text" required maxlength="@BookingRequest.NameMaxLength" autocomplete="family-name"
+                           aria-invalid="@Invalid("LastName")" aria-describedby="last-name-error" />
+                    <span id="last-name-error" asp-validation-for="LastName"></span>
+                </div>
+                <div>
+                    <label for="email">Email</label>
+                    <input id="email" asp-for="Email" type="email" required maxlength="@BookingRequest.EmailMaxLength" autocomplete="email"
+                           aria-invalid="@Invalid("Email")" aria-describedby="email-error" />
+                    <span id="email-error" asp-validation-for="Email"></span>
+                </div>
+                <div>
+                    <label for="phone">Phone (optional)</label>
+                    <input id="phone" asp-for="Phone" type="tel" maxlength="@BookingRequest.PhoneMaxLength" autocomplete="tel"
+                           aria-invalid="@Invalid("Phone")" aria-describedby="phone-error" />
+                    <span id="phone-error" asp-validation-for="Phone"></span>
+                </div>
+                <div>
+                    <label for="event-type">Event type (optional)</label>
+                    <input id="event-type" asp-for="EventType" type="text" maxlength="@BookingRequest.EventTypeMaxLength"
+                           aria-invalid="@Invalid("EventType")" aria-describedby="event-type-error" />
+                    <span id="event-type-error" asp-validation-for="EventType"></span>
+                </div>
+                <button class="button" type="submit">Book</button>
+            </div>
+        </section>
     </form>
 
     <a class="button" asp-page="/Dashboard">Back to home</a>
