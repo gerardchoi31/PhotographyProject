@@ -81,5 +81,6 @@ Read `specs/context/README.md` before starting work, then the spec for the area 
 - Tables, columns, EF mapping: `specs/context/schema.md`
 - Photographers' pictures, image serving: `specs/features/gallery.md`
 - Booking calendar, times and saving bookings: `specs/features/booking.md`
+- Photographer sign-in and bookings page: `specs/features/photographer-bookings.md`
 
 A change to a feature or concern updates its spec in the same change. A new feature gets a new spec, listed here and in `specs/context/README.md`.

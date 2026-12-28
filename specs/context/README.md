@@ -9,6 +9,7 @@ Read this file first, then the spec for the area you are changing. Setup, comman
 | `specs/context/schema.md` | Tables, constraints, what the site maps |
 | `specs/features/gallery.md` | Photographers' pictures and image serving |
 | `specs/features/booking.md` | Booking calendar, times and saving a booking |
+| `specs/features/photographer-bookings.md` | Photographer sign-in, passwords and bookings page |
 
 ## Upkeep
 
