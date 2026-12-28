@@ -1,0 +1,81 @@
+# Bad Cousins Photography
+
+Website for a photography business: ASP.NET Core Razor Pages on .NET 11, EF Core 11 and SQL Server.
+
+## Commands
+
+Run from the repository root.
+
+```
+dotnet build BadCousins.slnx
+dotnet test tests/BadCousins.Application.Tests
+dotnet run --project src/BadCousins.Web      # http://localhost:5251
+```
+
+Run a single test with `dotnet test tests/BadCousins.Application.Tests --filter "FullyQualifiedName~<name>"`.
+
+`Directory.Build.props` treats warnings as errors in every project, including NuGet warnings.
+
+## Architecture
+
+Clean architecture. Dependencies point inward: Web and Infrastructure → Application → Domain.
+
+| Project | Contents |
+|---|---|
+| `src/BadCousins.Domain` | Entities (`Photographer`, `Picture`), no dependencies |
+| `src/BadCousins.Application` | `IGalleryService`, `IPictureRepository`, gallery logic, options, image type detection |
+| `src/BadCousins.Infrastructure` | `PhotographyDbContext`, entity configurations, `PictureRepository` |
+| `src/BadCousins.Web` | Razor Pages, picture endpoint, settings, static files |
+| `tests/BadCousins.Application.Tests` | xUnit tests using a hand-written fake repository |
+
+- Web references Infrastructure only to call `AddInfrastructure` in `Program.cs`. Pages and endpoints use Application interfaces, never the DbContext.
+- Application and Infrastructure each register their own services in `DependencyInjection.cs`. Implementations are `internal`.
+
+## Pages and routes
+
+- `/` (`Pages/Dashboard.cshtml`): logo, About us, photographers' pictures, Book now link.
+- `/Book`: placeholder saying online booking isn't open. The booking form is deliberately not built yet.
+- `/Error`: error page used outside Development.
+- `/pictures/{id}` (`Endpoints/PictureEndpoints.cs`): serves image bytes from the database with an ETag.
+
+## Database
+
+Database `Photography_Project` on the local default SQL Server instance, using Windows authentication.
+
+- `create_tables.sql` is the source of the schema. There are no EF migrations: change the database and this script together, then update the entity configurations if the change affects mapped columns.
+- The script only creates tables, so it fails if they already exist.
+- Key columns are named like `PhotographerID`; entities use `Id` and map the name in their configuration.
+
+| Table | Foreign keys |
+|---|---|
+| `Photographers` | none |
+| `Customers` | `PhotographerID` |
+| `Schedules` | `CustomerID`, `PhotographerID` (date and time are separate columns) |
+| `Pictures` | `PhotographerID` |
+| `Portfolio` | `PhotographerID` |
+
+Only `Photographers` and `Pictures` are mapped in EF so far.
+
+## Behaviour to know about
+
+- The gallery leaves out the photographer set in `Gallery:ExcludedPhotographerId` (`appsettings.json`, currently 1, the main brand).
+- Images are stored in `Pictures.ImageData`. `FilePath` is optional and the site doesn't use it, so rows without `ImageData` don't appear.
+- The database stores no content type. `ImageContentType` detects JPEG, PNG, GIF and WebP from the leading bytes; anything else returns 404.
+- List queries must not load `ImageData`; project to `GalleryPicture` instead.
+- The main logo is the static file `wwwroot/images/bad-cousins-logo.jpg`, not a database record. `logos/` holds the original image files.
+- The connection string `PhotographyProject` is only in `appsettings.Development.json`. Other environments must supply it, for example through `ConnectionStrings__PhotographyProject`; the app won't start without it.
+
+## Conventions and agents
+
+Follow `CONVENTIONS.md` when writing or reviewing code. Two agents in `.claude/agents` apply it: `feature-developer` builds changes and `code-reviewer` reviews them without editing.
+
+## Specs
+
+Read `specs/context/README.md` before starting work, then the spec for the area you are changing:
+
+- What the site does, pages and routes: `specs/context/overview.md`
+- Project boundaries, where new code goes: `specs/context/architecture.md`
+- Tables, columns, EF mapping: `specs/context/schema.md`
+- Photographers' pictures, image serving: `specs/features/gallery.md`
+
+A change to a feature or concern updates its spec in the same change. A new feature gets a new spec, listed here and in `specs/context/README.md`.

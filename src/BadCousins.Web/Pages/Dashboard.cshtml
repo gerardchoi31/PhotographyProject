@@ -1,0 +1,44 @@
+@page "/"
+@model DashboardModel
+@{
+    ViewData["Title"] = "Bad Cousins Photography";
+}
+
+<header class="hero">
+    <h1>
+        <img src="~/images/bad-cousins-logo.jpg" asp-append-version="true"
+             alt="Bad Cousins Photography" width="1024" height="1024" />
+    </h1>
+</header>
+
+<section class="about" aria-labelledby="about-heading">
+    <h2 id="about-heading">About us</h2>
+    <p>We aren’t just business partners—we’re family. Founded by a crew of cousins with a shared obsession for cameras, Bad Cousins Photography brings a laid-back, high-energy vibe to every shoot.</p>
+    <p>Because we’ve spent our whole lives together, we know how to keep things relaxed, crack the right jokes, and get genuine smiles out of even the most camera-shy clients. When you hire us, you aren't just getting a photographer; you’re getting a tight-knit team that knows how to work together seamlessly to capture your best angles and realest moments. No stiff poses, no awkwardness—just great photos with the crew.</p>
+</section>
+
+<section class="gallery" aria-labelledby="gallery-heading">
+    <h2 id="gallery-heading">Our photographers</h2>
+
+    @if (Model.Pictures.Count == 0)
+    {
+        <p>No pictures to show yet.</p>
+    }
+    else
+    {
+        <ul class="gallery-grid">
+            @foreach (var picture in Model.Pictures)
+            {
+                <li>
+                    <figure>
+                        <img src="/pictures/@picture.Id" loading="lazy"
+                             alt="@(picture.Title ?? $"Picture by {picture.PhotographerName}")" />
+                        <figcaption>@picture.PhotographerName</figcaption>
+                    </figure>
+                </li>
+            }
+        </ul>
+    }
+
+    <a class="button" asp-page="/Book">Book now</a>
+</section>
