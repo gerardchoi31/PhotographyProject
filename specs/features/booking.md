@@ -29,8 +29,8 @@ The page behind the Book now link. A visitor chooses a date, times and a photogr
 - The visitor chooses the photographer, and the customer and schedule both use that one (Owner request). The photographer in `Gallery:ExcludedPhotographerId` is not offered (Owner request). Tests: `GetPhotographers_leaves_out_the_excluded_photographer`, `Book_refuses_the_photographer_when_excluded_or_unknown`.
 - The date must be today or later, up to the end of the last year offered. Tests: `Book_accepts_the_first_and_last_dates_offered`, `Book_refuses_the_date_when_it_is_past_or_out_of_range`.
 - A From time already past today is refused. Test: `Book_refuses_the_start_time_when_it_has_passed_today`.
-- First name, last name and email are required; phone is optional. Lengths match the columns. Tests: `Book_returns_an_error_for_each_required_field_when_nothing_is_entered`, `Book_refuses_text_when_it_is_too_long_for_the_columns`.
-- A booking that overlaps another for the same photographer is refused and nothing is saved. Back-to-back bookings are allowed. The rule is `BookingOverlap`. Tests: `Book_refuses_the_time_when_it_overlaps_another_booking`, `Book_accepts_back_to_back_bookings`.
+- First name, last name and email are required; phone is optional. Email is required so the business can reply (Owner request). Lengths match the columns. Tests: `Book_returns_an_error_for_each_required_field_when_nothing_is_entered`, `Book_refuses_text_when_it_is_too_long_for_the_columns`.
+- A booking that overlaps another for the same photographer is refused and nothing is saved (Owner request). Back-to-back bookings are allowed. The rule is `BookingOverlap`. Tests: `Book_refuses_the_time_when_it_overlaps_another_booking`, `Book_accepts_back_to_back_bookings`.
 - Customer and schedule are saved together or not at all, and simultaneous bookings for one slot save only one. Enforced in `BookingRepository` with a serializable transaction; not tested.
 - Every booking adds a new customer, even when the email is already stored, so the page never reveals whether an email is known.
 - Errors keep the visitor's entries and appear beside their fields. Not tested.
@@ -55,5 +55,3 @@ Reads `Photographers` and `Schedules`; adds to `Customers` and `Schedules`. `Sch
 ## Open questions
 
 - Is two years ahead the right range?
-- Is refusing overlapping bookings right? It is an assumption, not yet confirmed by the owner.
-- Should email be required? The table allows it to be empty; it is required so the business can reply.

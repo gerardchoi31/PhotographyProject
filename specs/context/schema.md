@@ -15,6 +15,7 @@ Defined in `create_tables.sql`. How to change it is in `CLAUDE.md`. All primary 
 - `Photographers.Email` is unique (`UQ_Photographers_Email`). `Phone` is not, and photographers may share one.
 - Each customer belongs to exactly one photographer.
 - Foreign keys do not cascade, so a photographer or customer with related rows cannot be deleted.
+- `ScheduleEndTime` must be after `ScheduleTime` (`CK_Schedules_ScheduleEndTime`). (Owner request)
 - `Pictures.UploadedAt` defaults to the server's local time (`SYSDATETIME()`).
 
 ## Deliberate choices
@@ -34,7 +35,7 @@ Defined in `create_tables.sql`. How to change it is in `CLAUDE.md`. All primary 
 ## Known gaps
 
 - The database allows a schedule's photographer to differ from its customer's. The booking form always saves the same one.
-- The database allows overlapping schedules, and an end time before the start. The booking form refuses both; rows added another way are not checked.
+- The database allows overlapping schedules. The booking form refuses them; rows added another way are not checked.
 - A picture can have neither `FilePath` nor `ImageData`.
 - Pictures are not linked to a portfolio.
 - No test checks the EF mapping against the real database.
