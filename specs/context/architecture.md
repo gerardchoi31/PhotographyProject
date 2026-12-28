@@ -13,7 +13,7 @@ Dashboard, `/`:
 
 Calendar, `/Book`:
 
-1. `BookModel.OnGet` reads `year`, `month` and `time` from the query string and calls `IBookingCalendarService.GetCalendar` and `IBookingTimeService.GetTimes`.
+1. `BookModel.OnGet` reads `year`, `month`, `from` and `to` from the query string and calls `IBookingCalendarService.GetCalendar` and `IBookingTimeService.GetTimes`.
 2. `BookingCalendarService` gets today from `TimeProvider` (the server's local date) and returns a `BookingCalendar`. `BookingTimeService` returns the hourly times. Neither uses the database.
 3. `Book.cshtml` renders the selectors and one table for each month.
 

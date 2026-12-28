@@ -9,13 +9,13 @@ public sealed class BookModel(IBookingCalendarService bookingCalendar, IBookingT
 {
     public BookingCalendar Calendar { get; private set; } = new([], [], true);
 
-    public BookingTimes Times { get; private set; } = new([], null);
+    public BookingTimes Times { get; private set; } = new([], [], null, null);
 
     public bool IsRequestedMonthAvailable { get; private set; } = true;
 
-    public bool IsRequestedTimeAvailable { get; private set; } = true;
+    public bool AreRequestedTimesAvailable { get; private set; } = true;
 
-    public void OnGet(int? year, int? month, TimeOnly? time)
+    public void OnGet(int? year, int? month, TimeOnly? from, TimeOnly? to)
     {
         // Unreadable values bind to null, so without these checks they would look like missing ones.
         var isMonthReadable = IsReadable(nameof(year)) && IsReadable(nameof(month));
@@ -25,8 +25,9 @@ public sealed class BookModel(IBookingCalendarService bookingCalendar, IBookingT
             : bookingCalendar.GetCalendar(null, null);
         IsRequestedMonthAvailable = isMonthReadable && Calendar.IsRequestedMonthAvailable;
 
-        Times = bookingTimes.GetTimes(time);
-        IsRequestedTimeAvailable = IsReadable(nameof(time)) && Times.Selected == time;
+        Times = bookingTimes.GetTimes(from, to);
+        AreRequestedTimesAvailable = IsReadable(nameof(from)) && IsReadable(nameof(to))
+            && Times.From == from && Times.To == to;
     }
 
     private bool IsReadable(string key) =>

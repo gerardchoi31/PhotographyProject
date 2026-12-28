@@ -7,25 +7,57 @@ public sealed class BookingTimeServiceTests
     private readonly BookingTimeService _service = new();
 
     [Fact]
-    public void GetTimes_offers_every_hour_from_nine_am_to_nine_pm()
+    public void GetTimes_offers_hourly_times_between_nine_am_and_nine_pm()
     {
-        var times = _service.GetTimes(null);
+        var times = _service.GetTimes(null, null);
 
-        Assert.Equal(Enumerable.Range(9, 13).Select(hour => new TimeOnly(hour, 0)), times.Times);
-        Assert.Null(times.Selected);
+        Assert.Equal(Enumerable.Range(9, 12).Select(Hour), times.FromTimes);
+        Assert.Equal(Enumerable.Range(10, 12).Select(Hour), times.ToTimes);
+        Assert.Null(times.From);
+        Assert.Null(times.To);
     }
 
     [Theory]
-    [InlineData(9)]
-    [InlineData(14)]
-    [InlineData(21)]
-    public void GetTimes_selects_the_requested_time_when_it_is_offered(int hour) =>
-        Assert.Equal(new TimeOnly(hour, 0), _service.GetTimes(new TimeOnly(hour, 0)).Selected);
+    [InlineData(9, 21)]
+    [InlineData(9, 10)]
+    [InlineData(20, 21)]
+    public void GetTimes_selects_the_requested_range_when_it_is_offered(int from, int to)
+    {
+        var times = _service.GetTimes(Hour(from), Hour(to));
+
+        Assert.Equal(Hour(from), times.From);
+        Assert.Equal(Hour(to), times.To);
+    }
 
     [Theory]
-    [InlineData(8, 0)]
-    [InlineData(22, 0)]
-    [InlineData(14, 30)]
-    public void GetTimes_selects_nothing_when_the_requested_time_is_not_offered(int hour, int minute) =>
-        Assert.Null(_service.GetTimes(new TimeOnly(hour, minute)).Selected);
+    [InlineData(14, 14)]
+    [InlineData(14, 11)]
+    public void GetTimes_drops_the_end_time_when_it_is_not_after_the_start_time(int from, int to)
+    {
+        var times = _service.GetTimes(Hour(from), Hour(to));
+
+        Assert.Equal(Hour(from), times.From);
+        Assert.Null(times.To);
+    }
+
+    [Fact]
+    public void GetTimes_keeps_one_time_when_the_other_is_missing()
+    {
+        Assert.Equal(Hour(14), _service.GetTimes(Hour(14), null).From);
+        Assert.Equal(Hour(14), _service.GetTimes(null, Hour(14)).To);
+    }
+
+    [Theory]
+    [InlineData("08:00", "22:00")]
+    [InlineData("21:00", "09:00")]
+    [InlineData("14:30", "15:30")]
+    public void GetTimes_selects_nothing_when_the_requested_times_are_not_offered(string from, string to)
+    {
+        var times = _service.GetTimes(TimeOnly.Parse(from), TimeOnly.Parse(to));
+
+        Assert.Null(times.From);
+        Assert.Null(times.To);
+    }
+
+    private static TimeOnly Hour(int hour) => new(hour, 0);
 }

@@ -38,12 +38,22 @@
             </select>
         </div>
         <div>
-            <label for="time">Time</label>
-            <select id="time" name="time">
+            <label for="from">From time</label>
+            <select id="from" name="from">
                 <option value="">Choose a time</option>
-                @foreach (var time in Model.Times.Times)
+                @foreach (var time in Model.Times.FromTimes)
                 {
-                    <option value="@time.ToString("HH:mm", english)" selected="@(time == Model.Times.Selected)">@time.ToString("h:mm tt", english)</option>
+                    <option value="@time.ToString("HH:mm", english)" selected="@(time == Model.Times.From)">@time.ToString("h:mm tt", english)</option>
+                }
+            </select>
+        </div>
+        <div>
+            <label for="to">To time</label>
+            <select id="to" name="to">
+                <option value="">Choose a time</option>
+                @foreach (var time in Model.Times.ToTimes)
+                {
+                    <option value="@time.ToString("HH:mm", english)" selected="@(time == Model.Times.To)">@time.ToString("h:mm tt", english)</option>
                 }
             </select>
         </div>
@@ -55,9 +65,9 @@
         <p class="booking-notice">That month isn’t available. Showing from @firstShown.ToString("MMMM yyyy", english) instead.</p>
     }
 
-    @if (!Model.IsRequestedTimeAvailable)
+    @if (!Model.AreRequestedTimesAvailable)
     {
-        <p class="booking-notice">That time isn’t available. Please choose another.</p>
+        <p class="booking-notice">Those times aren’t available. Please choose an end time that is after the start time.</p>
     }
 
     <div class="calendar-grid">

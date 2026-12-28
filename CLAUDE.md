@@ -34,7 +34,7 @@ Clean architecture. Dependencies point inward: Web and Infrastructure → Applic
 ## Pages and routes
 
 - `/` (`Pages/Dashboard.cshtml`): logo, About us, photographers' pictures, Book now link.
-- `/Book` (`Pages/Book.cshtml`): up to three month calendars with month, year and time selectors. Nothing can be booked: booking submission is deliberately not built yet.
+- `/Book` (`Pages/Book.cshtml`): up to three month calendars with month, year, from-time and to-time selectors. Nothing can be booked: booking submission is deliberately not built yet.
 - `/Error`: error page used outside Development.
 - `/pictures/{id}` (`Endpoints/PictureEndpoints.cs`): serves image bytes from the database with an ETag.
 

@@ -5,7 +5,7 @@ A public-facing website for Bad Cousins Photography. It introduces the business 
 | Entry point | Result | Code |
 |---|---|---|
 | `/` | Logo, About us, pictures, Book now link | `src/BadCousins.Web/Pages/Dashboard.cshtml` |
-| `/Book` | Up to three month calendars with month, year and time selectors; nothing can be booked | `src/BadCousins.Web/Pages/Book.cshtml` |
+| `/Book` | Up to three month calendars with month, year, from-time and to-time selectors; nothing can be booked | `src/BadCousins.Web/Pages/Book.cshtml` |
 | `/Error` | Generic error message | `src/BadCousins.Web/Pages/Error.cshtml` |
 | `/pictures/{id}` | Image bytes, or 404 | `src/BadCousins.Web/Endpoints/PictureEndpoints.cs` |
 
@@ -17,6 +17,6 @@ A public-facing website for Bad Cousins Photography. It introduces the business 
 
 ## Known gaps
 
-- Booking submission is not built. The owner chose to leave it for later. (Owner request) `/Book` shows a calendar and keeps the chosen time in the URL only: it does not show availability, take a date or customer details, or read or write the database. The page says online booking is not open yet.
+- Booking submission is not built. The owner chose to leave it for later. (Owner request) `/Book` shows a calendar and keeps the chosen times in the URL only: it does not show availability, take a date or customer details, or read or write the database. The page says online booking is not open yet.
 - There is no sign-in or permission check; every route is public. `Program.cs` registers no authentication.
 - No automated test covers the pages or routes.
