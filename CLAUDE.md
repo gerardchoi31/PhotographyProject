@@ -10,6 +10,7 @@ Run from the repository root.
 dotnet build BadCousins.slnx
 dotnet test tests/BadCousins.Application.Tests
 dotnet run --project src/BadCousins.Web      # http://localhost:5251
+dotnet run --project src/BadCousins.Web -- set-password      # set or reset a photographer's temporary password
 ```
 
 Run a single test with `dotnet test tests/BadCousins.Application.Tests --filter "FullyQualifiedName~<name>"`.
@@ -23,9 +24,9 @@ Clean architecture. Dependencies point inward: Web and Infrastructure → Applic
 | Project | Contents |
 |---|---|
 | `src/BadCousins.Domain` | Entities (`Photographer`, `Picture`, `Customer`, `Schedule`), no dependencies |
-| `src/BadCousins.Application` | `IGalleryService`, `IPictureRepository`, `IBookingCalendarService`, `IBookingTimeService`, `IBookingService`, `IBookingRepository`, gallery and booking logic, options, image type detection |
-| `src/BadCousins.Infrastructure` | `PhotographyDbContext`, entity configurations, `PictureRepository`, `BookingRepository` |
-| `src/BadCousins.Web` | Razor Pages, picture endpoint, settings, static files |
+| `src/BadCousins.Application` | `IGalleryService`, `IPictureRepository`, `IBookingCalendarService`, `IBookingTimeService`, `IBookingService`, `IBookingRepository`, `IAccountService`, `IPhotographerBookingService`, gallery, booking, sign-in and password logic, options, image type detection |
+| `src/BadCousins.Infrastructure` | `PhotographyDbContext`, entity configurations, repositories, password hasher |
+| `src/BadCousins.Web` | Razor Pages, picture and sign-out endpoints, sign-in cookie, `set-password` command, settings, static files |
 | `tests/BadCousins.Application.Tests` | xUnit tests using hand-written fake repositories |
 
 - Web references Infrastructure only to call `AddInfrastructure` in `Program.cs`. Pages and endpoints use Application interfaces, never the DbContext.
@@ -36,6 +37,7 @@ Clean architecture. Dependencies point inward: Web and Infrastructure → Applic
 - `/` (`Pages/Dashboard.cshtml`): logo, About us, photographers' pictures, Book now link.
 - `/Book` (`Pages/Book.cshtml`): booking form with up to three month calendars, times, photographer and customer details. Saves to `Customers` and `Schedules`.
 - `/BookingConfirmed` (`Pages/BookingConfirmed.cshtml`): shown after a booking is saved.
+- `/SignIn`, `/ChangePassword`, `/Bookings`: photographers sign in and see only their own bookings. POST `/SignOut` (`Endpoints/AccountEndpoints.cs`) signs out.
 - `/Error`: error page used outside Development.
 - `/pictures/{id}` (`Endpoints/PictureEndpoints.cs`): serves image bytes from the database with an ETag.
 

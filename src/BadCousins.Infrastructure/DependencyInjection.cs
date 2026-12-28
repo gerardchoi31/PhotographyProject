@@ -1,6 +1,8 @@
+using BadCousins.Application.Accounts;
 using BadCousins.Application.Booking;
 using BadCousins.Application.Gallery;
 using BadCousins.Infrastructure.Persistence;
+using BadCousins.Infrastructure.Security;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -14,7 +16,10 @@ public static class DependencyInjection
             options.UseSqlServer(connectionString, sql => sql.EnableRetryOnFailure()));
 
         return services
+            .AddSingleton<IPasswordHasher, PasswordHasher>()
+            .AddScoped<IAccountRepository, AccountRepository>()
             .AddScoped<IBookingRepository, BookingRepository>()
+            .AddScoped<IPhotographerBookingRepository, PhotographerBookingRepository>()
             .AddScoped<IPictureRepository, PictureRepository>();
     }
 }

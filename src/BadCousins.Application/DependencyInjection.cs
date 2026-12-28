@@ -1,3 +1,4 @@
+using BadCousins.Application.Accounts;
 using BadCousins.Application.Booking;
 using BadCousins.Application.Gallery;
 using Microsoft.Extensions.DependencyInjection;
@@ -9,8 +10,10 @@ public static class DependencyInjection
     public static IServiceCollection AddApplication(this IServiceCollection services) =>
         services
             .AddSingleton(TimeProvider.System)
+            .AddScoped<IAccountService, AccountService>()
             .AddScoped<IBookingCalendarService, BookingCalendarService>()
             .AddScoped<IBookingTimeService, BookingTimeService>()
             .AddScoped<IBookingService, BookingService>()
+            .AddScoped<IPhotographerBookingService, PhotographerBookingService>()
             .AddScoped<IGalleryService, GalleryService>();
 }

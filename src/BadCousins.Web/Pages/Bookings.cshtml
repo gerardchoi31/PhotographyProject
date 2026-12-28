@@ -1,0 +1,47 @@
+@page
+@using System.Globalization
+@model BookingsModel
+@{
+    ViewData["Title"] = (Model.Past ? "Past bookings" : "Your bookings") + " | Bad Cousins Photography";
+
+    // The site is in English whatever the server's culture is.
+    var english = CultureInfo.InvariantCulture;
+}
+
+<section class="booking" aria-labelledby="bookings-heading">
+    <h1 id="bookings-heading">@(Model.Past ? "Past bookings" : "Your bookings")</h1>
+
+    @if (Model.Bookings.Count == 0)
+    {
+        <p>@(Model.Past ? "You have no past bookings." : "You have no upcoming bookings.")</p>
+    }
+    else
+    {
+        <p>@(Model.Past ? "Before today, latest first." : "Today and later, earliest first.")</p>
+        <ul class="bookings-list">
+            @foreach (var booking in Model.Bookings)
+            {
+                <li>
+                    <div>
+                        <strong>@booking.Date.ToString("ddd d MMMM yyyy", english)</strong>
+                        <span>@booking.From.ToString("h:mm tt", english) to @booking.To.ToString("h:mm tt", english)</span>
+                    </div>
+                    <strong>@booking.CustomerName</strong>
+                    <div>
+                        <span>@(booking.CustomerEmail ?? "No email")</span>
+                        <span>@(booking.CustomerPhone ?? "No phone")</span>
+                    </div>
+                </li>
+            }
+        </ul>
+    }
+
+    @if (Model.Past)
+    {
+        <a class="button" asp-page="/Bookings">Upcoming bookings</a>
+    }
+    else
+    {
+        <a class="button" asp-page="/Bookings" asp-route-past="true">Past bookings</a>
+    }
+</section>

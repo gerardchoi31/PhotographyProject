@@ -1,0 +1,35 @@
+@page
+@using BadCousins.Application.Booking
+@model SignInModel
+@{
+    ViewData["Title"] = "Photographer sign in | Bad Cousins Photography";
+}
+
+<section class="booking" aria-labelledby="sign-in-heading">
+    <h1 id="sign-in-heading">Photographer sign in</h1>
+    <p>For Bad Cousins photographers. You don’t need an account to book a shoot.</p>
+
+    <form method="post" asp-page="/SignIn" asp-route-returnUrl="@Model.ReturnUrl">
+        @if (!Model.ModelState.IsValid)
+        {
+            <div class="booking-errors" role="alert">
+                <h2>You’re not signed in</h2>
+                <div asp-validation-summary="All"></div>
+            </div>
+        }
+
+        <div class="booking-details">
+            <div>
+                <label for="email">Email</label>
+                <input id="email" asp-for="Email" type="email" required maxlength="@BookingRequest.EmailMaxLength" autocomplete="username" />
+            </div>
+            <div>
+                <label for="password">Password</label>
+                <input id="password" asp-for="Password" type="password" required autocomplete="current-password" />
+            </div>
+            <button class="button" type="submit">Sign in</button>
+        </div>
+    </form>
+
+    <a class="button" asp-page="/Dashboard">Back to home</a>
+</section>

@@ -1,3 +1,4 @@
+@using BadCousins.Web.Endpoints
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -7,8 +8,28 @@
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
 <body>
+    @if (User.Identity is { IsAuthenticated: true })
+    {
+        <nav class="photographer-nav" aria-label="Photographer">
+            <span>@User.Identity.Name</span>
+            @if (!User.MustChangePassword())
+            {
+                <a asp-page="/Bookings">Your bookings</a>
+            }
+            <a asp-page="/ChangePassword">Change password</a>
+            <form method="post" asp-route="@AccountEndpoints.SignOutRoute">
+                <button type="submit">Sign out</button>
+            </form>
+        </nav>
+    }
     <main>
         @RenderBody()
     </main>
+    @if (User.Identity is not { IsAuthenticated: true })
+    {
+        <footer class="site-footer">
+            <a asp-page="/SignIn">Photographer sign in</a>
+        </footer>
+    }
 </body>
 </html>
