@@ -44,15 +44,17 @@ Approving, POST `/Bookings?handler=Approve&id={id}`:
 
 1. Authorization is the same as for `/Bookings`. `BookingsModel.OnPostApproveAsync` takes the photographer ID from the signed-in identity and calls `IPhotographerBookingService.ApproveAsync`.
 2. `PhotographerBookingService` finds the photographer's booking and checks with `TimeProvider` that it has not started.
-3. `PhotographerBookingRepository.ApproveAsync` sets `ApprovedAt` in one update that filters by schedule, photographer, not cancelled and not yet approved.
-4. The page redirects to `/Bookings`, or returns 404.
+3. `PhotographerBookingRepository.ApproveAsync` sets `ApprovedAt` in one update that filters by schedule, photographer, not cancelled and not yet approved, and reports whether a row changed.
+4. If it did, `BookingEmail` writes the email and `IEmailSender` sends it. The browser disconnecting stops neither the update nor the email.
+5. The page keeps the `BookingEmailResult` in TempData and redirects to `/Bookings`, which shows it, or returns 404.
 
 Cancelling, POST `/CancelBooking/{id}`:
 
 1. Authorization is the same as for `/Bookings`. `CancelBookingModel.OnPostAsync` takes the photographer ID from the signed-in identity and calls `IPhotographerBookingService.CancelAsync`.
 2. `PhotographerBookingService` finds the photographer's booking and checks with `TimeProvider` that it has not started.
-3. `PhotographerBookingRepository.CancelAsync` sets `CancelledAt` in one update that filters by schedule, photographer and not yet cancelled.
-4. The page redirects to its own address, which shows the saved result, or returns 404.
+3. `PhotographerBookingRepository.CancelAsync` sets `CancelledAt` in one update that filters by schedule, photographer and not yet cancelled, and reports whether a row changed.
+4. The email is sent as for approving.
+5. The page keeps the `BookingEmailResult` in TempData and redirects to its own address, which shows the saved booking and that result, or returns 404.
 
 Image, `/pictures/{id}`:
 
@@ -62,9 +64,9 @@ Image, `/pictures/{id}`:
 
 ## Boundaries
 
-- Application defines `IPictureRepository`, `IBookingRepository`, `IPhotographerBookingRepository`, `IAccountRepository` and `IPasswordHasher`; Infrastructure implements them. Application has no EF Core or ASP.NET Core reference.
-- Infrastructure references the ASP.NET Core shared framework, only for the password hasher in `Security/PasswordHasher.cs`.
-- `GalleryService`, `BookingCalendarService`, `BookingTimeService`, `BookingAvailabilityService`, `BookingService`, `PhotographerBookingService`, `AccountService`, `PictureRepository`, `BookingRepository`, `PhotographerBookingRepository`, `AccountRepository`, `PasswordHasher` and `PhotographyDbContext` are `internal`, so Web cannot use them directly. The compiler enforces this.
+- Application defines `IPictureRepository`, `IBookingRepository`, `IPhotographerBookingRepository`, `IAccountRepository`, `IPasswordHasher` and `IEmailSender`; Infrastructure implements them. Application has no EF Core or ASP.NET Core reference.
+- Infrastructure references the ASP.NET Core shared framework, for the password hasher in `Security/PasswordHasher.cs` and for logging in `Emails/SmtpEmailSender.cs`.
+- `GalleryService`, `BookingCalendarService`, `BookingTimeService`, `BookingAvailabilityService`, `BookingService`, `PhotographerBookingService`, `AccountService`, `PictureRepository`, `BookingRepository`, `PhotographerBookingRepository`, `AccountRepository`, `PasswordHasher`, `SmtpEmailSender` and `PhotographyDbContext` are `internal`, so Web cannot use them directly. The compiler enforces this.
 - `BadCousins.Application.csproj` exposes its internals to `BadCousins.Application.Tests`.
 - No architecture test checks the project references.
 
@@ -76,6 +78,7 @@ Image, `/pictures/{id}`:
 | Use case, its interfaces and records | A feature folder in `src/BadCousins.Application`, like `Gallery` |
 | Table mapping | `src/BadCousins.Infrastructure/Persistence/Configurations` (found automatically by `ApplyConfigurationsFromAssembly`) |
 | Repository | `src/BadCousins.Infrastructure/Persistence`, registered in that project's `DependencyInjection.cs` |
+| Email sending | `src/BadCousins.Infrastructure/Emails`; the text of an email belongs to its feature in Application |
 | Page | `src/BadCousins.Web/Pages` |
 | Script for a page | `src/BadCousins.Web/wwwroot/js`, loaded by that page; the page must work without it |
 | Non-page route | `src/BadCousins.Web/Endpoints`, mapped in `Program.cs` |
@@ -85,4 +88,5 @@ Image, `/pictures/{id}`:
 ## Startup checks
 
 - The app stops at startup if the `PhotographyProject` connection string is missing, or if `Gallery:ExcludedPhotographerId` is not above 0. Both are in `Program.cs`; neither is tested.
+- The app also stops if the `Email` settings are partly filled in or invalid. With none it starts and sends no emails. The checks are in `Program.cs`; not tested. `set-password` does not run them.
 - SQL Server connections use EF Core's default retry policy, through `EnableRetryOnFailure` in Infrastructure's `DependencyInjection.cs`. A manual transaction must therefore run through the execution strategy, as in `BookingRepository`.

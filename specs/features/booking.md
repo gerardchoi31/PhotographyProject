@@ -66,7 +66,7 @@ Reads `Photographers` and `Schedules`; adds to `Customers` and `Schedules`. `Sch
 
 - The event type is saved but not shown on any page after booking.
 - A time can be taken after the page is loaded; the visitor then finds out after submitting.
-- Nobody is told about a new booking: no email is sent. The photographer sees it on `/Bookings` after signing in.
+- Nobody is told about a new booking: no email is sent until the photographer approves or cancels it. The photographer sees it on `/Bookings` after signing in.
 - Visitors cannot change or cancel a booking on the site. The photographer can approve or cancel it; see `photographer-bookings.md`.
 - Nothing limits how many bookings one visitor can submit.
 - Submitting twice quickly can show the overlap message although the first booking was saved.

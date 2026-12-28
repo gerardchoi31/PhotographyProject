@@ -1,5 +1,6 @@
 @page
 @using System.Globalization
+@using BadCousins.Application.Booking
 @model BookingsModel
 @{
     var (heading, order, empty) =
@@ -16,6 +17,35 @@
 
 <section class="booking" aria-labelledby="bookings-heading">
     <h1 id="bookings-heading">@heading</h1>
+
+    @if (Model.Approvals.Count > 0)
+    {
+        <div role="status">
+            @foreach (var (booking, email) in Model.Approvals)
+            {
+                var name = booking.CustomerName;
+                var time = $"{booking.Date.ToString("d MMMM yyyy", english)} at {booking.From.ToString("h:mm tt", english)}";
+                var phone = booking.CustomerPhone ?? "no phone";
+                <p class="booking-notice">
+                    @switch (email)
+                    {
+                        case BookingEmailResult.Sent:
+                            @:Approved: @name, @time. The mail server accepted an email telling them. That doesn’t confirm it arrived.
+                            break;
+                        case BookingEmailResult.NotSent:
+                            @:Approved: @name, @time. The email to them was not sent. Please contact them: @booking.CustomerEmail, @phone.
+                            break;
+                        case BookingEmailResult.NoAddress:
+                            @:Approved: @name, @time. They have no email address here, so no email was sent. Please contact them: @phone.
+                            break;
+                        default:
+                            @:Nothing changed just now for @name, @time, so this click sent no email.
+                            break;
+                    }
+                </p>
+            }
+        </div>
+    }
 
     @if (Model.Bookings.Count == 0)
     {

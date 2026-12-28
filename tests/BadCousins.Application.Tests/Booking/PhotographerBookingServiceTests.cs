@@ -1,4 +1,5 @@
 using BadCousins.Application.Booking;
+using BadCousins.Application.Tests.Emails;
 
 namespace BadCousins.Application.Tests.Booking;
 
@@ -9,7 +10,8 @@ public sealed class PhotographerBookingServiceTests
     private readonly FakePhotographerBookingRepository _repository = new();
     private readonly PhotographerBookingService _service;
 
-    public PhotographerBookingServiceTests() => _service = new(_repository, new FakeTimeProvider());
+    public PhotographerBookingServiceTests() =>
+        _service = new(_repository, new FakeEmailSender(), new FakeTimeProvider());
 
     [Fact]
     public async Task GetUpcoming_asks_only_for_the_given_photographer_from_today()
@@ -49,11 +51,15 @@ public sealed class PhotographerBookingServiceTests
             int photographerId, int bookingId, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
-        public Task CancelAsync(
+        public Task<PhotographerContact> GetPhotographerAsync(
+            int photographerId, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task<bool> CancelAsync(
             int photographerId, int bookingId, DateTime cancelledAt, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
-        public Task ApproveAsync(
+        public Task<bool> ApproveAsync(
             int photographerId, int bookingId, DateTime approvedAt, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 

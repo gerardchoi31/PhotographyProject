@@ -1,4 +1,5 @@
 using BadCousins.Application;
+using BadCousins.Application.Emails;
 using BadCousins.Application.Gallery;
 using BadCousins.Infrastructure;
 using BadCousins.Web.Authentication;
@@ -15,6 +16,20 @@ builder.Services.AddRazorPages();
 builder.Services.AddOptions<GalleryOptions>()
     .BindConfiguration(GalleryOptions.SectionName)
     .Validate(o => o.ExcludedPhotographerId > 0, "Gallery:ExcludedPhotographerId must be set.")
+    .ValidateOnStart();
+builder.Services.AddOptions<EmailOptions>()
+    .BindConfiguration(EmailOptions.SectionName)
+    .Validate(
+        o => o.IsEmpty || o.IsComplete,
+        "Email:Host, Email:UserName, Email:Password and Email:FromAddress must all be set, or none of them.")
+    .Validate(
+        o => o.Port is > 0 and <= 65535 and not 465,
+        "Email:Port must be from 1 to 65535 and not 465, which is not supported. Most mail servers use 587.")
+    .Validate(
+        o => !o.IsComplete || EmailAddress.IsValid(o.FromAddress), "Email:FromAddress must be one plain email address.")
+    .Validate(
+        o => !string.IsNullOrWhiteSpace(o.FromName) && !o.FromName.Any(char.IsControl),
+        "Email:FromName must be one line of text.")
     .ValidateOnStart();
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(connectionString);

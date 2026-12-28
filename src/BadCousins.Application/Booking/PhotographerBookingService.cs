@@ -1,6 +1,9 @@
+using BadCousins.Application.Emails;
+
 namespace BadCousins.Application.Booking;
 
-internal sealed class PhotographerBookingService(IPhotographerBookingRepository bookings, TimeProvider timeProvider)
+internal sealed class PhotographerBookingService(
+    IPhotographerBookingRepository bookings, IEmailSender emails, TimeProvider timeProvider)
     : IPhotographerBookingService
 {
     private DateTime Now => timeProvider.GetLocalNow().DateTime;
@@ -26,38 +29,62 @@ internal sealed class PhotographerBookingService(IPhotographerBookingRepository 
     public bool CanCancel(PhotographerBooking booking) =>
         booking.CancelledAt is null && booking.Date.ToDateTime(booking.From) > Now;
 
-    public async Task<bool> CancelAsync(int photographerId, int bookingId, CancellationToken cancellationToken)
+    public async Task<BookingEmailResult?> CancelAsync(
+        int photographerId, int bookingId, CancellationToken cancellationToken)
     {
         var booking = await FindAsync(photographerId, bookingId, cancellationToken);
         if (booking is null)
         {
-            return false;
+            return null;
         }
 
-        if (CanCancel(booking))
+        if (!CanCancel(booking))
         {
-            await bookings.CancelAsync(photographerId, bookingId, Now, cancellationToken);
+            return BookingEmailResult.NothingChanged;
         }
 
-        return true;
+        var photographer = await bookings.GetPhotographerAsync(photographerId, cancellationToken);
+
+        // From here a browser that disconnects must not stop the email about a booking that has changed.
+        return await bookings.CancelAsync(photographerId, bookingId, Now, CancellationToken.None)
+            ? await SendAsync(booking.CustomerEmail, to => BookingEmail.CreateCancellation(to, booking, photographer))
+            : BookingEmailResult.NothingChanged;
     }
 
     public bool CanApprove(PhotographerBooking booking) =>
         booking.ApprovedAt is null && CanCancel(booking);
 
-    public async Task<bool> ApproveAsync(int photographerId, int bookingId, CancellationToken cancellationToken)
+    public async Task<BookingEmailResult?> ApproveAsync(
+        int photographerId, int bookingId, CancellationToken cancellationToken)
     {
         var booking = await FindAsync(photographerId, bookingId, cancellationToken);
         if (booking is null)
         {
-            return false;
+            return null;
         }
 
-        if (CanApprove(booking))
+        if (!CanApprove(booking))
         {
-            await bookings.ApproveAsync(photographerId, bookingId, Now, cancellationToken);
+            return BookingEmailResult.NothingChanged;
         }
 
-        return true;
+        var photographer = await bookings.GetPhotographerAsync(photographerId, cancellationToken);
+
+        // From here a browser that disconnects must not stop the email about a booking that has changed.
+        return await bookings.ApproveAsync(photographerId, bookingId, Now, CancellationToken.None)
+            ? await SendAsync(booking.CustomerEmail, to => BookingEmail.CreateApproval(to, booking, photographer))
+            : BookingEmailResult.NothingChanged;
+    }
+
+    private async Task<BookingEmailResult> SendAsync(string? address, Func<string, EmailMessage> createEmail)
+    {
+        if (string.IsNullOrWhiteSpace(address))
+        {
+            return BookingEmailResult.NoAddress;
+        }
+
+        return EmailAddress.IsValid(address) && await emails.SendAsync(createEmail(address), CancellationToken.None)
+            ? BookingEmailResult.Sent
+            : BookingEmailResult.NotSent;
     }
 }

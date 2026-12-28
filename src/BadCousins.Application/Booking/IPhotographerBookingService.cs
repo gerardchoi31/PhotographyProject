@@ -18,17 +18,19 @@ public interface IPhotographerBookingService
     bool CanCancel(PhotographerBooking booking);
 
     /// <summary>
-    /// Cancels the photographer's own booking. Returns false when they have no such booking.
-    /// One that has started or is already cancelled is left as it is.
+    /// Cancels the photographer's own booking and emails the customer. Returns null when the photographer has no
+    /// such booking. One that has started or is already cancelled is left as it is, and nothing is sent.
     /// </summary>
-    Task<bool> CancelAsync(int photographerId, int bookingId, CancellationToken cancellationToken);
+    Task<BookingEmailResult?> CancelAsync(
+        int photographerId, int bookingId, CancellationToken cancellationToken);
 
     /// <summary>Whether the booking is neither approved, cancelled nor started.</summary>
     bool CanApprove(PhotographerBooking booking);
 
     /// <summary>
-    /// Approves the photographer's own booking. Returns false when they have no such booking.
-    /// One that has started, is cancelled or is already approved is left as it is.
+    /// Approves the photographer's own booking and emails the customer. Returns null when the photographer has no
+    /// such booking. One that has started, is cancelled or is already approved is left as it is, and nothing is sent.
     /// </summary>
-    Task<bool> ApproveAsync(int photographerId, int bookingId, CancellationToken cancellationToken);
+    Task<BookingEmailResult?> ApproveAsync(
+        int photographerId, int bookingId, CancellationToken cancellationToken);
 }

@@ -1,6 +1,6 @@
 # Photographer bookings
 
-Photographers sign in to see their own bookings and those customers' contact details, and can approve or cancel a booking that has not started.
+Photographers sign in to see their own bookings and those customers' contact details, and can approve or cancel a booking that has not started. The customer is emailed about either.
 
 | Entry point | Result | Code |
 |---|---|---|
@@ -45,7 +45,26 @@ Photographers sign in to see their own bookings and those customers' contact det
 - Someone else's booking and one that does not exist both give the same 404. Test: `Cancel_finds_nothing_when_the_booking_is_someone_elses_or_missing`. The update also filters by schedule and photographer ID; not tested.
 - A booking that has started, even at this moment, cannot be cancelled. Test: `Cancel_changes_the_booking_only_when_it_has_not_started`.
 - Cancelling again changes nothing and keeps the first time. Test: `Cancel_keeps_the_first_time_when_the_booking_is_already_cancelled`. For simultaneous requests, a single conditional update in `PhotographerBookingRepository` does this; not tested.
-- Afterwards the page reminds the photographer to contact the customer, with their email and phone. Not tested.
+- Afterwards the page shows what happened to the email, with the customer's email and phone. Not tested.
+
+### Emails to customers
+
+- The customer is emailed after their booking is approved and after it is cancelled (Owner request). Tests: `Approve_sends_one_approval_email_when_the_booking_changes`, `Cancel_sends_one_cancellation_email_when_the_booking_changes`.
+- An email is sent only after the update has succeeded, and only by the request that changed the booking. Tests: `Emails_are_sent_only_after_the_booking_has_changed`, `Repeating_a_change_sends_nothing_more`, `Nothing_is_sent_when_another_request_changes_the_booking_first`, `Nothing_is_sent_when_the_booking_has_started`, `Nothing_is_sent_when_the_booking_is_someone_elses_or_missing`.
+- A failed email never undoes the change. Test: `Bookings_stay_changed_when_the_email_fails`. `SmtpEmailSender` gives up after 10 seconds and turns every failure into "not sent"; not tested.
+- A browser that disconnects does not stop the email. Test: `Emails_are_still_sent_when_the_browser_disconnects_during_the_change`.
+- Emails are plain text and go to one address, with Reply-To set to the photographer. They give the date, times, and the photographer's name, email and phone. The phone is left out when there is none. Test: `Emails_leave_out_the_phone_when_the_photographer_has_none`.
+- A stored address that is not one plain address gets no email and counts as not sent. Tests: `Bookings_change_without_an_email_when_the_address_is_missing_or_invalid`, `IsValid_refuses_anything_else`.
+- Line breaks in a name become spaces, so a customer cannot add lines to an email. No subject or header contains a customer's name. Test: `Emails_keep_a_name_on_one_line_when_it_contains_line_breaks`.
+- The photographer is told once whether the mail server accepted the email, it was not sent, or there is no address. When `/CancelBooking/{id}` is opened later, it says it cannot tell. Not tested.
+- The connection always uses TLS. A server without it gets no email. Not tested.
+- A failure is logged without the address, the email's text or the password. Not tested.
+
+#### Settings
+
+`Email` section, class `EmailOptions`. Without `Host`, `UserName`, `Password` and `FromAddress` the site runs and sends nothing. With only some of them it does not start. `Port` defaults to 587 and `FromName` to "Bad Cousins Photography". Port 465 is not supported.
+
+None of these may be committed. `CLAUDE.md` has the commands for setting them.
 
 ### Passwords
 
@@ -66,13 +85,13 @@ Photographers sign in to see their own bookings and those customers' contact det
 
 ## Data
 
-Reads `Photographers`, `Schedules` and `Customers`. Writes only `Photographers.PasswordHash` and `MustChangePassword`, and `Schedules.CancelledAt` and `ApprovedAt` in the server's local time. Hashes come from ASP.NET Core Identity's `PasswordHasher` (PBKDF2, 210,000 iterations). The cookie holds the photographer's ID, name, whether the password must change, and a hash of the stored hash.
+Reads `Photographers`, `Schedules` and `Customers`. `Photographers.Phone` is read only for emails. Writes only `Photographers.PasswordHash` and `MustChangePassword`, and `Schedules.CancelledAt` and `ApprovedAt` in the server's local time. Hashes come from ASP.NET Core Identity's `PasswordHasher` (PBKDF2, 210,000 iterations). The cookie holds the photographer's ID, name, whether the password must change, and a hash of the stored hash.
 
 ## Deliberate choices
 
 - Attempts are limited by network address, not email, so nobody can lock a photographer out from elsewhere. Source: comment in `SignInLimit.cs`.
 - The cookie is checked against the database on every request that sends it, so a reset takes effect at once. Source: comments in `PhotographerSession.cs` and `IAccountService.cs`.
-- The result of cancelling is read from the saved booking at the same address, so the customer's details are in no cookie or address. Source: comment in `CancelBooking.cshtml.cs`.
+- The pages read the saved booking after approving or cancelling, and TempData holds only the email's result under a key with the booking ID. The customer's details are in no cookie or address. Source: comments in `Bookings.cshtml.cs` and `CancelBooking.cshtml.cs`.
 
 ## Known gaps
 
@@ -83,8 +102,10 @@ Reads `Photographers`, `Schedules` and `Customers`. Writes only `Photographers.P
 - Past and cancelled bookings have no paging.
 - Cancelling cannot be undone on the site, and other details of a booking cannot be changed.
 - Approving cannot be undone on the site.
-- Customers are not told about an approval or a cancellation; the photographer has to contact them.
-- No automated test covers the pages, the cookie, the limit or the command.
+- A failed email is not tried again, and delivery is not confirmed. An email that timed out can still arrive although the page says it was not sent.
+- If the database connection drops just as a change is saved, the retry finds nothing to change and no email is sent.
+- Whether an email was sent is not stored.
+- No automated test covers the pages, the cookie, the limit, the command or `SmtpEmailSender`.
 
 ## Open questions
 

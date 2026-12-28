@@ -1,4 +1,5 @@
 using BadCousins.Application.Booking;
+using BadCousins.Application.Tests.Emails;
 
 namespace BadCousins.Application.Tests.Booking;
 
@@ -12,7 +13,8 @@ public sealed class PhotographerBookingCancellationTests
     private readonly FakePhotographerBookingRepository _repository = new();
     private readonly PhotographerBookingService _service;
 
-    public PhotographerBookingCancellationTests() => _service = new(_repository, new FakeTimeProvider());
+    public PhotographerBookingCancellationTests() =>
+        _service = new(_repository, new FakeEmailSender(), new FakeTimeProvider());
 
     [Fact]
     public async Task Cancel_marks_the_booking_with_the_local_time_when_it_is_the_photographers_own()
@@ -77,8 +79,8 @@ public sealed class PhotographerBookingCancellationTests
         Assert.Equal(BookingId, Assert.Single(cancelled).Id);
     }
 
-    private Task<bool> CancelAsync(int photographerId, int bookingId) =>
-        _service.CancelAsync(photographerId, bookingId, CancellationToken.None);
+    private async Task<bool> CancelAsync(int photographerId, int bookingId) =>
+        await _service.CancelAsync(photographerId, bookingId, CancellationToken.None) is not null;
 
     private async Task<PhotographerBooking> FindAsync() =>
         await _service.FindAsync(PhotographerId, BookingId, CancellationToken.None)
@@ -124,17 +126,21 @@ public sealed class PhotographerBookingCancellationTests
                 .Select(saved => saved.Booking)
                 .SingleOrDefault());
 
+        public Task<PhotographerContact> GetPhotographerAsync(
+            int photographerId, CancellationToken cancellationToken) =>
+            Task.FromResult(new PhotographerContact("Test Photographer", "photographer@example.com", null));
+
         // Overwrites any earlier time, so the test fails if the service cancels a booking twice.
-        public Task CancelAsync(
+        public Task<bool> CancelAsync(
             int photographerId, int bookingId, DateTime cancelledAt, CancellationToken cancellationToken)
         {
             var index = _saved.FindIndex(
                 saved => saved.PhotographerId == photographerId && saved.Booking.Id == bookingId);
             _saved[index] = (photographerId, _saved[index].Booking with { CancelledAt = cancelledAt });
-            return Task.CompletedTask;
+            return Task.FromResult(true);
         }
 
-        public Task ApproveAsync(
+        public Task<bool> ApproveAsync(
             int photographerId, int bookingId, DateTime approvedAt, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
     }

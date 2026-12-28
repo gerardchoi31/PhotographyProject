@@ -55,16 +55,22 @@ internal sealed class PhotographerBookingRepository(PhotographyDbContext db) : I
             .Select(_toBooking)
             .SingleOrDefaultAsync(cancellationToken);
 
-    public Task CancelAsync(
-        int photographerId, int bookingId, DateTime cancelledAt, CancellationToken cancellationToken) =>
-        db.Schedules
-            .Where(s => s.Id == bookingId && s.PhotographerId == photographerId && s.CancelledAt == null)
-            .ExecuteUpdateAsync(update => update.SetProperty(s => s.CancelledAt, cancelledAt), cancellationToken);
+    public Task<PhotographerContact> GetPhotographerAsync(int photographerId, CancellationToken cancellationToken) =>
+        db.Photographers
+            .Where(p => p.Id == photographerId)
+            .Select(p => new PhotographerContact(p.FirstName + " " + p.LastName, p.Email, p.Phone))
+            .SingleAsync(cancellationToken);
 
-    public Task ApproveAsync(
+    public async Task<bool> CancelAsync(
+        int photographerId, int bookingId, DateTime cancelledAt, CancellationToken cancellationToken) =>
+        await db.Schedules
+            .Where(s => s.Id == bookingId && s.PhotographerId == photographerId && s.CancelledAt == null)
+            .ExecuteUpdateAsync(update => update.SetProperty(s => s.CancelledAt, cancelledAt), cancellationToken) > 0;
+
+    public async Task<bool> ApproveAsync(
         int photographerId, int bookingId, DateTime approvedAt, CancellationToken cancellationToken) =>
-        db.Schedules
+        await db.Schedules
             .Where(s => s.Id == bookingId && s.PhotographerId == photographerId
                 && s.CancelledAt == null && s.ApprovedAt == null)
-            .ExecuteUpdateAsync(update => update.SetProperty(s => s.ApprovedAt, approvedAt), cancellationToken);
+            .ExecuteUpdateAsync(update => update.SetProperty(s => s.ApprovedAt, approvedAt), cancellationToken) > 0;
 }
