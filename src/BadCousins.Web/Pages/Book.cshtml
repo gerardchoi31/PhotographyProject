@@ -18,10 +18,24 @@
 }
 
 <section class="booking" aria-labelledby="booking-heading">
-    <h1 id="booking-heading">Book a shoot</h1>
-    <p>Choose a date, a time and a photographer, then enter your details.</p>
+    @if (Model.LockedPhotographer is { } locked)
+    {
+        <h1 id="booking-heading">Book a shoot with @locked.Name</h1>
+        <p>Choose a date and a time, then enter your details.</p>
+    }
+    else
+    {
+        <h1 id="booking-heading">Book a shoot</h1>
+        <p>Choose a date, a time and a photographer, then enter your details.</p>
+    }
 
-    <form method="post" asp-page="/Book">
+    @if (!Model.IsLinkedPhotographerAvailable)
+    {
+        <p class="booking-notice">That photographer isn’t available. Please choose one under Your details.</p>
+    }
+
+    @* The address carries a locked photographer, so the form has no second ID that could differ. *@
+    <form method="post" asp-page="/Book" asp-route-photographerId="@Model.LockedPhotographer?.Id">
         @* Pressing Enter uses the form's first button, which would otherwise be Show months. *@
         <button class="visually-hidden" type="submit" tabindex="-1" aria-hidden="true">Book</button>
 
@@ -74,7 +88,7 @@
                 </select>
                 <span id="to-error" asp-validation-for="To"></span>
             </div>
-            <button class="button" type="submit" asp-page="/Book" asp-page-handler="Months" formnovalidate>Show months</button>
+            <button class="button" type="submit" asp-page="/Book" asp-page-handler="Months" asp-route-photographerId="@Model.LockedPhotographer?.Id" formnovalidate>Show months</button>
         </div>
 
         @if (!Model.IsRequestedMonthAvailable)
@@ -145,17 +159,20 @@
 
         <h2>Your details</h2>
         <div class="booking-details">
-            <div>
-                <label for="photographer">Photographer</label>
-                <select id="photographer" name="PhotographerId" required aria-invalid="@Invalid("PhotographerId")" aria-describedby="photographer-error">
-                    <option value="">Choose a photographer</option>
-                    @foreach (var photographer in Model.Photographers)
-                    {
-                        <option value="@photographer.Id" selected="@(photographer.Id == Model.PhotographerId)">@photographer.Name</option>
-                    }
-                </select>
-                <span id="photographer-error" asp-validation-for="PhotographerId"></span>
-            </div>
+            @if (Model.LockedPhotographer is null)
+            {
+                <div>
+                    <label for="photographer">Photographer</label>
+                    <select id="photographer" name="PhotographerId" required aria-invalid="@Invalid("PhotographerId")" aria-describedby="photographer-error">
+                        <option value="">Choose a photographer</option>
+                        @foreach (var photographer in Model.Photographers)
+                        {
+                            <option value="@photographer.Id" selected="@(photographer.Id == Model.PhotographerId)">@photographer.Name</option>
+                        }
+                    </select>
+                    <span id="photographer-error" asp-validation-for="PhotographerId"></span>
+                </div>
+            }
             <div>
                 <label for="first-name">First name</label>
                 <input id="first-name" asp-for="FirstName" type="text" required maxlength="@BookingRequest.NameMaxLength" autocomplete="given-name"

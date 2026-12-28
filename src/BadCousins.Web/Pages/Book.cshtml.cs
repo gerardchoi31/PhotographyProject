@@ -28,6 +28,10 @@ public sealed class BookModel(
     [BindProperty]
     public int? PhotographerId { get; set; }
 
+    /// <summary>The ID in a Book now link's address. A bookable one locks the page, whatever the form says.</summary>
+    [FromQuery(Name = "photographerId")]
+    public int? LinkedPhotographerId { get; set; }
+
     [BindProperty]
     public string? FirstName { get; set; }
 
@@ -45,6 +49,10 @@ public sealed class BookModel(
     public BookingTimes Times { get; private set; } = new([], [], null, null);
 
     public IReadOnlyList<BookingPhotographer> Photographers { get; private set; } = [];
+
+    public BookingPhotographer? LockedPhotographer { get; private set; }
+
+    public bool IsLinkedPhotographerAvailable { get; private set; } = true;
 
     public bool IsRequestedMonthAvailable { get; private set; } = true;
 
@@ -106,6 +114,7 @@ public sealed class BookModel(
     {
         // Unreadable values bind to null, so without these checks they would look like missing ones.
         var isMonthReadable = IsReadable(nameof(Year)) && IsReadable(nameof(Month));
+        var isPhotographerReadable = IsReadable(nameof(PhotographerId));
 
         Calendar = isMonthReadable
             ? bookingCalendar.GetCalendar(Year, Month)
@@ -113,6 +122,10 @@ public sealed class BookModel(
         IsRequestedMonthAvailable = isMonthReadable && Calendar.IsRequestedMonthAvailable;
         Times = bookingTimes.GetTimes(From, To);
         Photographers = await bookings.GetPhotographersAsync(cancellationToken);
+        LockedPhotographer = Photographers.SingleOrDefault(photographer => photographer.Id == LinkedPhotographerId);
+        IsLinkedPhotographerAvailable =
+            LockedPhotographer is not null || (isPhotographerReadable && LinkedPhotographerId is null);
+        PhotographerId = LockedPhotographer?.Id ?? PhotographerId;
 
         // The page has its own messages for unreadable values, so the framework's are not shown.
         ModelState.Clear();
