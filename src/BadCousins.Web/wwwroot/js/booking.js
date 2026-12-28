@@ -1,4 +1,5 @@
 // Shows the hours that are free as soon as a choice changes. The Show times button does the same without it.
+// Opens the visitor's details in a popup from the Book button. Without it, the details are part of the page.
 const choiceNames = ["PhotographerId", "date", "from", "to"];
 const regionIds = ["date-notices", "booking-dates", "time-notices", "booking-hours"];
 
@@ -6,11 +7,191 @@ const form = document.getElementById("booking-form");
 const showTimes = document.getElementById("show-times");
 let latestRequest;
 
+// The same messages as the server's. The photographer's is not on a page locked to one.
+const missingMessages = {
+    PhotographerId: ["photographer-error", "Choose a photographer from the list."],
+    date: ["date-error", "Choose a date."],
+    from: ["from-error", "Choose a from time."],
+    to: ["to-error", "Choose a to time."]
+};
+const popup = document.getElementById("details");
+const book = document.getElementById("book");
+const save = document.getElementById("save");
+const cancel = document.getElementById("cancel");
+let isMissingShown = false;
+let savingTimer;
+
 form.addEventListener("change", event => {
     if (choiceNames.includes(event.target.name)) {
+        if (isMissingShown) {
+            showMissing();
+        }
+
         refresh();
     }
 });
+
+book.addEventListener("click", event => {
+    event.preventDefault();
+    startBooking();
+});
+
+document.getElementById("enter").addEventListener("click", event => {
+    event.preventDefault();
+
+    if (popup.open) {
+        save.click();
+    } else {
+        startBooking();
+    }
+});
+
+save.addEventListener("click", event => {
+    // A refresh can clear a time while the popup is open. The browser can't point to it behind the popup.
+    if (findMissing().length > 0) {
+        event.preventDefault();
+        popup.close();
+        startBooking();
+    }
+});
+
+cancel.addEventListener("click", closePopup);
+
+popup.addEventListener("cancel", event => {
+    event.preventDefault();
+    closePopup();
+});
+
+popup.addEventListener("keydown", event => {
+    // Browsers let a second Escape close a popup that refused the first one.
+    if (event.key === "Escape" && isSaving()) {
+        event.preventDefault();
+    }
+});
+
+form.addEventListener("submit", event => {
+    if (event.submitter !== save) {
+        return;
+    }
+
+    if (isSaving()) {
+        event.preventDefault();
+    } else {
+        // Released after a while, because a page whose request was stopped gets no event.
+        setSaving(true);
+        savingTimer = setTimeout(() => setSaving(false), 10000);
+    }
+});
+
+// The Back button can bring this page back as it was left, with times that may have been taken since.
+window.addEventListener("pageshow", event => {
+    setSaving(false);
+
+    if (event.persisted) {
+        popup.close();
+        refresh();
+    }
+});
+
+if (popup.open) {
+    // Opened by the server for its messages. Only a script can open it over the page.
+    popup.close();
+    openPopup(popup.querySelector("[aria-invalid]"));
+}
+
+function startBooking() {
+    const [firstMissing] = showMissing();
+
+    if (firstMissing) {
+        const error = document.getElementById(missingMessages[firstMissing][0]);
+        const field = form.querySelector(`[name="${firstMissing}"]`) ?? error.closest("[tabindex]");
+        field.focus({ preventScroll: true });
+        error.scrollIntoView({ block: "center" });
+        return;
+    }
+
+    // Errors from an earlier attempt, about choices that have been made again since.
+    document.getElementById("choice-errors")?.remove();
+    openPopup(document.getElementById("first-name"));
+}
+
+function openPopup(field) {
+    describeChoices();
+    popup.showModal();
+    field.focus();
+}
+
+function closePopup() {
+    // A booking being saved can't be called back.
+    if (!isSaving()) {
+        popup.close();
+        book.focus();
+    }
+}
+
+function isSaving() {
+    return save.hasAttribute("aria-disabled");
+}
+
+function setSaving(isStarting) {
+    clearTimeout(savingTimer);
+
+    for (const button of [save, cancel]) {
+        if (isStarting) {
+            button.setAttribute("aria-disabled", "true");
+        } else {
+            button.removeAttribute("aria-disabled");
+        }
+    }
+}
+
+function findMissing() {
+    const entered = new FormData(form);
+    return choiceNames.filter(name => document.getElementById(missingMessages[name][0]) && !entered.get(name));
+}
+
+// Shows a message beside each choice still to make, clears the others, and returns the names of those missing.
+function showMissing() {
+    const missing = findMissing();
+    isMissingShown = missing.length > 0;
+
+    for (const [name, [errorId, message]] of Object.entries(missingMessages)) {
+        const error = document.getElementById(errorId);
+
+        if (error) {
+            const isMissing = missing.includes(name);
+            error.textContent = isMissing ? message : "";
+            error.className = isMissing ? "field-validation-error" : "field-validation-valid";
+        }
+    }
+
+    const photographer = document.getElementById("photographer");
+
+    if (missing.includes("PhotographerId")) {
+        photographer.setAttribute("aria-invalid", "true");
+    } else {
+        photographer?.removeAttribute("aria-invalid");
+    }
+
+    return missing;
+}
+
+function describeChoices() {
+    const isComplete = findMissing().length === 0;
+    document.getElementById("chosen").hidden = !isComplete;
+
+    if (isComplete) {
+        const [date, from, to] = ["date", "from", "to"].map(name => form.querySelector(`[name="${name}"]:checked`));
+        document.getElementById("chosen-time").textContent =
+            `${date.getAttribute("aria-label")}, ${from.labels[0].textContent} to ${to.labels[0].textContent}`;
+
+        const photographer = document.getElementById("photographer");
+
+        if (photographer) {
+            document.getElementById("chosen-photographer").textContent = photographer.selectedOptions[0].text;
+        }
+    }
+}
 
 async function refresh() {
     latestRequest?.abort();
@@ -23,6 +204,11 @@ async function refresh() {
         if (response.ok) {
             const page = new DOMParser().parseFromString(await response.text(), "text/html");
             regionIds.forEach(id => updateRegion(document.getElementById(id), page.getElementById(id)));
+            describeChoices();
+
+            if (isMissingShown) {
+                showMissing();
+            }
         }
     } catch {
         // A newer choice replaced this request, or it failed. The button still works, and booking checks again.

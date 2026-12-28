@@ -1,10 +1,10 @@
 # Booking
 
-The page behind the Book now links. A visitor chooses a photographer, unless their link already named one, then a date and times that are free, enters their details, and the booking is saved.
+The page behind the Book now links. A visitor chooses a photographer, unless their link already named one, then a date and times that are free, presses Book, enters their details in a popup, and the booking is saved.
 
 | Entry point | Result | Code |
 |---|---|---|
-| `/Book` | Calendars from the current month, and the booking form | `src/BadCousins.Web/Pages/Book.cshtml` |
+| `/Book` | Calendars from the current month, times, and a Book button that opens the details popup | `src/BadCousins.Web/Pages/Book.cshtml` |
 | `/Book?month=3&year=2027&from=14:00&to=16:00` | Calendars from March 2027, 2:00 PM to 4:00 PM selected | `src/BadCousins.Web/Pages/Book.cshtml.cs` |
 | `/Book?photographerId=2` | The same page, locked to photographer 2 | `src/BadCousins.Web/Pages/Book.cshtml.cs` |
 | POST `/Book` | Saves the booking and redirects to `/BookingConfirmed`, or shows the form with errors | `BookModel.OnPostAsync` |
@@ -45,9 +45,21 @@ The page behind the Book now links. A visitor chooses a photographer, unless the
 - To change photographer, the visitor goes back to the home page and follows another link.
 - An unknown, unreadable or excluded ID locks nothing: the page shows a notice and the selector. Not tested.
 
+### Details popup
+
+- Book opens a popup that asks for the visitor's details, with Save and Cancel (Owner request). It is a modal `<dialog>` in the booking form, opened by `wwwroot/js/booking.js`, and it shows the date, times and photographer being booked. Nothing in this section has an automated test.
+- With a photographer, date or time missing, Book opens nothing. It shows a message beside each missing choice and moves focus to the first. The messages repeat those in `BookingService`.
+- Save checks the fields in the browser, then posts to `/Book`. A repeated press is ignored until the page changes, for up to 10 seconds, so a stopped request doesn't leave Save disabled.
+- Cancel and Escape close the popup, save nothing and keep the choices and typed details. While a booking is being saved they do nothing. Pressing outside the popup never closes it.
+- After a refusal, the popup opens again only if a details field has an error (`BookModel.HasDetailsError`). It then also lists any errors about the photographer, date or times (`BookModel.ChoiceErrors`). Otherwise it stays closed. The page lists every error in both cases.
+- If a choice is cleared while the popup is open, Save closes it and points to the missing choice.
+- Enter does the same as Book on a date or time, and the same as Save in a details field, through a hidden first button in the form.
+- Both Book buttons have `formnovalidate`. Without it, the empty fields in the closed popup would block them without a message.
+- Without JavaScript, `@media (scripting: none)` in `site.css` shows the details as part of the page, with Save and without Book and Cancel. If only the script fails to load, Book posts the form and the refused page has the popup open.
+
 ### Saving a booking
 
-- A visitor chooses a date and time, enters their details, and both are saved: the details in `Customers`, the date and times in `Schedules`, linked by customer ID (Owner request). Test: `Book_saves_the_booking_when_everything_is_valid`.
+- A visitor chooses a date and time, enters their details, and Save stores both: the details in `Customers`, the date and times in `Schedules`, linked by customer ID (Owner request). Test: `Book_saves_the_booking_when_everything_is_valid`.
 - Without a lock, the visitor chooses the photographer (Owner request). Either way, the customer and schedule both use that one (Owner request). The photographer in `Gallery:ExcludedPhotographerId` is not offered (Owner request). Tests: `GetPhotographers_leaves_out_the_excluded_photographer`, `Book_refuses_the_photographer_when_excluded_or_unknown`.
 - The date must be today or later, up to the end of the last year offered. Tests: `Book_accepts_the_first_and_last_dates_offered`, `Book_refuses_the_date_when_it_is_past_or_out_of_range`.
 - A From time already past today is refused. Test: `Book_refuses_the_start_time_when_it_has_passed_today`.
@@ -57,6 +69,7 @@ The page behind the Book now links. A visitor chooses a photographer, unless the
 - Customer and schedule are saved together or not at all, and simultaneous bookings for one slot save only one. Enforced in `BookingRepository` with a serializable transaction; not tested.
 - Every booking adds a new customer, even when the email is already stored, so the page never reveals whether an email is known.
 - Errors keep the visitor's entries, except a date or time that is no longer free, and appear beside their fields. The hours are loaded again after a refusal. Not tested.
+- After the browser's Back button, the photographer, date and times are chosen again, because browsers would restore them by position and could select different ones. A page the browser kept as it was refreshes its free times instead. Not tested.
 
 ## Data
 
@@ -69,7 +82,7 @@ Reads `Photographers` and `Schedules`; adds to `Customers` and `Schedules`. `Sch
 - Nobody is told about a new booking: no email is sent until the photographer approves or cancels it. The photographer sees it on `/Bookings` after signing in.
 - Visitors cannot change or cancel a booking on the site. The photographer can approve or cancel it; see `photographer-bookings.md`.
 - Nothing limits how many bookings one visitor can submit.
-- Submitting twice quickly can show the overlap message although the first booking was saved.
+- Submitting twice can show the overlap message although the first booking was saved: without JavaScript, or when saving takes more than 10 seconds.
 - Choosing months that leave out the chosen date clears it, with a notice.
 - "Today" is the server's local date, which can differ from the visitor's.
 - Without JavaScript, the hours match the last date, photographer and From time only after Show times is pressed.

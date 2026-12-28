@@ -17,8 +17,8 @@ Calendar, `/Book`:
 2. `BookingCalendarService` gets today from `TimeProvider` (the server's local date) and returns a `BookingCalendar`. It does not use the database.
 3. `IBookingService.GetPhotographersAsync` lists the photographers, without the excluded one, through `IBookingRepository`. `BookModel` locks the page to the one in the query string if it is listed.
 4. `IBookingAvailabilityService.GetAvailabilityAsync` loads the photographer's `TakenTime` records for all the months in one query, through `IBookingRepository`, and returns the fully booked dates and the state of each hour. The hourly times come from `IBookingTimeService`.
-5. `Book.cshtml` renders one form with the selectors, a table for each month, the From and To hours and the customer fields.
-6. When a photographer, date or time is picked, `wwwroot/js/booking.js` posts the choices to `?handler=Months` and replaces the calendars and hours with those in the response.
+5. `Book.cshtml` renders one form with the selectors, a table for each month, the From and To hours and a `<dialog>` with the customer fields.
+6. When a photographer, date or time is picked, `wwwroot/js/booking.js` posts the choices to `?handler=Months` and replaces the calendars and hours with those in the response. It also opens the dialog when Book is pressed.
 
 Booking, POST `/Book`:
 

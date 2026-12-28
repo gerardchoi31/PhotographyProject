@@ -11,6 +11,8 @@ public sealed class BookModel(
     IBookingAvailabilityService bookingAvailability,
     IBookingService bookings) : PageModel
 {
+    private static readonly string[] _choiceFields = [nameof(PhotographerId), nameof(Date), nameof(From), nameof(To)];
+
     [BindProperty(SupportsGet = true)]
     public int? Year { get; set; }
 
@@ -70,6 +72,11 @@ public sealed class BookModel(
 
     public bool IsChosenDateFree { get; private set; } = true;
 
+    /// <summary>Messages about the photographer, date and times, which are chosen outside the details popup.</summary>
+    public IReadOnlyList<string> ChoiceErrors { get; private set; } = [];
+
+    public bool HasDetailsError { get; private set; }
+
     /// <summary>The date whose hours are shown, which can be a fully booked one.</summary>
     public DateOnly? HoursDate => IsChosenDateFree ? Availability.Date : Date;
 
@@ -97,6 +104,9 @@ public sealed class BookModel(
         {
             ModelState.AddModelError(error.Field, error.Message);
         }
+
+        ChoiceErrors = [.. errors.Where(error => _choiceFields.Contains(error.Field)).Select(error => error.Message)];
+        HasDetailsError = errors.Count > ChoiceErrors.Count;
 
         if (Date is { } date && !IsShown(date))
         {
