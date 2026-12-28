@@ -1,0 +1,246 @@
+using BadCousins.Application.Booking;
+using BadCousins.Application.Gallery;
+using BadCousins.Domain.Entities;
+using Microsoft.Extensions.Options;
+
+namespace BadCousins.Application.Tests.Booking;
+
+public sealed class BookingServiceTests
+{
+    private const int ExcludedPhotographerId = 7;
+
+    private static readonly DateOnly _today = new(2026, 6, 15);
+
+    private static readonly BookingRequest _valid = new(
+        _today.AddDays(1), Hour(14), Hour(16), 2, "Test", "Visitor", "visitor@example.com", "555-0100");
+
+    private readonly FakeTimeProvider _time = new();
+    private readonly FakeBookingRepository _repository = new();
+    private readonly BookingService _service;
+
+    public BookingServiceTests() =>
+        _service = new BookingService(
+            _repository,
+            new BookingCalendarService(_time),
+            new BookingTimeService(),
+            Options.Create(new GalleryOptions { ExcludedPhotographerId = ExcludedPhotographerId }),
+            _time);
+
+    [Fact]
+    public async Task GetPhotographers_leaves_out_the_excluded_photographer()
+    {
+        var photographers = await _service.GetPhotographersAsync(CancellationToken.None);
+
+        Assert.Equal([2, 3], photographers.Select(photographer => photographer.Id));
+    }
+
+    [Fact]
+    public async Task Book_saves_the_booking_when_everything_is_valid()
+    {
+        Assert.Empty(await BookAsync(_valid));
+
+        Assert.Equal(
+            new NewBooking(
+                _today.AddDays(1), Hour(14), Hour(16), 2, "Test", "Visitor", "visitor@example.com", "555-0100"),
+            Assert.Single(_repository.Saved));
+    }
+
+    [Fact]
+    public async Task Book_trims_text_and_saves_no_phone_when_it_is_blank()
+    {
+        Assert.Empty(await BookAsync(
+            _valid with { FirstName = " Test ", LastName = " Visitor ", Email = " visitor@example.com ", Phone = "  " }));
+
+        var saved = Assert.Single(_repository.Saved);
+        Assert.Equal(("Test", "Visitor", "visitor@example.com"), (saved.FirstName, saved.LastName, saved.Email));
+        Assert.Null(saved.Phone);
+    }
+
+    [Fact]
+    public async Task Book_returns_an_error_for_each_required_field_when_nothing_is_entered()
+    {
+        var errors = await BookAsync(new BookingRequest(null, null, null, null, null, " ", null, null));
+
+        Assert.Equal(
+            ["Date", "From", "To", "PhotographerId", "FirstName", "LastName", "Email"],
+            errors.Select(error => error.Field));
+        Assert.Empty(_repository.Saved);
+    }
+
+    [Theory]
+    [InlineData("2026-06-15")]
+    [InlineData("2028-12-31")]
+    public async Task Book_accepts_the_first_and_last_dates_offered(string date) =>
+        Assert.Empty(await BookAsync(_valid with { Date = DateOnly.Parse(date) }));
+
+    [Theory]
+    [InlineData("2026-06-14")]
+    [InlineData("2029-01-01")]
+    [InlineData("0001-01-01")]
+    [InlineData("9999-12-31")]
+    public Task Book_refuses_the_date_when_it_is_past_or_out_of_range(string date) =>
+        AssertRefusedAsync(_valid with { Date = DateOnly.Parse(date) }, "Date");
+
+    [Theory]
+    [InlineData(9, 10)]
+    [InlineData(20, 21)]
+    [InlineData(9, 21)]
+    public async Task Book_accepts_times_up_to_opening_and_closing_time(int from, int to) =>
+        Assert.Empty(await BookAsync(_valid with { From = Hour(from), To = Hour(to) }));
+
+    [Theory]
+    [InlineData("08:00", "10:00", "From")]
+    [InlineData("14:30", "16:00", "From")]
+    [InlineData("20:00", "22:00", "To")]
+    [InlineData("14:00", "15:30", "To")]
+    [InlineData("14:00", "14:00", "To")]
+    [InlineData("14:00", "11:00", "To")]
+    public Task Book_refuses_times_when_they_are_not_offered_or_end_before_they_start(
+        string from, string to, string expectedField) =>
+        AssertRefusedAsync(_valid with { From = TimeOnly.Parse(from), To = TimeOnly.Parse(to) }, expectedField);
+
+    [Fact]
+    public Task Book_refuses_the_start_time_when_it_has_passed_today()
+    {
+        _time.UtcNow = _time.UtcNow.AddHours(2).AddSeconds(1);
+
+        return AssertRefusedAsync(_valid with { Date = _today }, "From");
+    }
+
+    [Fact]
+    public async Task Book_accepts_the_start_time_when_it_is_exactly_now()
+    {
+        _time.UtcNow = _time.UtcNow.AddHours(2);
+
+        Assert.Empty(await BookAsync(_valid with { Date = _today }));
+    }
+
+    [Theory]
+    [InlineData(ExcludedPhotographerId)]
+    [InlineData(99)]
+    [InlineData(-1)]
+    public Task Book_refuses_the_photographer_when_excluded_or_unknown(int photographerId) =>
+        AssertRefusedAsync(_valid with { PhotographerId = photographerId }, "PhotographerId");
+
+    [Fact]
+    public async Task Book_accepts_text_when_it_exactly_fits_the_columns() =>
+        Assert.Empty(await BookAsync(_valid with
+        {
+            FirstName = new string('a', 50),
+            LastName = new string('b', 50),
+            Email = new string('c', 243) + "@example.com",
+            Phone = new string('1', 20)
+        }));
+
+    [Fact]
+    public async Task Book_refuses_text_when_it_is_too_long_for_the_columns()
+    {
+        var errors = await BookAsync(_valid with
+        {
+            FirstName = new string('a', 51),
+            LastName = new string('b', 51),
+            Email = new string('c', 244) + "@example.com",
+            Phone = new string('1', 21)
+        });
+
+        Assert.Equal(["FirstName", "LastName", "Email", "Phone"], errors.Select(error => error.Field));
+        Assert.Empty(_repository.Saved);
+    }
+
+    [Theory]
+    [InlineData("visitor")]
+    [InlineData("@example.com")]
+    [InlineData("visitor@")]
+    [InlineData("one@example.com@example.com")]
+    public Task Book_refuses_the_email_when_it_is_not_an_address(string email) =>
+        AssertRefusedAsync(_valid with { Email = email }, "Email");
+
+    [Theory]
+    [InlineData(14, 16)]
+    [InlineData(13, 15)]
+    [InlineData(15, 17)]
+    [InlineData(13, 17)]
+    [InlineData(14, 15)]
+    public async Task Book_refuses_the_time_when_it_overlaps_another_booking(int from, int to)
+    {
+        await BookAsync(_valid);
+
+        var errors = await BookAsync(_valid with { From = Hour(from), To = Hour(to) });
+
+        Assert.Equal("From", Assert.Single(errors).Field);
+        Assert.Single(_repository.Saved);
+    }
+
+    [Theory]
+    [InlineData(12, 14)]
+    [InlineData(16, 18)]
+    public async Task Book_accepts_back_to_back_bookings(int from, int to)
+    {
+        await BookAsync(_valid);
+
+        Assert.Empty(await BookAsync(_valid with { From = Hour(from), To = Hour(to) }));
+    }
+
+    [Fact]
+    public async Task Book_accepts_the_same_time_for_another_photographer_or_date()
+    {
+        await BookAsync(_valid);
+
+        Assert.Empty(await BookAsync(_valid with { PhotographerId = 3 }));
+        Assert.Empty(await BookAsync(_valid with { Date = _today.AddDays(2) }));
+    }
+
+    private Task<IReadOnlyList<BookingError>> BookAsync(BookingRequest request) =>
+        _service.BookAsync(request, CancellationToken.None);
+
+    private async Task AssertRefusedAsync(BookingRequest request, string expectedField)
+    {
+        var errors = await BookAsync(request);
+
+        Assert.Equal(expectedField, Assert.Single(errors).Field);
+        Assert.Empty(_repository.Saved);
+    }
+
+    private static TimeOnly Hour(int hour) => new(hour, 0);
+
+    private sealed class FakeBookingRepository : IBookingRepository
+    {
+        private readonly BookingPhotographer[] _photographers =
+            [new(2, "Second Tester"), new(3, "Third Tester"), new(ExcludedPhotographerId, "Excluded Tester")];
+
+        public List<NewBooking> Saved { get; } = [];
+
+        public Task<IReadOnlyList<BookingPhotographer>> ListPhotographersExceptAsync(
+            int photographerId, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<BookingPhotographer>>(
+                _photographers.Where(photographer => photographer.Id != photographerId).ToList());
+
+        public Task<bool> TryAddAsync(NewBooking booking, CancellationToken cancellationToken)
+        {
+            if (Saved.Select(CreateSchedule).Any(BookingOverlap.With(booking).Compile()))
+            {
+                return Task.FromResult(false);
+            }
+
+            Saved.Add(booking);
+            return Task.FromResult(true);
+        }
+
+        private static Schedule CreateSchedule(NewBooking booking) => new()
+        {
+            PhotographerId = booking.PhotographerId,
+            Date = booking.Date,
+            StartTime = booking.From,
+            EndTime = booking.To
+        };
+    }
+
+    private sealed class FakeTimeProvider : TimeProvider
+    {
+        public DateTimeOffset UtcNow { get; set; } = new(2026, 6, 15, 12, 0, 0, TimeSpan.Zero);
+
+        public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
+
+        public override DateTimeOffset GetUtcNow() => UtcNow;
+    }
+}

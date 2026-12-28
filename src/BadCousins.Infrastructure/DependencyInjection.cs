@@ -1,3 +1,4 @@
+using BadCousins.Application.Booking;
 using BadCousins.Application.Gallery;
 using BadCousins.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -12,6 +13,8 @@ public static class DependencyInjection
         services.AddDbContext<PhotographyDbContext>(options =>
             options.UseSqlServer(connectionString, sql => sql.EnableRetryOnFailure()));
 
-        return services.AddScoped<IPictureRepository, PictureRepository>();
+        return services
+            .AddScoped<IBookingRepository, BookingRepository>()
+            .AddScoped<IPictureRepository, PictureRepository>();
     }
 }

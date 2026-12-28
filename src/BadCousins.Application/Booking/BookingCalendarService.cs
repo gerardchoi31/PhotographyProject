@@ -7,7 +7,7 @@ internal sealed class BookingCalendarService(TimeProvider timeProvider) : IBooki
 
     public BookingCalendar GetCalendar(int? year, int? month)
     {
-        var today = DateOnly.FromDateTime(timeProvider.GetLocalNow().DateTime);
+        var today = GetToday();
         var years = Enumerable.Range(today.Year, YearsAhead + 1).ToList();
 
         var firstYear = year ?? today.Year;
@@ -28,6 +28,15 @@ internal sealed class BookingCalendarService(TimeProvider timeProvider) : IBooki
 
         return new BookingCalendar(months, years, isAvailable);
     }
+
+    public bool IsDateAvailable(DateOnly date)
+    {
+        var today = GetToday();
+
+        return date >= today && date.Year <= today.Year + YearsAhead;
+    }
+
+    private DateOnly GetToday() => DateOnly.FromDateTime(timeProvider.GetLocalNow().DateTime);
 
     private static CalendarMonth CreateMonth(DateOnly firstDay, DateOnly today)
     {

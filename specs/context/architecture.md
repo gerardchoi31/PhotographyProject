@@ -13,9 +13,17 @@ Dashboard, `/`:
 
 Calendar, `/Book`:
 
-1. `BookModel.OnGet` reads `year`, `month`, `from` and `to` from the query string and calls `IBookingCalendarService.GetCalendar` and `IBookingTimeService.GetTimes`.
+1. `BookModel.OnGetAsync` reads `year`, `month`, `from` and `to` from the query string and calls `IBookingCalendarService.GetCalendar` and `IBookingTimeService.GetTimes`.
 2. `BookingCalendarService` gets today from `TimeProvider` (the server's local date) and returns a `BookingCalendar`. `BookingTimeService` returns the hourly times. Neither uses the database.
-3. `Book.cshtml` renders the selectors and one table for each month.
+3. `IBookingService.GetPhotographersAsync` lists the photographers, without the excluded one, through `IBookingRepository`.
+4. `Book.cshtml` renders one form with the selectors, a table for each month and the customer fields.
+
+Booking, POST `/Book`:
+
+1. `BookModel.OnPostAsync` passes a `BookingRequest` to `IBookingService.BookAsync`.
+2. `BookingService` checks every field. With errors it returns them and saves nothing.
+3. `BookingRepository.TryAddAsync` checks for an overlap and adds the customer and schedule in one serializable transaction, run through the EF Core execution strategy.
+4. The page shows the errors, or redirects to `/BookingConfirmed`.
 
 Image, `/pictures/{id}`:
 
@@ -25,8 +33,8 @@ Image, `/pictures/{id}`:
 
 ## Boundaries
 
-- Application defines `IPictureRepository`; Infrastructure implements it. Application has no EF Core or ASP.NET Core reference.
-- `GalleryService`, `BookingCalendarService`, `BookingTimeService`, `PictureRepository` and `PhotographyDbContext` are `internal`, so Web cannot use them directly. The compiler enforces this.
+- Application defines `IPictureRepository` and `IBookingRepository`; Infrastructure implements them. Application has no EF Core or ASP.NET Core reference.
+- `GalleryService`, `BookingCalendarService`, `BookingTimeService`, `BookingService`, `PictureRepository`, `BookingRepository` and `PhotographyDbContext` are `internal`, so Web cannot use them directly. The compiler enforces this.
 - `BadCousins.Application.csproj` exposes its internals to `BadCousins.Application.Tests`.
 - No architecture test checks the project references.
 
@@ -44,4 +52,4 @@ Image, `/pictures/{id}`:
 ## Startup checks
 
 - The app stops at startup if the `PhotographyProject` connection string is missing, or if `Gallery:ExcludedPhotographerId` is not above 0. Both are in `Program.cs`; neither is tested.
-- SQL Server connections use EF Core's default retry policy, through `EnableRetryOnFailure` in Infrastructure's `DependencyInjection.cs`.
+- SQL Server connections use EF Core's default retry policy, through `EnableRetryOnFailure` in Infrastructure's `DependencyInjection.cs`. A manual transaction must therefore run through the execution strategy, as in `BookingRepository`.

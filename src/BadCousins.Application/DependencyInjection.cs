@@ -11,5 +11,6 @@ public static class DependencyInjection
             .AddSingleton(TimeProvider.System)
             .AddScoped<IBookingCalendarService, BookingCalendarService>()
             .AddScoped<IBookingTimeService, BookingTimeService>()
+            .AddScoped<IBookingService, BookingService>()
             .AddScoped<IGalleryService, GalleryService>();
 }

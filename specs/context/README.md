@@ -8,7 +8,7 @@ Read this file first, then the spec for the area you are changing. Setup, comman
 | `specs/context/architecture.md` | Request flow, boundaries, where new code belongs |
 | `specs/context/schema.md` | Tables, constraints, what the site maps |
 | `specs/features/gallery.md` | Photographers' pictures and image serving |
-| `specs/features/booking.md` | Booking calendar and time selection |
+| `specs/features/booking.md` | Booking calendar, times and saving a booking |
 
 ## Upkeep
 
