@@ -23,7 +23,7 @@ Clean architecture. Dependencies point inward: Web and Infrastructure → Applic
 | Project | Contents |
 |---|---|
 | `src/BadCousins.Domain` | Entities (`Photographer`, `Picture`), no dependencies |
-| `src/BadCousins.Application` | `IGalleryService`, `IPictureRepository`, gallery logic, options, image type detection |
+| `src/BadCousins.Application` | `IGalleryService`, `IPictureRepository`, `IBookingCalendarService`, `IBookingTimeService`, gallery and booking calendar logic, options, image type detection |
 | `src/BadCousins.Infrastructure` | `PhotographyDbContext`, entity configurations, `PictureRepository` |
 | `src/BadCousins.Web` | Razor Pages, picture endpoint, settings, static files |
 | `tests/BadCousins.Application.Tests` | xUnit tests using a hand-written fake repository |
@@ -34,7 +34,7 @@ Clean architecture. Dependencies point inward: Web and Infrastructure → Applic
 ## Pages and routes
 
 - `/` (`Pages/Dashboard.cshtml`): logo, About us, photographers' pictures, Book now link.
-- `/Book`: placeholder saying online booking isn't open. The booking form is deliberately not built yet.
+- `/Book` (`Pages/Book.cshtml`): up to three month calendars with month, year, from-time and to-time selectors. Nothing can be booked: booking submission is deliberately not built yet.
 - `/Error`: error page used outside Development.
 - `/pictures/{id}` (`Endpoints/PictureEndpoints.cs`): serves image bytes from the database with an ETag.
 
@@ -77,5 +77,6 @@ Read `specs/context/README.md` before starting work, then the spec for the area 
 - Project boundaries, where new code goes: `specs/context/architecture.md`
 - Tables, columns, EF mapping: `specs/context/schema.md`
 - Photographers' pictures, image serving: `specs/features/gallery.md`
+- Booking calendar and times: `specs/features/booking.md`
 
 A change to a feature or concern updates its spec in the same change. A new feature gets a new spec, listed here and in `specs/context/README.md`.

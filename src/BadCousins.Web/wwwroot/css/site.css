@@ -2,6 +2,7 @@
     --ink: #161412;
     --paper: #faf8f5;
     --copper: #b07a45;
+    --muted: #6b645c;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -31,7 +32,7 @@ h2 { margin: 0 0 1.25rem; font-size: 2rem; }
     object-fit: cover;
 }
 
-.about, .gallery, .message {
+.about, .gallery, .booking, .message {
     margin-inline: auto;
     padding: 4rem 1.5rem;
 }
@@ -79,3 +80,70 @@ h2 { margin: 0 0 1.25rem; font-size: 2rem; }
 .button:focus-visible { outline: 3px solid var(--copper); outline-offset: 3px; }
 
 .message { max-width: 40rem; text-align: center; }
+
+.booking { max-width: 68rem; text-align: center; }
+
+.booking-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    justify-content: center;
+    gap: 1rem;
+    margin: 2rem 0;
+}
+
+.booking-form label { display: block; font-weight: 600; }
+
+.booking-form select {
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--muted);
+    border-radius: 0.5rem;
+    background: #fff;
+    color: var(--ink);
+    font: inherit;
+}
+
+.booking-form select:focus-visible { outline: 3px solid var(--copper); outline-offset: 3px; }
+
+.booking-form .button { border: 0; font: inherit; font-weight: 600; cursor: pointer; }
+
+.booking-notice { font-weight: 600; }
+
+.calendar-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 20rem));
+    align-items: start;
+    justify-content: center;
+    gap: 2rem;
+}
+
+.calendar { width: 100%; border-collapse: collapse; table-layout: fixed; }
+
+.calendar caption { margin-bottom: 0.5rem; font-size: 1.25rem; font-weight: 600; }
+
+.calendar th { border-bottom: 1px solid #e5dfd7; font-size: 0.875rem; }
+
+.calendar abbr { text-decoration: none; }
+
+.calendar td { height: 2.75rem; padding: 0; }
+
+.calendar s { color: var(--muted); }
+
+.calendar [aria-current] strong {
+    display: inline-block;
+    width: 2.25rem;
+    border: 2px solid var(--copper);
+    border-radius: 50%;
+    line-height: 2rem;
+}
+
+.calendar-key { margin: 1.5rem 0 2.5rem; color: var(--muted); }
+
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
