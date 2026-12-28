@@ -90,7 +90,7 @@ The last line is for PowerShell and keeps the password out of the shell's histor
 
 ## Conventions and agents
 
-Follow `CONVENTIONS.md` when writing or reviewing code. Two agents in `.claude/agents` apply it: `feature-developer` builds changes and `code-reviewer` reviews them without editing.
+Follow `CONVENTIONS.md` when writing or reviewing code. Three agents are in `.claude/agents`: `feature-developer` builds changes, `tester` tests them and `code-reviewer` reviews them, the last two without editing. Run `tester` each time `feature-developer` finishes a change, before reporting it as done. A hook in `.claude/settings.json` gives this reminder whenever `feature-developer` is launched.
 
 ## Specs
 

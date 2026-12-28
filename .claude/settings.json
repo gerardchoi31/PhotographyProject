@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Agent",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "if grep -E '\"subagent_type\": *\"feature-developer\"' > /dev/null; then echo '{\"hookSpecificOutput\":{\"hookEventName\":\"PostToolUse\",\"additionalContext\":\"Project rule: each time this feature-developer agent finishes a change, including after follow-up messages, run the tester agent on it before reporting the change as done. If the developer is still running in the background, wait for its completion notice first. Give the tester the original request, the branch and the files changed. Skip it only if the developer changed no files. Tell the user the tester verdict, any failures and anything not tested.\"}}'; fi",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}
