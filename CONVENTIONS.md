@@ -81,3 +81,9 @@ If existing code breaks a rule here, report it instead of copying it. Ask before
 - Read `specs/context/README.md` and the matching spec before changing an area.
 - Update affected spec statements in the same change.
 - A new spec, or a rewrite, is drafted and shown to the owner before it is saved.
+
+## Git
+
+- Create a branch for each new feature before changing any files, starting from an up-to-date `main`. Do not build features directly on `main`.
+- Name it `feature/<short-name>`, for example `feature/booking-form`.
+- Move it to `main` once the build and tests pass.
