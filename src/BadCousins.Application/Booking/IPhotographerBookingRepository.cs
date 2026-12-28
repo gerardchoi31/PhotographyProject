@@ -17,15 +17,19 @@ public interface IPhotographerBookingRepository
     /// <summary>Returns null when this photographer has no such booking, even if another one does.</summary>
     Task<PhotographerBooking?> FindAsync(int photographerId, int bookingId, CancellationToken cancellationToken);
 
+    Task<PhotographerContact> GetPhotographerAsync(int photographerId, CancellationToken cancellationToken);
+
     /// <summary>
     /// Marks this photographer's booking as cancelled in a single update. One that is already cancelled
-    /// keeps its first time, including when both are cancelled at the same moment.
+    /// keeps its first time, including when both are cancelled at the same moment. Returns whether this call
+    /// changed the booking.
     /// </summary>
-    Task CancelAsync(int photographerId, int bookingId, DateTime cancelledAt, CancellationToken cancellationToken);
+    Task<bool> CancelAsync(int photographerId, int bookingId, DateTime cancelledAt, CancellationToken cancellationToken);
 
     /// <summary>
     /// Marks this photographer's booking as approved in a single update, unless it is cancelled. One that is
-    /// already approved keeps its first time, including when both are approved at the same moment.
+    /// already approved keeps its first time, including when both are approved at the same moment. Returns
+    /// whether this call changed the booking.
     /// </summary>
-    Task ApproveAsync(int photographerId, int bookingId, DateTime approvedAt, CancellationToken cancellationToken);
+    Task<bool> ApproveAsync(int photographerId, int bookingId, DateTime approvedAt, CancellationToken cancellationToken);
 }

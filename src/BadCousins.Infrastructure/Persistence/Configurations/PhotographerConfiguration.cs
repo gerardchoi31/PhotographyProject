@@ -13,6 +13,7 @@ internal sealed class PhotographerConfiguration : IEntityTypeConfiguration<Photo
         builder.Property(p => p.FirstName).HasMaxLength(50);
         builder.Property(p => p.LastName).HasMaxLength(50);
         builder.Property(p => p.Email).HasMaxLength(255);
+        builder.Property(p => p.Phone).HasMaxLength(20);
         builder.Property(p => p.FacebookAccount).HasMaxLength(255);
         builder.Property(p => p.PasswordHash).HasMaxLength(256);
     }

@@ -9,6 +9,7 @@
     <TargetFramework>net11.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <UserSecretsId>bad-cousins-photography-web</UserSecretsId>
   </PropertyGroup>
 
 </Project>

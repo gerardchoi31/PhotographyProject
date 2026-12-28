@@ -1,5 +1,6 @@
 @page "{id:int}"
 @using System.Globalization
+@using BadCousins.Application.Booking
 @model CancelBookingModel
 @{
     var booking = Model.Booking!;
@@ -7,6 +8,14 @@
         : Model.CanCancel ? "Cancel this booking?"
         : "This booking can’t be cancelled";
     ViewData["Title"] = heading + " | Bad Cousins Photography";
+
+    var emailNotice = Model.Email switch
+    {
+        BookingEmailResult.Sent => "The mail server accepted an email telling the customer. That doesn’t confirm it arrived.",
+        BookingEmailResult.NotSent => "The email to the customer was not sent. Please contact them.",
+        BookingEmailResult.NoAddress => "The customer has no email address here, so no email was sent. Please contact them.",
+        _ => "Please make sure the customer knows. This page can’t tell whether they were emailed."
+    };
 
     // The site is in English whatever the server's culture is.
     var english = CultureInfo.InvariantCulture;
@@ -23,7 +32,9 @@
     @if (booking.CancelledAt is { } cancelledAt)
     {
         <p>Cancelled on @cancelledAt.ToString("dddd d MMMM yyyy", english).</p>
-        <p class="booking-notice">Please contact the customer. This site sends no emails, so it hasn’t told them.</p>
+        <div role="status">
+            <p class="booking-notice">@emailNotice</p>
+        </div>
         <p class="booking-summary">
             <span>@(booking.CustomerEmail ?? "No email")</span>
             <span>@(booking.CustomerPhone ?? "No phone")</span>

@@ -24,8 +24,8 @@ Clean architecture. Dependencies point inward: Web and Infrastructure → Applic
 | Project | Contents |
 |---|---|
 | `src/BadCousins.Domain` | Entities (`Photographer`, `Picture`, `Customer`, `Schedule`), no dependencies |
-| `src/BadCousins.Application` | `IGalleryService`, `IPictureRepository`, `IBookingCalendarService`, `IBookingTimeService`, `IBookingAvailabilityService`, `IBookingService`, `IBookingRepository`, `IAccountService`, `IPhotographerBookingService`, gallery, booking, sign-in and password logic, options, image type detection |
-| `src/BadCousins.Infrastructure` | `PhotographyDbContext`, entity configurations, repositories, password hasher |
+| `src/BadCousins.Application` | `IGalleryService`, `IPictureRepository`, `IBookingCalendarService`, `IBookingTimeService`, `IBookingAvailabilityService`, `IBookingService`, `IBookingRepository`, `IAccountService`, `IPhotographerBookingService`, `IEmailSender`, gallery, booking, email, sign-in and password logic, options, image type detection |
+| `src/BadCousins.Infrastructure` | `PhotographyDbContext`, entity configurations, repositories, password hasher, SMTP email sender |
 | `src/BadCousins.Web` | Razor Pages, picture and sign-out endpoints, sign-in cookie, `set-password` command, settings, static files |
 | `tests/BadCousins.Application.Tests` | xUnit tests using hand-written fake repositories |
 
@@ -69,6 +69,24 @@ All except `Portfolio` are mapped in EF.
 - A cancelled booking stays in `Schedules` with `CancelledAt` set. Anything that treats a schedule as taking up time must leave cancelled ones out, by starting from `BookingOverlap.TakingUpTimeOf`.
 - The main logo is the static file `wwwroot/images/bad-cousins-logo.jpg`, not a database record. `logos/` holds the original image files.
 - The connection string `PhotographyProject` is only in `appsettings.Development.json`. Other environments must supply it, for example through `ConnectionStrings__PhotographyProject`; the app won't start without it.
+- Customers are emailed when a photographer approves or cancels their booking. Without `Email` settings nothing is sent and the photographer is told so. See Email settings.
+
+## Email settings
+
+The repository is public, so never commit these values, including addresses. In Development, keep them in user secrets. Run from the repository root and restart the site afterwards:
+
+```
+dotnet user-secrets set "Email:Host" "smtp.example.com" --project src/BadCousins.Web
+dotnet user-secrets set "Email:UserName" "<user name>" --project src/BadCousins.Web
+dotnet user-secrets set "Email:FromAddress" "<sending address>" --project src/BadCousins.Web
+dotnet user-secrets set "Email:Password" (Read-Host "Password") --project src/BadCousins.Web
+```
+
+The last line is for PowerShell and keeps the password out of the shell's history. Set all four or none: the site does not start with only some.
+
+- Elsewhere, use environment variables: `Email__Host`, `Email__UserName`, `Email__Password`, `Email__FromAddress`.
+- `Email:Port` (default 587) and `Email:FromName` (default "Bad Cousins Photography") are optional. The connection always uses TLS, and port 465 is not supported.
+- Gmail uses `smtp.gmail.com` with port 587, and needs an app password instead of the account's own.
 
 ## Conventions and agents
 

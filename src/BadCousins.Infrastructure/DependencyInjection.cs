@@ -1,6 +1,8 @@
 using BadCousins.Application.Accounts;
 using BadCousins.Application.Booking;
+using BadCousins.Application.Emails;
 using BadCousins.Application.Gallery;
+using BadCousins.Infrastructure.Emails;
 using BadCousins.Infrastructure.Persistence;
 using BadCousins.Infrastructure.Security;
 using Microsoft.EntityFrameworkCore;
@@ -17,6 +19,7 @@ public static class DependencyInjection
 
         return services
             .AddSingleton<IPasswordHasher, PasswordHasher>()
+            .AddSingleton<IEmailSender, SmtpEmailSender>()
             .AddScoped<IAccountRepository, AccountRepository>()
             .AddScoped<IBookingRepository, BookingRepository>()
             .AddScoped<IPhotographerBookingRepository, PhotographerBookingRepository>()
