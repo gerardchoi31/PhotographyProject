@@ -5,6 +5,10 @@ public interface IBookingRepository
     Task<IReadOnlyList<BookingPhotographer>> ListPhotographersExceptAsync(
         int photographerId, CancellationToken cancellationToken);
 
+    /// <summary>Lists when this photographer is busy, from the first date to the last, earliest first.</summary>
+    Task<IReadOnlyList<TakenTime>> ListTakenTimesAsync(
+        int photographerId, DateOnly firstDate, DateOnly lastDate, CancellationToken cancellationToken);
+
     /// <summary>
     /// Saves a new customer and their schedule together. Returns false, saving neither, when the
     /// booking overlaps another one, including one being saved at the same moment.

@@ -13,6 +13,7 @@ public static class DependencyInjection
             .AddScoped<IAccountService, AccountService>()
             .AddScoped<IBookingCalendarService, BookingCalendarService>()
             .AddScoped<IBookingTimeService, BookingTimeService>()
+            .AddScoped<IBookingAvailabilityService, BookingAvailabilityService>()
             .AddScoped<IBookingService, BookingService>()
             .AddScoped<IPhotographerBookingService, PhotographerBookingService>()
             .AddScoped<IGalleryService, GalleryService>();

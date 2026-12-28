@@ -4,7 +4,7 @@ namespace BadCousins.Application.Tests.Booking;
 
 public sealed class BookingTimeServiceTests
 {
-    private readonly BookingTimeService _service = new();
+    private readonly BookingTimeService _service = new(TimeProvider.System);
 
     [Fact]
     public void GetTimes_offers_hourly_times_between_nine_am_and_nine_pm()

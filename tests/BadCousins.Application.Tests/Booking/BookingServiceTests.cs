@@ -22,9 +22,8 @@ public sealed class BookingServiceTests
         _service = new BookingService(
             _repository,
             new BookingCalendarService(_time),
-            new BookingTimeService(),
-            Options.Create(new GalleryOptions { ExcludedPhotographerId = ExcludedPhotographerId }),
-            _time);
+            new BookingTimeService(_time),
+            Options.Create(new GalleryOptions { ExcludedPhotographerId = ExcludedPhotographerId }));
 
     [Fact]
     public async Task GetPhotographers_leaves_out_the_excluded_photographer()
@@ -227,9 +226,13 @@ public sealed class BookingServiceTests
             Task.FromResult<IReadOnlyList<BookingPhotographer>>(
                 _photographers.Where(photographer => photographer.Id != photographerId).ToList());
 
+        public Task<IReadOnlyList<TakenTime>> ListTakenTimesAsync(
+            int photographerId, DateOnly firstDate, DateOnly lastDate, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
         public Task<bool> TryAddAsync(NewBooking booking, CancellationToken cancellationToken)
         {
-            if (Saved.Select(CreateSchedule).Any(BookingOverlap.With(booking).Compile()))
+            if (Saved.Select(CreateSchedule).AsQueryable().OverlappingWith(booking).Any())
             {
                 return Task.FromResult(false);
             }

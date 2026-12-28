@@ -24,7 +24,7 @@ Clean architecture. Dependencies point inward: Web and Infrastructure → Applic
 | Project | Contents |
 |---|---|
 | `src/BadCousins.Domain` | Entities (`Photographer`, `Picture`, `Customer`, `Schedule`), no dependencies |
-| `src/BadCousins.Application` | `IGalleryService`, `IPictureRepository`, `IBookingCalendarService`, `IBookingTimeService`, `IBookingService`, `IBookingRepository`, `IAccountService`, `IPhotographerBookingService`, gallery, booking, sign-in and password logic, options, image type detection |
+| `src/BadCousins.Application` | `IGalleryService`, `IPictureRepository`, `IBookingCalendarService`, `IBookingTimeService`, `IBookingAvailabilityService`, `IBookingService`, `IBookingRepository`, `IAccountService`, `IPhotographerBookingService`, gallery, booking, sign-in and password logic, options, image type detection |
 | `src/BadCousins.Infrastructure` | `PhotographyDbContext`, entity configurations, repositories, password hasher |
 | `src/BadCousins.Web` | Razor Pages, picture and sign-out endpoints, sign-in cookie, `set-password` command, settings, static files |
 | `tests/BadCousins.Application.Tests` | xUnit tests using hand-written fake repositories |
@@ -35,7 +35,7 @@ Clean architecture. Dependencies point inward: Web and Infrastructure → Applic
 ## Pages and routes
 
 - `/` (`Pages/Dashboard.cshtml`): logo, About us, photographers' pictures, each photographer with a Book now link.
-- `/Book` (`Pages/Book.cshtml`): booking form with up to three month calendars, times, photographer and customer details. Saves to `Customers` and `Schedules`.
+- `/Book` (`Pages/Book.cshtml`): booking form with photographer, up to three month calendars, times and customer details. Taken times and fully booked dates are crossed out; `wwwroot/js/booking.js` refreshes them, and the page works without it. Saves to `Customers` and `Schedules`.
 - `/BookingConfirmed` (`Pages/BookingConfirmed.cshtml`): shown after a booking is saved.
 - `/SignIn`, `/ChangePassword`, `/Bookings`: photographers sign in and see only their own bookings. POST `/SignOut` (`Endpoints/AccountEndpoints.cs`) signs out.
 - `/Error`: error page used outside Development.

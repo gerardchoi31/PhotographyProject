@@ -8,8 +8,7 @@ internal sealed class BookingService(
     IBookingRepository bookings,
     IBookingCalendarService bookingCalendar,
     IBookingTimeService bookingTimes,
-    IOptions<GalleryOptions> options,
-    TimeProvider timeProvider) : IBookingService
+    IOptions<GalleryOptions> options) : IBookingService
 {
     private static readonly EmailAddressAttribute _emailFormat = new();
 
@@ -63,7 +62,6 @@ internal sealed class BookingService(
     private void CheckTimes(BookingRequest entered, List<BookingError> errors)
     {
         var times = bookingTimes.GetTimes(entered.From, entered.To);
-        var now = timeProvider.GetLocalNow().DateTime;
 
         if (entered.From is not { } from)
         {
@@ -73,7 +71,7 @@ internal sealed class BookingService(
         {
             errors.Add(new(nameof(BookingRequest.From), "That from time isn’t available. Please choose another one."));
         }
-        else if (entered.Date == DateOnly.FromDateTime(now) && from < TimeOnly.FromDateTime(now))
+        else if (entered.Date is { } date && bookingTimes.HasPassedToday(date, from))
         {
             errors.Add(new(nameof(BookingRequest.From), "That time has already passed today. Please choose a later one."));
         }
