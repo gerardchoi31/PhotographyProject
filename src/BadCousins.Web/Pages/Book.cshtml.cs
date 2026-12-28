@@ -7,8 +7,9 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 namespace BadCousins.Web.Pages;
 
 public sealed class BookModel(
-    IBookingCalendarService bookingCalendar, IBookingTimeService bookingTimes, IBookingService bookings)
-    : PageModel
+    IBookingCalendarService bookingCalendar,
+    IBookingAvailabilityService bookingAvailability,
+    IBookingService bookings) : PageModel
 {
     [BindProperty(SupportsGet = true)]
     public int? Year { get; set; }
@@ -46,9 +47,13 @@ public sealed class BookModel(
 
     public BookingCalendar Calendar { get; private set; } = new([], [], true);
 
-    public BookingTimes Times { get; private set; } = new([], [], null, null);
+    public BookingAvailability Availability { get; private set; } =
+        new(new HashSet<DateOnly>(), false, [], [], null, null, null);
 
     public IReadOnlyList<BookingPhotographer> Photographers { get; private set; } = [];
+
+    /// <summary>The photographer whose taken times are shown.</summary>
+    public BookingPhotographer? ChosenPhotographer { get; private set; }
 
     public BookingPhotographer? LockedPhotographer { get; private set; }
 
@@ -59,6 +64,11 @@ public sealed class BookModel(
     public bool AreRequestedTimesAvailable { get; private set; } = true;
 
     public bool IsChosenDateShown { get; private set; } = true;
+
+    public bool IsChosenDateFree { get; private set; } = true;
+
+    /// <summary>The date whose hours are shown, which can be a fully booked one.</summary>
+    public DateOnly? HoursDate => IsChosenDateFree ? Availability.Date : Date;
 
     public Task OnGetAsync(CancellationToken cancellationToken) => ShowMonthsAsync(cancellationToken);
 
@@ -90,49 +100,64 @@ public sealed class BookModel(
             Calendar = bookingCalendar.GetCalendar(date.Year, date.Month);
         }
 
+        // Loaded after the attempt, so a time taken meanwhile is crossed out.
+        await ShowAvailabilityAsync(cancellationToken);
+
         return Page();
     }
 
     private async Task ShowMonthsAsync(CancellationToken cancellationToken)
     {
-        var areTimesReadable = IsReadable(nameof(From)) && IsReadable(nameof(To));
+        var areTimesReadable = !HasError(nameof(From)) && !HasError(nameof(To));
 
         await LoadAsync(cancellationToken);
 
-        AreRequestedTimesAvailable = areTimesReadable && Times.From == From && Times.To == To;
-        From = Times.From;
-        To = Times.To;
-
-        if (Date is { } date && !IsShown(date))
+        if (Date is { } date && !(IsShown(date) && bookingCalendar.IsDateAvailable(date)))
         {
             IsChosenDateShown = false;
             Date = null;
         }
+
+        await ShowAvailabilityAsync(cancellationToken);
+        AreRequestedTimesAvailable &= areTimesReadable;
+    }
+
+    private async Task ShowAvailabilityAsync(CancellationToken cancellationToken)
+    {
+        Availability = await bookingAvailability.GetAvailabilityAsync(
+            Calendar, new BookingChoice(ChosenPhotographer?.Id, Date, From, To), cancellationToken);
+
+        // A field that already has an error needs no notice as well.
+        IsChosenDateFree = Availability.Date == Date || HasError(nameof(Date));
+        AreRequestedTimesAvailable = (Availability.From == From && Availability.To == To)
+            || !IsChosenDateFree || HasError(nameof(From)) || HasError(nameof(To));
+        From = Availability.From;
+        To = Availability.To;
     }
 
     private async Task LoadAsync(CancellationToken cancellationToken)
     {
         // Unreadable values bind to null, so without these checks they would look like missing ones.
-        var isMonthReadable = IsReadable(nameof(Year)) && IsReadable(nameof(Month));
-        var isPhotographerReadable = IsReadable(nameof(PhotographerId));
+        var isMonthReadable = !HasError(nameof(Year)) && !HasError(nameof(Month));
+        var isPhotographerReadable = !HasError(nameof(PhotographerId));
 
         Calendar = isMonthReadable
             ? bookingCalendar.GetCalendar(Year, Month)
             : bookingCalendar.GetCalendar(null, null);
         IsRequestedMonthAvailable = isMonthReadable && Calendar.IsRequestedMonthAvailable;
-        Times = bookingTimes.GetTimes(From, To);
         Photographers = await bookings.GetPhotographersAsync(cancellationToken);
         LockedPhotographer = Photographers.SingleOrDefault(photographer => photographer.Id == LinkedPhotographerId);
         IsLinkedPhotographerAvailable =
             LockedPhotographer is not null || (isPhotographerReadable && LinkedPhotographerId is null);
         PhotographerId = LockedPhotographer?.Id ?? PhotographerId;
+        ChosenPhotographer = Photographers.SingleOrDefault(photographer => photographer.Id == PhotographerId);
 
         // The page has its own messages for unreadable values, so the framework's are not shown.
         ModelState.Clear();
     }
 
-    private bool IsReadable(string key) =>
-        ModelState.GetFieldValidationState(key) != ModelValidationState.Invalid;
+    private bool HasError(string key) =>
+        ModelState.GetFieldValidationState(key) == ModelValidationState.Invalid;
 
     private bool IsShown(DateOnly date) =>
         Calendar.Months.Any(month => month.FirstDay.Year == date.Year && month.FirstDay.Month == date.Month);

@@ -1,6 +1,6 @@
 # Booking
 
-The page behind the Book now links. A visitor chooses a date and times, and a photographer unless their link already named one, enters their details, and the booking is saved.
+The page behind the Book now links. A visitor chooses a photographer, unless their link already named one, then a date and times that are free, enters their details, and the booking is saved.
 
 | Entry point | Result | Code |
 |---|---|---|
@@ -8,7 +8,7 @@ The page behind the Book now links. A visitor chooses a date and times, and a ph
 | `/Book?month=3&year=2027&from=14:00&to=16:00` | Calendars from March 2027, 2:00 PM to 4:00 PM selected | `src/BadCousins.Web/Pages/Book.cshtml.cs` |
 | `/Book?photographerId=2` | The same page, locked to photographer 2 | `src/BadCousins.Web/Pages/Book.cshtml.cs` |
 | POST `/Book` | Saves the booking and redirects to `/BookingConfirmed`, or shows the form with errors | `BookModel.OnPostAsync` |
-| POST `/Book?handler=Months` | Shows other months, keeping what was entered; saves nothing | `BookModel.OnPostMonthsAsync` |
+| POST `/Book?handler=Months` | Show months and Show times: shows other months and the free hours, keeping what was entered; saves nothing | `BookModel.OnPostMonthsAsync` |
 | `/BookingConfirmed` | Date, times and photographer of the booking just made; otherwise redirects to `/Book` | `src/BadCousins.Web/Pages/BookingConfirmed.cshtml` |
 
 ## Rules
@@ -22,7 +22,20 @@ The page behind the Book now links. A visitor chooses a date and times, and a ph
 - A From time and a To time are chosen separately, hourly between 9 AM and 9 PM (Owner request). From stops at 8 PM and To starts at 10 AM. Test: `GetTimes_offers_hourly_times_between_nine_am_and_nine_pm`.
 - The To time must be after the From time; otherwise From is kept and To is cleared when the months are shown, and a submitted booking is refused. Tests: `Book_refuses_times_when_they_are_not_offered_or_end_before_they_start`, `GetTimes_drops_the_end_time_when_it_is_not_after_the_start_time`.
 - A time that is not offered is not selected. Test: `GetTimes_selects_nothing_when_the_requested_times_are_not_offered`. The page then shows a notice; not tested.
-- Today is circled and earlier dates are crossed out, with hidden text for screen readers. Today and later dates are radio buttons; the chosen one has a tick.
+- Today is circled. Earlier and fully booked dates are crossed out, with hidden text that says which. Other dates are radio buttons; the chosen one has a tick.
+
+### Taken times and fully booked dates
+
+- Times already saved for the chosen photographer and date are crossed out (Owner request) and cannot be chosen. An hour is taken when a booking overlaps any part of it. Tests: `GetAvailability_takes_every_hour_that_a_booking_overlaps`, `GetAvailability_ignores_bookings_for_another_photographer_or_date`.
+- A date with no free hour is crossed out (Owner request) and cannot be chosen. Tests: `GetAvailability_marks_a_date_fully_booked_when_one_booking_fills_it`, `GetAvailability_marks_a_date_fully_booked_only_when_several_bookings_fill_it`.
+- Hours that have already started today are crossed out too, by the same rule that refuses them on saving: `IBookingTimeService.HasPassedToday`. Test: `GetAvailability_passes_only_the_hours_that_started_before_now`.
+- Today is fully booked when its remaining hours are taken. When every hour has started it is crossed out with "no times left today" instead. Tests: `GetAvailability_marks_today_fully_booked_when_the_hours_left_are_taken`, `GetAvailability_says_today_has_passed_when_every_hour_has_started`.
+- Until a photographer is chosen, nothing is crossed out for bookings and the page says to choose one. Test: `GetAvailability_takes_nothing_when_no_photographer_is_chosen`.
+- With a From time chosen, only To times that can be reached without crossing a taken hour can be chosen. The others lose their border. Test: `GetAvailability_offers_only_end_times_reachable_from_the_start_time`.
+- A date or time that stops being free, for example after changing photographer, is cleared with a notice. Tests: `GetAvailability_keeps_only_requested_times_that_can_be_booked`, `GetAvailability_selects_nothing_when_the_date_is_fully_booked`.
+- The page shows only that a time is taken. `TakenTime` holds a date and times, nothing about the customer.
+- `BookingOverlap.TakingUpTimeOf` decides which schedules take up time, for both the crossed-out hours and the check on saving. A cancelled one does not, so its hours are free again (Owner request). Test: `GetAvailability_frees_the_hours_when_the_booking_there_is_cancelled`. A new condition goes only there.
+- `wwwroot/js/booking.js` posts the photographer, date and times to `?handler=Months` when one changes, and replaces the calendars and hours. It never sends the visitor's details, and it keeps focus and scroll position. Without it, Show times does the same. Not tested.
 
 ### Photographer from a Book now link
 
@@ -42,7 +55,7 @@ The page behind the Book now links. A visitor chooses a date and times, and a ph
 - A booking that overlaps another for the same photographer is refused and nothing is saved (Owner request). Back-to-back bookings are allowed, and a cancelled booking leaves its time free (Owner request). The message suggests another time or date, not another photographer, so it is true on a locked page too. The rule is `BookingOverlap`. Tests: `Book_refuses_the_time_when_it_overlaps_another_booking`, `Book_accepts_back_to_back_bookings`, `Book_accepts_the_time_when_the_booking_there_is_cancelled`, `Book_suggests_only_another_time_or_date_when_the_time_is_taken`.
 - Customer and schedule are saved together or not at all, and simultaneous bookings for one slot save only one. Enforced in `BookingRepository` with a serializable transaction; not tested.
 - Every booking adds a new customer, even when the email is already stored, so the page never reveals whether an email is known.
-- Errors keep the visitor's entries and appear beside their fields. Not tested.
+- Errors keep the visitor's entries, except a date or time that is no longer free, and appear beside their fields. The hours are loaded again after a refusal. Not tested.
 
 ## Data
 
@@ -50,14 +63,14 @@ Reads `Photographers` and `Schedules`; adds to `Customers` and `Schedules`. `Sch
 
 ## Known gaps
 
-- Taken times are not shown; the visitor finds out after submitting.
+- A time can be taken after the page is loaded; the visitor then finds out after submitting.
 - Nobody is told about a new booking: no email is sent. The photographer sees it on `/Bookings` after signing in.
 - Visitors cannot change or cancel a booking on the site. The photographer can cancel it; see `photographer-bookings.md`.
 - Nothing limits how many bookings one visitor can submit.
 - Submitting twice quickly can show the overlap message although the first booking was saved.
 - Choosing months that leave out the chosen date clears it, with a notice.
 - "Today" is the server's local date, which can differ from the visitor's.
-- The To list does not shrink to match the chosen From time, because the page uses no JavaScript. A wrong pair leads to the notice.
+- Without JavaScript, the hours match the last date, photographer and From time only after Show times is pressed.
 - Past months of the current year can be selected in the form; they lead to the notice.
 - No automated test covers the page itself.
 

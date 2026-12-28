@@ -101,7 +101,7 @@ h2 { margin: 0 0 1.25rem; font-size: 2rem; }
 
 .booking-form label { display: block; font-weight: 600; }
 
-.booking-form select, .booking-details input, .booking-details select {
+.booking-form select, .booking-details input {
     padding: 0.75rem 1rem;
     border: 1px solid var(--muted);
     border-radius: 0.5rem;
@@ -110,9 +110,9 @@ h2 { margin: 0 0 1.25rem; font-size: 2rem; }
     font: inherit;
 }
 
-.booking-form select:focus-visible, .booking-details input:focus-visible, .booking-details select:focus-visible { outline: 3px solid var(--copper); outline-offset: 3px; }
+.booking-form select:focus-visible, .booking-details input:focus-visible { outline: 3px solid var(--copper); outline-offset: 3px; }
 
-.booking-form .button, .booking-details .button, .booking-actions .button { border: 0; font: inherit; font-weight: 600; cursor: pointer; }
+.booking button.button, .booking-actions .button { border: 0; font: inherit; font-weight: 600; cursor: pointer; }
 
 /* Lines the button up with the selectors, below the height of a label. */
 .booking-form .button { margin-top: 1.8rem; }
@@ -129,7 +129,7 @@ h2 { margin: 0 0 1.25rem; font-size: 2rem; }
 
 .booking-details label { display: block; font-weight: 600; }
 
-.booking-details input, .booking-details select { width: 100%; }
+.booking-details input { width: 100%; }
 
 .booking-errors {
     max-width: 40rem;
@@ -172,10 +172,10 @@ h2 { margin: 0 0 1.25rem; font-size: 2rem; }
 
 .calendar td { position: relative; height: 2.75rem; padding: 0; }
 
-.calendar s { color: var(--muted); }
+.calendar s, .hour-list s { color: var(--muted); }
 
-/* The radio button covers its cell unseen, and the label shows its state. */
-.calendar input {
+/* The radio button covers its cell or list item unseen, and the label shows its state. */
+.calendar input, .hour-list input {
     position: absolute;
     inset: 0;
     width: 100%;
@@ -185,7 +185,7 @@ h2 { margin: 0 0 1.25rem; font-size: 2rem; }
     cursor: pointer;
 }
 
-.calendar label {
+.calendar label, .calendar [aria-current] s {
     display: inline-block;
     min-width: 2.25rem;
     border: 2px solid transparent;
@@ -193,18 +193,43 @@ h2 { margin: 0 0 1.25rem; font-size: 2rem; }
     line-height: 2rem;
 }
 
-.calendar [aria-current] label { border-color: var(--copper); font-weight: 600; }
+.calendar [aria-current] label, .calendar [aria-current] s { border-color: var(--copper); font-weight: 600; }
 
-.calendar input:hover + label { background: #e5dfd7; }
+.calendar input:hover + label, .hour-list input:hover + label { background: #e5dfd7; }
 
-.calendar input:checked + label { background: var(--ink); color: #fff; font-weight: 600; }
+.calendar input:checked + label, .hour-list input:checked + label { background: var(--ink); color: #fff; font-weight: 600; }
 
 /* The tick shows the choice without colour. Screen readers get it from the radio button. */
-.calendar input:checked + label::before { content: "✓" / ""; }
+.calendar input:checked + label::before, .hour-list input:checked + label::before { content: "✓" / ""; }
 
-.calendar input:focus-visible + label { outline: 3px solid var(--copper); outline-offset: 2px; }
+.calendar input:focus-visible + label, .hour-list input:focus-visible + label { outline: 3px solid var(--copper); outline-offset: 2px; }
 
 .calendar-key { margin: 1.5rem 0 2.5rem; color: var(--muted); }
+
+.hour-lists {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+    gap: 2rem;
+}
+
+.hour-list { min-width: 0; margin: 0; padding: 0; border: 0; }
+
+.hour-list legend { margin-inline: auto; padding: 0; font-weight: 600; }
+
+.hour-list ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+    gap: 0.5rem;
+    margin: 0.5rem 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.hour-list li { position: relative; line-height: 2.75rem; }
+
+.hour-list li > span { color: var(--muted); }
+
+.hour-list label { display: block; border: 1px solid var(--muted); border-radius: 0.5rem; background: #fff; }
 
 .booking-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 1rem; }
 

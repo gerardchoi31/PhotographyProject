@@ -1,6 +1,6 @@
 namespace BadCousins.Application.Booking;
 
-internal sealed class BookingTimeService : IBookingTimeService
+internal sealed class BookingTimeService(TimeProvider timeProvider) : IBookingTimeService
 {
     private const int OpeningHour = 9;
     private const int ClosingHour = 21;
@@ -19,6 +19,13 @@ internal sealed class BookingTimeService : IBookingTimeService
         var selectedTo = Offered(toTimes, to);
 
         return new BookingTimes(fromTimes, toTimes, selectedFrom, selectedTo <= selectedFrom ? null : selectedTo);
+    }
+
+    public bool HasPassedToday(DateOnly date, TimeOnly time)
+    {
+        var now = timeProvider.GetLocalNow().DateTime;
+
+        return date == DateOnly.FromDateTime(now) && time < TimeOnly.FromDateTime(now);
     }
 
     private static TimeOnly? Offered(List<TimeOnly> times, TimeOnly? requested) =>

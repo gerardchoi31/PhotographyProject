@@ -13,17 +13,19 @@ Dashboard, `/`:
 
 Calendar, `/Book`:
 
-1. `BookModel.OnGetAsync` reads `year`, `month`, `from`, `to` and `photographerId` from the query string and calls `IBookingCalendarService.GetCalendar` and `IBookingTimeService.GetTimes`.
-2. `BookingCalendarService` gets today from `TimeProvider` (the server's local date) and returns a `BookingCalendar`. `BookingTimeService` returns the hourly times. Neither uses the database.
+1. `BookModel.OnGetAsync` reads `year`, `month`, `from`, `to` and `photographerId` from the query string and calls `IBookingCalendarService.GetCalendar`.
+2. `BookingCalendarService` gets today from `TimeProvider` (the server's local date) and returns a `BookingCalendar`. It does not use the database.
 3. `IBookingService.GetPhotographersAsync` lists the photographers, without the excluded one, through `IBookingRepository`. `BookModel` locks the page to the one in the query string if it is listed.
-4. `Book.cshtml` renders one form with the selectors, a table for each month and the customer fields.
+4. `IBookingAvailabilityService.GetAvailabilityAsync` loads the photographer's `TakenTime` records for all the months in one query, through `IBookingRepository`, and returns the fully booked dates and the state of each hour. The hourly times come from `IBookingTimeService`.
+5. `Book.cshtml` renders one form with the selectors, a table for each month, the From and To hours and the customer fields.
+6. When a photographer, date or time is picked, `wwwroot/js/booking.js` posts the choices to `?handler=Months` and replaces the calendars and hours with those in the response.
 
 Booking, POST `/Book`:
 
 1. `BookModel.OnPostAsync` uses the photographer in the address if they are listed, otherwise the one in the form, and passes a `BookingRequest` to `IBookingService.BookAsync`.
 2. `BookingService` checks every field. With errors it returns them and saves nothing.
 3. `BookingRepository.TryAddAsync` checks for an overlap and adds the customer and schedule in one serializable transaction, run through the EF Core execution strategy.
-4. The page shows the errors, or redirects to `/BookingConfirmed`.
+4. The page shows the errors with the availability loaded again, or redirects to `/BookingConfirmed`.
 
 Sign-in, POST `/SignIn`:
 
@@ -55,7 +57,7 @@ Image, `/pictures/{id}`:
 
 - Application defines `IPictureRepository`, `IBookingRepository`, `IPhotographerBookingRepository`, `IAccountRepository` and `IPasswordHasher`; Infrastructure implements them. Application has no EF Core or ASP.NET Core reference.
 - Infrastructure references the ASP.NET Core shared framework, only for the password hasher in `Security/PasswordHasher.cs`.
-- `GalleryService`, `BookingCalendarService`, `BookingTimeService`, `BookingService`, `PhotographerBookingService`, `AccountService`, `PictureRepository`, `BookingRepository`, `PhotographerBookingRepository`, `AccountRepository`, `PasswordHasher` and `PhotographyDbContext` are `internal`, so Web cannot use them directly. The compiler enforces this.
+- `GalleryService`, `BookingCalendarService`, `BookingTimeService`, `BookingAvailabilityService`, `BookingService`, `PhotographerBookingService`, `AccountService`, `PictureRepository`, `BookingRepository`, `PhotographerBookingRepository`, `AccountRepository`, `PasswordHasher` and `PhotographyDbContext` are `internal`, so Web cannot use them directly. The compiler enforces this.
 - `BadCousins.Application.csproj` exposes its internals to `BadCousins.Application.Tests`.
 - No architecture test checks the project references.
 
@@ -68,6 +70,7 @@ Image, `/pictures/{id}`:
 | Table mapping | `src/BadCousins.Infrastructure/Persistence/Configurations` (found automatically by `ApplyConfigurationsFromAssembly`) |
 | Repository | `src/BadCousins.Infrastructure/Persistence`, registered in that project's `DependencyInjection.cs` |
 | Page | `src/BadCousins.Web/Pages` |
+| Script for a page | `src/BadCousins.Web/wwwroot/js`, loaded by that page; the page must work without it |
 | Non-page route | `src/BadCousins.Web/Endpoints`, mapped in `Program.cs` |
 | Sign-in cookie, policy and attempt limit | `src/BadCousins.Web/Authentication` |
 | Terminal command | `src/BadCousins.Web/Commands`, run from `Program.cs` before the web server starts |

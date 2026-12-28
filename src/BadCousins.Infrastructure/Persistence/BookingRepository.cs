@@ -16,6 +16,16 @@ internal sealed class BookingRepository(PhotographyDbContext db) : IBookingRepos
             .Select(p => new BookingPhotographer(p.Id, p.FirstName + " " + p.LastName))
             .ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<TakenTime>> ListTakenTimesAsync(
+        int photographerId, DateOnly firstDate, DateOnly lastDate, CancellationToken cancellationToken) =>
+        await db.Schedules
+            .TakingUpTimeOf(photographerId)
+            .Where(s => s.Date >= firstDate && s.Date <= lastDate)
+            .OrderBy(s => s.Date)
+            .ThenBy(s => s.StartTime)
+            .Select(s => new TakenTime(s.Date, s.StartTime, s.EndTime))
+            .ToListAsync(cancellationToken);
+
     public Task<bool> TryAddAsync(NewBooking booking, CancellationToken cancellationToken)
     {
         Schedule? added = null;
@@ -29,7 +39,7 @@ internal sealed class BookingRepository(PhotographyDbContext db) : IBookingRepos
                 db.ChangeTracker.Clear();
                 added = null;
 
-                if (await db.Schedules.AnyAsync(BookingOverlap.With(booking), token))
+                if (await db.Schedules.OverlappingWith(booking).AnyAsync(token))
                 {
                     return false;
                 }

@@ -24,7 +24,7 @@ Clean architecture. Dependencies point inward: Web and Infrastructure → Applic
 | Project | Contents |
 |---|---|
 | `src/BadCousins.Domain` | Entities (`Photographer`, `Picture`, `Customer`, `Schedule`), no dependencies |
-| `src/BadCousins.Application` | `IGalleryService`, `IPictureRepository`, `IBookingCalendarService`, `IBookingTimeService`, `IBookingService`, `IBookingRepository`, `IAccountService`, `IPhotographerBookingService`, gallery, booking, sign-in and password logic, options, image type detection |
+| `src/BadCousins.Application` | `IGalleryService`, `IPictureRepository`, `IBookingCalendarService`, `IBookingTimeService`, `IBookingAvailabilityService`, `IBookingService`, `IBookingRepository`, `IAccountService`, `IPhotographerBookingService`, gallery, booking, sign-in and password logic, options, image type detection |
 | `src/BadCousins.Infrastructure` | `PhotographyDbContext`, entity configurations, repositories, password hasher |
 | `src/BadCousins.Web` | Razor Pages, picture and sign-out endpoints, sign-in cookie, `set-password` command, settings, static files |
 | `tests/BadCousins.Application.Tests` | xUnit tests using hand-written fake repositories |
@@ -35,7 +35,7 @@ Clean architecture. Dependencies point inward: Web and Infrastructure → Applic
 ## Pages and routes
 
 - `/` (`Pages/Dashboard.cshtml`): logo, About us, photographers' pictures, each photographer with a Book now link and, when stored, a Facebook link.
-- `/Book` (`Pages/Book.cshtml`): booking form with up to three month calendars, times, photographer and customer details. Saves to `Customers` and `Schedules`.
+- `/Book` (`Pages/Book.cshtml`): booking form with photographer, up to three month calendars, times and customer details. Taken times and fully booked dates are crossed out; `wwwroot/js/booking.js` refreshes them, and the page works without it. Saves to `Customers` and `Schedules`.
 - `/BookingConfirmed` (`Pages/BookingConfirmed.cshtml`): shown after a booking is saved.
 - `/SignIn`, `/ChangePassword`, `/Bookings`: photographers sign in and see only their own bookings. POST `/SignOut` (`Endpoints/AccountEndpoints.cs`) signs out.
 - `/CancelBooking/{id}` (`Pages/CancelBooking.cshtml`): a signed-in photographer confirms cancelling one of their own bookings, then sees the result.
@@ -66,7 +66,7 @@ All except `Portfolio` are mapped in EF.
 - Images are stored in `Pictures.ImageData`. `FilePath` is optional and the site doesn't use it, so rows without `ImageData` don't appear.
 - The database stores no content type. `ImageContentType` detects JPEG, PNG, GIF and WebP from the leading bytes; anything else returns 404.
 - List queries must not load `ImageData`; project to `GalleryPicture` instead.
-- A cancelled booking stays in `Schedules` with `CancelledAt` set. Anything that treats a schedule as taking up time must leave cancelled ones out, as `BookingOverlap` does.
+- A cancelled booking stays in `Schedules` with `CancelledAt` set. Anything that treats a schedule as taking up time must leave cancelled ones out, by starting from `BookingOverlap.TakingUpTimeOf`.
 - The main logo is the static file `wwwroot/images/bad-cousins-logo.jpg`, not a database record. `logos/` holds the original image files.
 - The connection string `PhotographyProject` is only in `appsettings.Development.json`. Other environments must supply it, for example through `ConnectionStrings__PhotographyProject`; the app won't start without it.
 

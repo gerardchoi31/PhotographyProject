@@ -27,7 +27,7 @@ Photographers sign in to see their own bookings and those customers' contact det
 
 - Photographers can cancel a booking (Owner request). Test: `Cancel_marks_the_booking_with_the_local_time_when_it_is_the_photographers_own`.
 - A cancelled booking is kept and marked with `Schedules.CancelledAt`, not deleted, and the customer record stays (Owner request).
-- The cancelled time becomes free for other visitors (Owner request). The rule is `BookingOverlap`; see `booking.md`.
+- The cancelled time becomes free for other visitors (Owner request). The rule is `BookingOverlap.TakingUpTimeOf`; see `booking.md`.
 - Cancelled bookings leave the upcoming and past lists. The photographer can still see them in the cancelled list (Owner request), which covers every date and shows the day each was cancelled. Test: `GetCancelled_lists_only_the_given_photographers_cancelled_bookings`. Leaving the other lists is a filter in `PhotographerBookingRepository`; not tested.
 - The Cancel link only opens the confirmation, which shows the customer's name, date and times. Cancelling needs a POST with the antiforgery token. Not tested.
 - Someone else's booking and one that does not exist both give the same 404. Test: `Cancel_finds_nothing_when_the_booking_is_someone_elses_or_missing`. The update also filters by schedule and photographer ID; not tested.
