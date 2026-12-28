@@ -1,10 +1,109 @@
 @page
+@using System.Globalization
+@model BookModel
 @{
     ViewData["Title"] = "Book a shoot | Bad Cousins Photography";
+
+    // The site is in English whatever the server's culture is.
+    var english = CultureInfo.InvariantCulture;
+    var firstShown = Model.Calendar.Months[0].FirstDay;
+    DayOfWeek[] weekdays =
+    [
+        DayOfWeek.Sunday, DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday,
+        DayOfWeek.Thursday, DayOfWeek.Friday, DayOfWeek.Saturday
+    ];
 }
 
-<section class="message">
-    <h1>Book a shoot</h1>
+<section class="booking" aria-labelledby="booking-heading">
+    <h1 id="booking-heading">Book a shoot</h1>
     <p>Online booking isn’t open yet. Please check back soon.</p>
+
+    <form class="booking-form" method="get" asp-page="/Book">
+        <div>
+            <label for="month">Month</label>
+            <select id="month" name="month">
+                @for (var month = 1; month <= 12; month++)
+                {
+                    <option value="@month" selected="@(month == firstShown.Month)">@english.DateTimeFormat.GetMonthName(month)</option>
+                }
+            </select>
+        </div>
+        <div>
+            <label for="year">Year</label>
+            <select id="year" name="year">
+                @foreach (var year in Model.Calendar.Years)
+                {
+                    <option value="@year" selected="@(year == firstShown.Year)">@year</option>
+                }
+            </select>
+        </div>
+        <div>
+            <label for="time">Time</label>
+            <select id="time" name="time">
+                <option value="">Choose a time</option>
+                @foreach (var time in Model.Times.Times)
+                {
+                    <option value="@time.ToString("HH:mm", english)" selected="@(time == Model.Times.Selected)">@time.ToString("h:mm tt", english)</option>
+                }
+            </select>
+        </div>
+        <button class="button" type="submit">Update</button>
+    </form>
+
+    @if (!Model.IsRequestedMonthAvailable)
+    {
+        <p class="booking-notice">That month isn’t available. Showing from @firstShown.ToString("MMMM yyyy", english) instead.</p>
+    }
+
+    @if (!Model.IsRequestedTimeAvailable)
+    {
+        <p class="booking-notice">That time isn’t available. Please choose another.</p>
+    }
+
+    <div class="calendar-grid">
+        @foreach (var month in Model.Calendar.Months)
+        {
+            <table class="calendar">
+                <caption>@month.FirstDay.ToString("MMMM yyyy", english)</caption>
+                <thead>
+                    <tr>
+                        @foreach (var weekday in weekdays)
+                        {
+                            <th scope="col"><abbr title="@weekday">@english.DateTimeFormat.GetAbbreviatedDayName(weekday)</abbr></th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var week in month.Weeks)
+                    {
+                        <tr>
+                            @foreach (var day in week)
+                            {
+                                if (day is null)
+                                {
+                                    <td></td>
+                                }
+                                else if (day.IsPast)
+                                {
+                                    <td><s>@day.Date.Day</s><span class="visually-hidden"> unavailable</span></td>
+                                }
+                                else if (day.IsToday)
+                                {
+                                    <td aria-current="date"><strong>@day.Date.Day</strong><span class="visually-hidden"> today</span></td>
+                                }
+                                else
+                                {
+                                    <td>@day.Date.Day</td>
+                                }
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </div>
+
+    <p class="calendar-key">Today is circled. Crossed-out dates have passed.</p>
+
     <a class="button" asp-page="/Dashboard">Back to home</a>
 </section>

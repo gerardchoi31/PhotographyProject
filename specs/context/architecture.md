@@ -11,6 +11,12 @@ Dashboard, `/`:
 3. `PictureRepository` queries `PhotographyDbContext` and returns `GalleryPicture` records.
 4. `Dashboard.cshtml` renders an `<img>` for each one, pointing to `/pictures/{id}`.
 
+Calendar, `/Book`:
+
+1. `BookModel.OnGet` reads `year`, `month` and `time` from the query string and calls `IBookingCalendarService.GetCalendar` and `IBookingTimeService.GetTimes`.
+2. `BookingCalendarService` gets today from `TimeProvider` (the server's local date) and returns a `BookingCalendar`. `BookingTimeService` returns the hourly times. Neither uses the database.
+3. `Book.cshtml` renders the selectors and one table for each month.
+
 Image, `/pictures/{id}`:
 
 1. `PictureEndpoints` calls `IGalleryService.GetImageAsync`.
@@ -20,7 +26,7 @@ Image, `/pictures/{id}`:
 ## Boundaries
 
 - Application defines `IPictureRepository`; Infrastructure implements it. Application has no EF Core or ASP.NET Core reference.
-- `GalleryService`, `PictureRepository` and `PhotographyDbContext` are `internal`, so Web cannot use them directly. The compiler enforces this.
+- `GalleryService`, `BookingCalendarService`, `BookingTimeService`, `PictureRepository` and `PhotographyDbContext` are `internal`, so Web cannot use them directly. The compiler enforces this.
 - `BadCousins.Application.csproj` exposes its internals to `BadCousins.Application.Tests`.
 - No architecture test checks the project references.
 
