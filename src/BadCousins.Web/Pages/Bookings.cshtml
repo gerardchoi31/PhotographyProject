@@ -2,22 +2,28 @@
 @using System.Globalization
 @model BookingsModel
 @{
-    ViewData["Title"] = (Model.Past ? "Past bookings" : "Your bookings") + " | Bad Cousins Photography";
+    var (heading, order, empty) =
+        Model.Cancelled ? ("Cancelled bookings", "Last cancelled first.", "You have no cancelled bookings.")
+        : Model.Past ? ("Past bookings", "Before today, latest first.", "You have no past bookings.")
+        : ("Your bookings", "Today and later, earliest first.", "You have no upcoming bookings.");
+    var isUpcoming = !Model.Cancelled && !Model.Past;
+
+    ViewData["Title"] = heading + " | Bad Cousins Photography";
 
     // The site is in English whatever the server's culture is.
     var english = CultureInfo.InvariantCulture;
 }
 
 <section class="booking" aria-labelledby="bookings-heading">
-    <h1 id="bookings-heading">@(Model.Past ? "Past bookings" : "Your bookings")</h1>
+    <h1 id="bookings-heading">@heading</h1>
 
     @if (Model.Bookings.Count == 0)
     {
-        <p>@(Model.Past ? "You have no past bookings." : "You have no upcoming bookings.")</p>
+        <p>@empty</p>
     }
     else
     {
-        <p>@(Model.Past ? "Before today, latest first." : "Today and later, earliest first.")</p>
+        <p>@order</p>
         <ul class="bookings-list">
             @foreach (var booking in Model.Bookings)
             {
@@ -31,17 +37,37 @@
                         <span>@(booking.CustomerEmail ?? "No email")</span>
                         <span>@(booking.CustomerPhone ?? "No phone")</span>
                     </div>
+                    @if (booking.CancelledAt is { } cancelledAt)
+                    {
+                        <span>Cancelled @cancelledAt.ToString("ddd d MMMM yyyy", english)</span>
+                    }
+                    else if (Model.CanCancel(booking))
+                    {
+                        <div>
+                            <a asp-page="/CancelBooking" asp-route-id="@booking.Id">Cancel<span class="visually-hidden"> the booking with @booking.CustomerName on @booking.Date.ToString("d MMMM yyyy", english) at @booking.From.ToString("h:mm tt", english)</span></a>
+                        </div>
+                    }
+                    else if (isUpcoming)
+                    {
+                        <span>Already started</span>
+                    }
                 </li>
             }
         </ul>
     }
 
-    @if (Model.Past)
-    {
-        <a class="button" asp-page="/Bookings">Upcoming bookings</a>
-    }
-    else
-    {
-        <a class="button" asp-page="/Bookings" asp-route-past="true">Past bookings</a>
-    }
+    <div class="booking-actions">
+        @if (!isUpcoming)
+        {
+            <a class="button" asp-page="/Bookings">Upcoming bookings</a>
+        }
+        @if (Model.Cancelled || !Model.Past)
+        {
+            <a class="button" asp-page="/Bookings" asp-route-past="true">Past bookings</a>
+        }
+        @if (!Model.Cancelled)
+        {
+            <a class="button" asp-page="/Bookings" asp-route-cancelled="true">Cancelled bookings</a>
+        }
+    </div>
 </section>

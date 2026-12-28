@@ -38,6 +38,7 @@ Clean architecture. Dependencies point inward: Web and Infrastructure → Applic
 - `/Book` (`Pages/Book.cshtml`): booking form with up to three month calendars, times, photographer and customer details. Saves to `Customers` and `Schedules`.
 - `/BookingConfirmed` (`Pages/BookingConfirmed.cshtml`): shown after a booking is saved.
 - `/SignIn`, `/ChangePassword`, `/Bookings`: photographers sign in and see only their own bookings. POST `/SignOut` (`Endpoints/AccountEndpoints.cs`) signs out.
+- `/CancelBooking/{id}` (`Pages/CancelBooking.cshtml`): a signed-in photographer confirms cancelling one of their own bookings, then sees the result.
 - `/Error`: error page used outside Development.
 - `/pictures/{id}` (`Endpoints/PictureEndpoints.cs`): serves image bytes from the database with an ETag.
 
@@ -65,6 +66,7 @@ All except `Portfolio` are mapped in EF.
 - Images are stored in `Pictures.ImageData`. `FilePath` is optional and the site doesn't use it, so rows without `ImageData` don't appear.
 - The database stores no content type. `ImageContentType` detects JPEG, PNG, GIF and WebP from the leading bytes; anything else returns 404.
 - List queries must not load `ImageData`; project to `GalleryPicture` instead.
+- A cancelled booking stays in `Schedules` with `CancelledAt` set. Anything that treats a schedule as taking up time must leave cancelled ones out, as `BookingOverlap` does.
 - The main logo is the static file `wwwroot/images/bad-cousins-logo.jpg`, not a database record. `logos/` holds the original image files.
 - The connection string `PhotographyProject` is only in `appsettings.Development.json`. Other environments must supply it, for example through `ConnectionStrings__PhotographyProject`; the app won't start without it.
 

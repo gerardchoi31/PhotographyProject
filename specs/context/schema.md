@@ -6,7 +6,7 @@ Defined in `create_tables.sql`. How to change it is in `CLAUDE.md`. All primary 
 |---|---|---|
 | `Photographers` | `PhotographerID`, `FirstName`, `LastName`, `Email`, `MustChangePassword` | `Phone`, `PasswordHash` |
 | `Customers` | `CustomerID`, `PhotographerID`, `FirstName`, `LastName` | `Email`, `Phone` |
-| `Schedules` | `ScheduleID`, `CustomerID`, `PhotographerID`, `ScheduleDate`, `ScheduleTime`, `ScheduleEndTime` | `Location`, `Notes` |
+| `Schedules` | `ScheduleID`, `CustomerID`, `PhotographerID`, `ScheduleDate`, `ScheduleTime`, `ScheduleEndTime` | `Location`, `Notes`, `CancelledAt` |
 | `Pictures` | `PictureID`, `PhotographerID`, `UploadedAt` | `Title`, `FilePath`, `ImageData` |
 | `Portfolio` | `PortfolioID`, `PhotographerID`, `Title` | `Description` |
 
@@ -18,6 +18,7 @@ Defined in `create_tables.sql`. How to change it is in `CLAUDE.md`. All primary 
 - Each customer belongs to exactly one photographer.
 - Foreign keys do not cascade, so a photographer or customer with related rows cannot be deleted.
 - `ScheduleEndTime` must be after `ScheduleTime` (`CK_Schedules_ScheduleEndTime`). (Owner request)
+- `Schedules.CancelledAt` (`DATETIME2(0)`) is null until the booking is cancelled, then holds the site server's local time. The row is kept. (Owner request)
 - `Pictures.UploadedAt` defaults to the server's local time (`SYSDATETIME()`).
 
 ## Deliberate choices
@@ -37,7 +38,7 @@ Defined in `create_tables.sql`. How to change it is in `CLAUDE.md`. All primary 
 ## Known gaps
 
 - The database allows a schedule's photographer to differ from its customer's. The booking form always saves the same one.
-- The database allows overlapping schedules. The booking form refuses them; rows added another way are not checked.
+- The database allows overlapping schedules. The booking form refuses them, ignoring cancelled ones; rows added another way are not checked.
 - A picture can have neither `FilePath` nor `ImageData`.
 - Pictures are not linked to a portfolio.
 - No test checks the EF mapping against the real database.

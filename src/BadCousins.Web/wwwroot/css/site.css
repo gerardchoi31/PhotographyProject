@@ -108,7 +108,7 @@ h2 { margin: 0 0 1.25rem; font-size: 2rem; }
 
 .booking-form select:focus-visible, .booking-details input:focus-visible, .booking-details select:focus-visible { outline: 3px solid var(--copper); outline-offset: 3px; }
 
-.booking-form .button, .booking-details .button { border: 0; font: inherit; font-weight: 600; cursor: pointer; }
+.booking-form .button, .booking-details .button, .booking-actions .button { border: 0; font: inherit; font-weight: 600; cursor: pointer; }
 
 /* Lines the button up with the selectors, below the height of a label. */
 .booking-form .button { margin-top: 1.8rem; }
@@ -202,11 +202,17 @@ h2 { margin: 0 0 1.25rem; font-size: 2rem; }
 
 .calendar-key { margin: 1.5rem 0 2.5rem; color: var(--muted); }
 
+.booking-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 1rem; }
+
+.booking-summary { overflow-wrap: anywhere; }
+
+.booking-summary strong, .booking-summary span { display: block; }
+
 .bookings-list { margin: 2rem 0 2.5rem; padding: 0; list-style: none; text-align: left; }
 
 .bookings-list li {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
     gap: 0.25rem 2rem;
     padding: 1rem 0;
     border-top: 1px solid #e5dfd7;
@@ -214,6 +220,8 @@ h2 { margin: 0 0 1.25rem; font-size: 2rem; }
 }
 
 .bookings-list span { display: block; }
+
+.bookings-list a { color: var(--ink); }
 
 .photographer-nav {
     display: flex;
@@ -235,7 +243,7 @@ h2 { margin: 0 0 1.25rem; font-size: 2rem; }
 
 .site-footer a { color: var(--muted); }
 
-.photographer-nav a:focus-visible, .photographer-nav button:focus-visible, .site-footer a:focus-visible { outline: 3px solid var(--copper); outline-offset: 3px; }
+.bookings-list a:focus-visible, .photographer-nav a:focus-visible, .photographer-nav button:focus-visible, .site-footer a:focus-visible { outline: 3px solid var(--copper); outline-offset: 3px; }
 
 .visually-hidden {
     position: absolute;

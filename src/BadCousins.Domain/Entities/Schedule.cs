@@ -8,5 +8,6 @@ public sealed class Schedule
     public DateOnly Date { get; init; }
     public TimeOnly StartTime { get; init; }
     public TimeOnly EndTime { get; init; }
+    public DateTime? CancelledAt { get; init; }
     public Customer? Customer { get; init; }
 }

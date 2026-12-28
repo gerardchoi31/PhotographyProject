@@ -38,6 +38,7 @@ CREATE TABLE dbo.Schedules (
     ScheduleEndTime TIME(0)           NOT NULL,
     Location        NVARCHAR(255)     NULL,
     Notes           NVARCHAR(500)     NULL,
+    CancelledAt     DATETIME2(0)      NULL,
     CONSTRAINT PK_Schedules PRIMARY KEY (ScheduleID),
     CONSTRAINT CK_Schedules_ScheduleEndTime CHECK (ScheduleEndTime > ScheduleTime),
     CONSTRAINT FK_Schedules_Customers
