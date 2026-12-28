@@ -72,6 +72,17 @@ public sealed class BookingAvailabilityServiceTests
     }
 
     [Fact]
+    public async Task GetAvailability_frees_the_hours_when_the_booking_there_is_cancelled()
+    {
+        Add(2, _tomorrow, "09:00", "21:00", cancelledAt: new DateTime(2026, 6, 14, 12, 0, 0));
+
+        var availability = await GetAsync(2, _tomorrow);
+
+        Assert.Empty(TakenIn(availability.FromHours));
+        Assert.Empty(availability.FullyBookedDates);
+    }
+
+    [Fact]
     public async Task GetAvailability_takes_nothing_when_no_photographer_is_chosen()
     {
         Add(2, _tomorrow, "09:00", "21:00");
@@ -210,13 +221,14 @@ public sealed class BookingAvailabilityServiceTests
             new BookingChoice(photographerId, date, Hour(from), Hour(to)),
             CancellationToken.None);
 
-    private void Add(int photographerId, DateOnly date, string from, string to) =>
+    private void Add(int photographerId, DateOnly date, string from, string to, DateTime? cancelledAt = null) =>
         _repository.Schedules.Add(new Schedule
         {
             PhotographerId = photographerId,
             Date = date,
             StartTime = TimeOnly.Parse(from),
-            EndTime = TimeOnly.Parse(to)
+            EndTime = TimeOnly.Parse(to),
+            CancelledAt = cancelledAt
         });
 
     private static List<int> FreeIn(IReadOnlyList<BookingHour> hours) => HoursIn(hours, HourState.Free);

@@ -201,6 +201,15 @@ public sealed class BookingServiceTests
         Assert.Empty(await BookAsync(_valid with { Date = _today.AddDays(2) }));
     }
 
+    [Fact]
+    public async Task Book_accepts_the_time_when_the_booking_there_is_cancelled()
+    {
+        await BookAsync(_valid);
+        _repository.CancelledAt = _time.UtcNow.DateTime;
+
+        Assert.Empty(await BookAsync(_valid));
+    }
+
     private Task<IReadOnlyList<BookingError>> BookAsync(BookingRequest request) =>
         _service.BookAsync(request, CancellationToken.None);
 
@@ -220,6 +229,8 @@ public sealed class BookingServiceTests
             [new(2, "Second Tester"), new(3, "Third Tester"), new(ExcludedPhotographerId, "Excluded Tester")];
 
         public List<NewBooking> Saved { get; } = [];
+
+        public DateTime? CancelledAt { get; set; }
 
         public Task<IReadOnlyList<BookingPhotographer>> ListPhotographersExceptAsync(
             int photographerId, CancellationToken cancellationToken) =>
@@ -241,12 +252,13 @@ public sealed class BookingServiceTests
             return Task.FromResult(true);
         }
 
-        private static Schedule CreateSchedule(NewBooking booking) => new()
+        private Schedule CreateSchedule(NewBooking booking) => new()
         {
             PhotographerId = booking.PhotographerId,
             Date = booking.Date,
             StartTime = booking.From,
-            EndTime = booking.To
+            EndTime = booking.To,
+            CancelledAt = CancelledAt
         };
     }
 

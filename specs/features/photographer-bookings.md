@@ -1,13 +1,16 @@
 # Photographer bookings
 
-Photographers sign in to see their own bookings and those customers' contact details. The pages are read-only apart from changing a password.
+Photographers sign in to see their own bookings and those customers' contact details, and can cancel a booking that has not started.
 
 | Entry point | Result | Code |
 |---|---|---|
 | `/SignIn` | Sign-in form; redirects to `/Bookings` when already signed in | `src/BadCousins.Web/Pages/SignIn.cshtml` |
 | `/ChangePassword` | Form to choose a new password | `src/BadCousins.Web/Pages/ChangePassword.cshtml` |
-| `/Bookings` | Bookings from today onwards, by date then time | `src/BadCousins.Web/Pages/Bookings.cshtml` |
+| `/Bookings` | Bookings from today onwards, by date then time, each with a Cancel link until it starts | `src/BadCousins.Web/Pages/Bookings.cshtml` |
 | `/Bookings?past=true` | Bookings before today, latest first | `src/BadCousins.Web/Pages/Bookings.cshtml.cs` |
+| `/Bookings?cancelled=true` | Cancelled bookings of any date, last cancelled first | `src/BadCousins.Web/Pages/Bookings.cshtml.cs` |
+| `/CancelBooking/{id}` | Asks for confirmation, or shows that the booking is cancelled or has started | `src/BadCousins.Web/Pages/CancelBooking.cshtml` |
+| POST `/CancelBooking/{id}` | Cancels the booking and redirects to the same address | `CancelBookingModel.OnPostAsync` |
 | POST `/SignOut` | Signs out and redirects to `/` | `src/BadCousins.Web/Endpoints/AccountEndpoints.cs` |
 | `dotnet run --project src/BadCousins.Web -- set-password` | Sets or resets a temporary password | `src/BadCousins.Web/Commands/SetPasswordCommand.cs` |
 
@@ -18,7 +21,19 @@ Photographers sign in to see their own bookings and those customers' contact det
 - Each photographer sees only their own bookings and those bookings' customers. No one sees everyone's (Owner request). The ID comes from the signed-in identity, never the address or a form. Tests: `GetUpcoming_asks_only_for_the_given_photographer_from_today`, `GetPast_asks_only_for_the_given_photographer_before_today`. The filter is in `PhotographerBookingRepository`; not tested.
 - The photographer in `Gallery:ExcludedPhotographerId` can sign in and sees an empty list, because they cannot be booked (Owner request).
 - "Today" is the server's local date. A booking earlier today still counts as upcoming.
-- The page is sent with `Cache-Control: no-store`. Not tested.
+- `/Bookings` and `/CancelBooking/{id}` are sent with `Cache-Control: no-store`. Not tested.
+
+### Cancelling
+
+- Photographers can cancel a booking (Owner request). Test: `Cancel_marks_the_booking_with_the_local_time_when_it_is_the_photographers_own`.
+- A cancelled booking is kept and marked with `Schedules.CancelledAt`, not deleted, and the customer record stays (Owner request).
+- The cancelled time becomes free for other visitors (Owner request). The rule is `BookingOverlap.TakingUpTimeOf`; see `booking.md`.
+- Cancelled bookings leave the upcoming and past lists. The photographer can still see them in the cancelled list (Owner request), which covers every date and shows the day each was cancelled. Test: `GetCancelled_lists_only_the_given_photographers_cancelled_bookings`. Leaving the other lists is a filter in `PhotographerBookingRepository`; not tested.
+- The Cancel link only opens the confirmation, which shows the customer's name, date and times. Cancelling needs a POST with the antiforgery token. Not tested.
+- Someone else's booking and one that does not exist both give the same 404. Test: `Cancel_finds_nothing_when_the_booking_is_someone_elses_or_missing`. The update also filters by schedule and photographer ID; not tested.
+- A booking that has started, even at this moment, cannot be cancelled. Test: `Cancel_changes_the_booking_only_when_it_has_not_started`.
+- Cancelling again changes nothing and keeps the first time. Test: `Cancel_keeps_the_first_time_when_the_booking_is_already_cancelled`. For simultaneous requests, a single conditional update in `PhotographerBookingRepository` does this; not tested.
+- Afterwards the page reminds the photographer to contact the customer, with their email and phone. Not tested.
 
 ### Passwords
 
@@ -39,12 +54,13 @@ Photographers sign in to see their own bookings and those customers' contact det
 
 ## Data
 
-Reads `Photographers`, `Schedules` and `Customers`. Writes only `Photographers.PasswordHash` and `MustChangePassword`. Hashes come from ASP.NET Core Identity's `PasswordHasher` (PBKDF2, 210,000 iterations). The cookie holds the photographer's ID, name, whether the password must change, and a hash of the stored hash.
+Reads `Photographers`, `Schedules` and `Customers`. Writes only `Photographers.PasswordHash` and `MustChangePassword`, and `Schedules.CancelledAt` in the server's local time. Hashes come from ASP.NET Core Identity's `PasswordHasher` (PBKDF2, 210,000 iterations). The cookie holds the photographer's ID, name, whether the password must change, and a hash of the stored hash.
 
 ## Deliberate choices
 
 - Attempts are limited by network address, not email, so nobody can lock a photographer out from elsewhere. Source: comment in `SignInLimit.cs`.
 - The cookie is checked against the database on every request that sends it, so a reset takes effect at once. Source: comments in `PhotographerSession.cs` and `IAccountService.cs`.
+- The result of cancelling is read from the saved booking at the same address, so the customer's details are in no cookie or address. Source: comment in `CancelBooking.cshtml.cs`.
 
 ## Known gaps
 
@@ -52,8 +68,9 @@ Reads `Photographers`, `Schedules` and `Customers`. Writes only `Photographers.P
 - Behind a reverse proxy, all visitors would share one limit until forwarded headers are configured.
 - Signing out clears the browser's cookie. A copied cookie works until it expires or the password changes.
 - Raising the iteration count does not upgrade stored hashes until the password is next set.
-- Past bookings have no paging.
-- Bookings cannot be changed or cancelled on the site.
+- Past and cancelled bookings have no paging.
+- Cancelling cannot be undone on the site, and other details of a booking cannot be changed.
+- Customers are not told about a cancellation; the photographer has to contact them.
 - No automated test covers the pages, the cookie, the limit or the command.
 
 ## Open questions

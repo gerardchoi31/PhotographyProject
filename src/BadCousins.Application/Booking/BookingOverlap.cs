@@ -6,11 +6,11 @@ namespace BadCousins.Application.Booking;
 public static class BookingOverlap
 {
     /// <summary>
-    /// The photographer's schedules that take up time. The calendar and the check on saving both start here,
-    /// so a rule about which schedules count belongs only in this method.
+    /// The photographer's schedules that take up time; a cancelled one does not. The calendar and the check
+    /// on saving both start here, so a rule about which schedules count belongs only in this method.
     /// </summary>
     public static IQueryable<Schedule> TakingUpTimeOf(this IQueryable<Schedule> schedules, int photographerId) =>
-        schedules.Where(schedule => schedule.PhotographerId == photographerId);
+        schedules.Where(schedule => schedule.PhotographerId == photographerId && schedule.CancelledAt == null);
 
     /// <summary>
     /// The photographer's schedules that share time with the booking.

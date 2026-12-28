@@ -1,0 +1,51 @@
+@page "{id:int}"
+@using System.Globalization
+@model CancelBookingModel
+@{
+    var booking = Model.Booking!;
+    var heading = booking.CancelledAt is not null ? "This booking is cancelled"
+        : Model.CanCancel ? "Cancel this booking?"
+        : "This booking can’t be cancelled";
+    ViewData["Title"] = heading + " | Bad Cousins Photography";
+
+    // The site is in English whatever the server's culture is.
+    var english = CultureInfo.InvariantCulture;
+}
+
+<section class="message">
+    <h1>@heading</h1>
+    <p class="booking-summary">
+        <strong>@booking.CustomerName</strong>
+        <span>@booking.Date.ToString("dddd d MMMM yyyy", english)</span>
+        <span>@booking.From.ToString("h:mm tt", english) to @booking.To.ToString("h:mm tt", english)</span>
+    </p>
+
+    @if (booking.CancelledAt is { } cancelledAt)
+    {
+        <p>Cancelled on @cancelledAt.ToString("dddd d MMMM yyyy", english).</p>
+        <p class="booking-notice">Please contact the customer. This site sends no emails, so it hasn’t told them.</p>
+        <p class="booking-summary">
+            <span>@(booking.CustomerEmail ?? "No email")</span>
+            <span>@(booking.CustomerPhone ?? "No phone")</span>
+        </p>
+        <div class="booking-actions">
+            <a class="button" asp-page="/Bookings">Your bookings</a>
+            <a class="button" asp-page="/Bookings" asp-route-cancelled="true">Cancelled bookings</a>
+        </div>
+    }
+    else if (Model.CanCancel)
+    {
+        <p>The time becomes free for other visitors. You can’t undo this on the site.</p>
+        <div class="booking-actions">
+            <form method="post" asp-page="/CancelBooking" asp-route-id="@booking.Id">
+                <button class="button" type="submit">Cancel booking</button>
+            </form>
+            <a class="button" asp-page="/Bookings">Keep booking</a>
+        </div>
+    }
+    else
+    {
+        <p>It has already started.</p>
+        <a class="button" asp-page="/Bookings">Your bookings</a>
+    }
+</section>

@@ -13,6 +13,9 @@ public sealed class BookingsModel(IPhotographerBookingService bookings) : PageMo
     [BindProperty(SupportsGet = true)]
     public bool Past { get; set; }
 
+    [BindProperty(SupportsGet = true)]
+    public bool Cancelled { get; set; }
+
     public IReadOnlyList<PhotographerBooking> Bookings { get; private set; } = [];
 
     public async Task OnGetAsync(CancellationToken cancellationToken)
@@ -20,8 +23,10 @@ public sealed class BookingsModel(IPhotographerBookingService bookings) : PageMo
         // Only the signed-in identity decides whose bookings are shown.
         var photographerId = User.GetPhotographerId();
 
-        Bookings = Past
-            ? await bookings.GetPastAsync(photographerId, cancellationToken)
+        Bookings = Cancelled ? await bookings.GetCancelledAsync(photographerId, cancellationToken)
+            : Past ? await bookings.GetPastAsync(photographerId, cancellationToken)
             : await bookings.GetUpcomingAsync(photographerId, cancellationToken);
     }
+
+    public bool CanCancel(PhotographerBooking booking) => bookings.CanCancel(booking);
 }
