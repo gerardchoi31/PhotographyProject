@@ -13,7 +13,7 @@ internal sealed class PictureRepository(PhotographyDbContext db) : IPictureRepos
             .OrderBy(p => p.PhotographerId)
             .ThenBy(p => p.Id)
             .Select(p => new GalleryPicture(
-                p.Id, p.Title, p.Photographer!.FirstName + " " + p.Photographer.LastName))
+                p.Id, p.Title, p.PhotographerId, p.Photographer!.FirstName + " " + p.Photographer.LastName))
             .ToListAsync(cancellationToken);
 
     public Task<byte[]?> FindImageDataAsync(int pictureId, CancellationToken cancellationToken) =>

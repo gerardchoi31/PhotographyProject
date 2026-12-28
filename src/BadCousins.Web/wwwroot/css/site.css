@@ -64,7 +64,9 @@ h2 { margin: 0 0 1.25rem; font-size: 2rem; }
     border-radius: 0.5rem;
 }
 
-.gallery-grid figcaption { margin-top: 0.75rem; font-weight: 600; }
+.gallery-grid img + img { margin-top: 1rem; }
+
+.gallery-grid figcaption { margin: 0.75rem 0; font-weight: 600; }
 
 .button {
     display: inline-block;

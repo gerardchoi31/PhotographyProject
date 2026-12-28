@@ -34,7 +34,7 @@ Clean architecture. Dependencies point inward: Web and Infrastructure → Applic
 
 ## Pages and routes
 
-- `/` (`Pages/Dashboard.cshtml`): logo, About us, photographers' pictures, Book now link.
+- `/` (`Pages/Dashboard.cshtml`): logo, About us, photographers' pictures, each photographer with a Book now link.
 - `/Book` (`Pages/Book.cshtml`): booking form with up to three month calendars, times, photographer and customer details. Saves to `Customers` and `Schedules`.
 - `/BookingConfirmed` (`Pages/BookingConfirmed.cshtml`): shown after a booking is saved.
 - `/SignIn`, `/ChangePassword`, `/Bookings`: photographers sign in and see only their own bookings. POST `/SignOut` (`Endpoints/AccountEndpoints.cs`) signs out.

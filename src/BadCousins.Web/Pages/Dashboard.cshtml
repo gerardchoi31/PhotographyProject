@@ -20,25 +20,28 @@
 <section class="gallery" aria-labelledby="gallery-heading">
     <h2 id="gallery-heading">Our photographers</h2>
 
-    @if (Model.Pictures.Count == 0)
+    @if (Model.Photographers.Count == 0)
     {
         <p>No pictures to show yet.</p>
+        <a class="button" asp-page="/Book">Book now</a>
     }
     else
     {
         <ul class="gallery-grid">
-            @foreach (var picture in Model.Pictures)
+            @foreach (var photographer in Model.Photographers)
             {
                 <li>
                     <figure>
-                        <img src="/pictures/@picture.Id" loading="lazy"
-                             alt="@(picture.Title ?? $"Picture by {picture.PhotographerName}")" />
-                        <figcaption>@picture.PhotographerName</figcaption>
+                        @foreach (var picture in photographer.Pictures)
+                        {
+                            <img src="/pictures/@picture.Id" loading="lazy"
+                                 alt="@(picture.Title ?? $"Picture by {photographer.Name}")" />
+                        }
+                        <figcaption>@photographer.Name</figcaption>
                     </figure>
+                    <a class="button" asp-page="/Book" asp-route-photographerId="@photographer.Id">Book now<span class="visually-hidden"> with @photographer.Name</span></a>
                 </li>
             }
         </ul>
     }
-
-    <a class="button" asp-page="/Book">Book now</a>
 </section>

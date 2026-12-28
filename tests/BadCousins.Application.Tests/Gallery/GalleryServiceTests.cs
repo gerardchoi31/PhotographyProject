@@ -13,13 +13,31 @@ public sealed class GalleryServiceTests
             _repository, Options.Create(new GalleryOptions { ExcludedPhotographerId = 7 }));
 
     [Fact]
-    public async Task GetPictures_excludes_the_configured_photographer()
+    public async Task GetPhotographers_excludes_the_configured_photographer()
     {
-        var pictures = await _service.GetPicturesAsync(CancellationToken.None);
+        await _service.GetPhotographersAsync(CancellationToken.None);
 
         Assert.Equal(7, _repository.ExcludedPhotographerId);
-        Assert.Same(_repository.Pictures, pictures);
     }
+
+    [Fact]
+    public async Task GetPhotographers_lists_each_photographer_once_with_all_their_pictures()
+    {
+        _repository.Pictures =
+        [
+            new(4, "First", 2, "Same Name"), new(6, null, 2, "Same Name"), new(5, "Other", 3, "Same Name")
+        ];
+
+        var photographers = await _service.GetPhotographersAsync(CancellationToken.None);
+
+        Assert.Equal([(2, "Same Name"), (3, "Same Name")], photographers.Select(p => (p.Id, p.Name)));
+        Assert.Equal([4, 6], photographers[0].Pictures.Select(picture => picture.Id));
+        Assert.Equal([5], photographers[1].Pictures.Select(picture => picture.Id));
+    }
+
+    [Fact]
+    public async Task GetPhotographers_returns_an_empty_list_when_there_are_no_pictures() =>
+        Assert.Empty(await _service.GetPhotographersAsync(CancellationToken.None));
 
     [Fact]
     public async Task GetImage_returns_null_when_the_picture_is_missing() =>
@@ -49,7 +67,7 @@ public sealed class GalleryServiceTests
 
     private sealed class FakePictureRepository : IPictureRepository
     {
-        public IReadOnlyList<GalleryPicture> Pictures { get; } = [new(1, "Title", "Name")];
+        public IReadOnlyList<GalleryPicture> Pictures { get; set; } = [];
         public byte[]? ImageData { get; set; }
         public int? ExcludedPhotographerId { get; private set; }
 

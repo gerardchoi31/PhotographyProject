@@ -1,6 +1,6 @@
 # Gallery
 
-The "Our photographers" section of the dashboard. It shows stored pictures with each photographer's name, followed by a Book now link.
+The "Our photographers" section of the dashboard. It shows each photographer's stored pictures and name, with their own Book now link.
 
 | Entry point | Result | Code |
 |---|---|---|
@@ -9,11 +9,13 @@ The "Our photographers" section of the dashboard. It shows stored pictures with 
 
 ## Rules
 
-- Pictures from the photographer in `Gallery:ExcludedPhotographerId` are left out (Owner request). `GalleryService` passes the ID, covered by `GetPictures_excludes_the_configured_photographer`. The filter itself is in `PictureRepository` and is not tested.
+- Pictures from the photographer in `Gallery:ExcludedPhotographerId` are left out (Owner request). `GalleryService` passes the ID, covered by `GetPhotographers_excludes_the_configured_photographer`. The filter itself is in `PictureRepository` and is not tested.
 - Only pictures with `ImageData` are listed. Enforced in `PictureRepository`; not tested.
 - Pictures are ordered by photographer ID, then picture ID. Enforced in `PictureRepository`; not tested.
+- A photographer has one card with all their pictures. Test: `GetPhotographers_lists_each_photographer_once_with_all_their_pictures`. A photographer without a picture has no card but can be chosen on `/Book`.
 - The caption is the photographer's name. `Title` is used only as alt text, with "Picture by {name}" when it is empty.
-- One Book now link follows all the pictures (Owner request). With no pictures, "No pictures to show yet." appears and the link stays.
+- Each photographer has a Book now link tied to their photographer ID (Owner request). It goes to `/Book?photographerId={id}`, and hidden text names the photographer for screen readers. Not tested.
+- With no pictures, "No pictures to show yet." and one general link to `/Book` appear instead. Not tested.
 - `/pictures/{id}` returns 404 for a missing picture or unsupported data. Tests: `GetImage_returns_null_when_the_picture_is_missing`, `GetImage_returns_null_when_the_data_is_not_an_image`.
 - JPEG, PNG, GIF and WebP are supported. Test: `GetImage_detects_the_content_type`.
 
