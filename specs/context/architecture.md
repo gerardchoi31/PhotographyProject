@@ -36,7 +36,14 @@ Photographer's bookings, `/Bookings`:
 
 1. Authorization sends signed-out visitors to `/SignIn`, and photographers with a temporary password to `/ChangePassword`.
 2. `BookingsModel.OnGetAsync` takes the photographer ID from the signed-in identity and calls `IPhotographerBookingService`.
-3. `PhotographerBookingService` gets today from `TimeProvider`, and `PhotographerBookingRepository` filters by photographer and date.
+3. `PhotographerBookingService` gets today from `TimeProvider`, and `PhotographerBookingRepository` filters by photographer and date, or lists the cancelled ones.
+
+Cancelling, POST `/CancelBooking/{id}`:
+
+1. Authorization is the same as for `/Bookings`. `CancelBookingModel.OnPostAsync` takes the photographer ID from the signed-in identity and calls `IPhotographerBookingService.CancelAsync`.
+2. `PhotographerBookingService` finds the photographer's booking and checks with `TimeProvider` that it has not started.
+3. `PhotographerBookingRepository.CancelAsync` sets `CancelledAt` in one update that filters by schedule, photographer and not yet cancelled.
+4. The page redirects to its own address, which shows the saved result, or returns 404.
 
 Image, `/pictures/{id}`:
 

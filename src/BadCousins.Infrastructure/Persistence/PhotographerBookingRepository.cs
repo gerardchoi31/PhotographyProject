@@ -9,17 +9,19 @@ internal sealed class PhotographerBookingRepository(PhotographyDbContext db) : I
 {
     private static readonly Expression<Func<Schedule, PhotographerBooking>> _toBooking =
         s => new PhotographerBooking(
+            s.Id,
             s.Date,
             s.StartTime,
             s.EndTime,
             s.Customer!.FirstName + " " + s.Customer.LastName,
             s.Customer.Email,
-            s.Customer.Phone);
+            s.Customer.Phone,
+            s.CancelledAt);
 
     public async Task<IReadOnlyList<PhotographerBooking>> ListFromAsync(
         int photographerId, DateOnly date, CancellationToken cancellationToken) =>
         await db.Schedules
-            .Where(s => s.PhotographerId == photographerId && s.Date >= date)
+            .Where(s => s.PhotographerId == photographerId && s.CancelledAt == null && s.Date >= date)
             .OrderBy(s => s.Date)
             .ThenBy(s => s.StartTime)
             .ThenBy(s => s.Id)
@@ -29,10 +31,32 @@ internal sealed class PhotographerBookingRepository(PhotographyDbContext db) : I
     public async Task<IReadOnlyList<PhotographerBooking>> ListBeforeAsync(
         int photographerId, DateOnly date, CancellationToken cancellationToken) =>
         await db.Schedules
-            .Where(s => s.PhotographerId == photographerId && s.Date < date)
+            .Where(s => s.PhotographerId == photographerId && s.CancelledAt == null && s.Date < date)
             .OrderByDescending(s => s.Date)
             .ThenByDescending(s => s.StartTime)
             .ThenByDescending(s => s.Id)
             .Select(_toBooking)
             .ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<PhotographerBooking>> ListCancelledAsync(
+        int photographerId, CancellationToken cancellationToken) =>
+        await db.Schedules
+            .Where(s => s.PhotographerId == photographerId && s.CancelledAt != null)
+            .OrderByDescending(s => s.CancelledAt)
+            .ThenByDescending(s => s.Id)
+            .Select(_toBooking)
+            .ToListAsync(cancellationToken);
+
+    public Task<PhotographerBooking?> FindAsync(
+        int photographerId, int bookingId, CancellationToken cancellationToken) =>
+        db.Schedules
+            .Where(s => s.Id == bookingId && s.PhotographerId == photographerId)
+            .Select(_toBooking)
+            .SingleOrDefaultAsync(cancellationToken);
+
+    public Task CancelAsync(
+        int photographerId, int bookingId, DateTime cancelledAt, CancellationToken cancellationToken) =>
+        db.Schedules
+            .Where(s => s.Id == bookingId && s.PhotographerId == photographerId && s.CancelledAt == null)
+            .ExecuteUpdateAsync(update => update.SetProperty(s => s.CancelledAt, cancelledAt), cancellationToken);
 }
