@@ -25,7 +25,7 @@ Calendar, `/Book`:
 Booking, POST `/Book`:
 
 1. `BookModel.OnPostAsync` uses the photographer from the token in the address if they are listed, otherwise the one in the form, and passes a `BookingRequest` to `IBookingService.BookAsync`.
-2. `BookingService` checks every field, and takes the event type's name from the database. With errors it returns them and saves nothing.
+2. `BookingRequestChecker` checks every field, and takes the event type's name from the database. With errors `BookingService` returns them and saves nothing.
 3. `BookingRepository.TryAddAsync` checks for an overlap and adds the customer and schedule in one serializable transaction, run through the EF Core execution strategy.
 4. The page shows the errors with the availability loaded again, or redirects to `/BookingConfirmed`.
 
@@ -87,9 +87,9 @@ The site is in English whatever the server's culture is. `Program.cs` gives ever
 
 ## Boundaries
 
-- Application defines `IPictureRepository`, `IBookingRepository`, `IPhotographerBookingRepository`, `IFaqRepository`, `IAccountRepository`, `IPasswordHasher` and `IEmailSender`; Infrastructure implements them. Application has no EF Core or ASP.NET Core reference.
+- Application defines `IPictureRepository`, `IBookingRepository`, `IPhotographerBookingRepository`, `IPhotographerContactRepository`, `IFaqRepository`, `IAccountRepository`, `IPasswordHasher` and `IEmailSender`; Infrastructure implements them. Application has no EF Core or ASP.NET Core reference.
 - Infrastructure references the ASP.NET Core shared framework, for the password hasher in `Security/PasswordHasher.cs` and for logging in `Emails/SmtpEmailSender.cs`.
-- `GalleryService`, `BookingCalendarService`, `BookingTimeService`, `BookingAvailabilityService`, `BookingService`, `PhotographerBookingService`, `FaqService`, `AccountService`, `PictureRepository`, `BookingRepository`, `PhotographerBookingRepository`, `FaqRepository`, `AccountRepository`, `PasswordHasher`, `SmtpEmailSender` and `PhotographyDbContext` are `internal`, so Web cannot use them directly. The compiler enforces this.
+- `GalleryService`, `BookingCalendarService`, `BookingTimeService`, `BookingAvailabilityService`, `BookingService`, `BookingCatalog`, `BookingRequestChecker`, `NewBookingNotifier`, `PhotographerBookingService`, `FaqService`, `AccountService`, `PictureRepository`, `BookingRepository`, `PhotographerBookingRepository`, `PhotographerContactRepository`, `FaqRepository`, `AccountRepository`, `PasswordHasher`, `SmtpEmailSender` and `PhotographyDbContext` are `internal`, so Web cannot use them directly. The compiler enforces this.
 - `BadCousins.Application.csproj` exposes its internals to `BadCousins.Application.Tests`.
 - No architecture test checks the project references.
 

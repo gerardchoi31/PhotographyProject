@@ -25,6 +25,7 @@ public static class DependencyInjection
             .AddScoped<IBookingRepository, BookingRepository>()
             .AddScoped<IFaqRepository, FaqRepository>()
             .AddScoped<IPhotographerBookingRepository, PhotographerBookingRepository>()
+            .AddScoped<IPhotographerContactRepository, PhotographerContactRepository>()
             .AddScoped<IPictureRepository, PictureRepository>();
     }
 }

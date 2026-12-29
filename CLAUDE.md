@@ -26,7 +26,7 @@ Clean architecture. Dependencies point inward: Web and Infrastructure → Applic
 | Project | Contents |
 |---|---|
 | `src/BadCousins.Domain` | Entities (`Photographer`, `Picture`, `Customer`, `Schedule`, `EventType`, `Rate`), no dependencies |
-| `src/BadCousins.Application` | `IGalleryService`, `IPictureRepository`, `IFaqService`, `IFaqRepository`, `IBookingCalendarService`, `IBookingTimeService`, `IBookingAvailabilityService`, `IBookingService`, `IBookingRepository`, `IAccountService`, `IPhotographerBookingService`, `IEmailSender`, gallery, booking, frequently asked questions, email, sign-in and password logic, options, image type detection |
+| `src/BadCousins.Application` | `IGalleryService`, `IPictureRepository`, `IFaqService`, `IFaqRepository`, `IBookingCalendarService`, `IBookingTimeService`, `IBookingAvailabilityService`, `IBookingService`, `IBookingRepository`, `IPhotographerContactRepository`, `IAccountService`, `IPhotographerBookingService`, `IEmailSender`, gallery, booking, frequently asked questions, email, sign-in and password logic, options, image type detection |
 | `src/BadCousins.Infrastructure` | `PhotographyDbContext`, entity configurations, repositories, password hasher, SMTP email sender |
 | `src/BadCousins.Web` | Razor Pages, picture and sign-out endpoints, encrypted link tokens, sign-in cookie, `set-password` command, settings, static files |
 | `tests/BadCousins.Application.Tests` | xUnit tests using hand-written fake repositories |

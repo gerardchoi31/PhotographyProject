@@ -11,7 +11,8 @@ public sealed class PhotographerBookingServiceTests
     private readonly PhotographerBookingService _service;
 
     public PhotographerBookingServiceTests() =>
-        _service = new(_repository, new FakeEmailSender(), new FakeTimeProvider());
+        _service = new(
+            _repository, new FakePhotographerContactRepository(), new FakeEmailSender(), new FakeTimeProvider());
 
     [Fact]
     public async Task GetUpcoming_asks_only_for_the_given_photographer_from_today()
@@ -49,10 +50,6 @@ public sealed class PhotographerBookingServiceTests
 
         public Task<PhotographerBooking?> FindAsync(
             int photographerId, int bookingId, CancellationToken cancellationToken) =>
-            throw new NotSupportedException();
-
-        public Task<PhotographerContact> GetPhotographerAsync(
-            int photographerId, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
         public Task<bool> CancelAsync(

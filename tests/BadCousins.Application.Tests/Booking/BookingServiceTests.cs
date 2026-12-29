@@ -19,18 +19,25 @@ public sealed class BookingServiceTests
 
     private readonly FakeTimeProvider _time = new();
     private readonly FakeBookingRepository _repository = new();
-    private readonly FakePhotographerBookingRepository _contacts = new();
+    private readonly FakePhotographerContactRepository _contacts = new()
+    {
+        Photographer = new("Second Tester", "photographer@example.com", "555-0199")
+    };
     private readonly FakeEmailSender _emails = new();
     private readonly BookingService _service;
 
-    public BookingServiceTests() =>
+    public BookingServiceTests()
+    {
+        var catalog = new BookingCatalog(
+            _repository, Options.Create(new GalleryOptions { ExcludedPhotographerId = ExcludedPhotographerId }));
+
         _service = new BookingService(
+            catalog,
+            new BookingRequestChecker(catalog, new BookingCalendarService(_time), new BookingTimeService(_time)),
             _repository,
-            new BookingCalendarService(_time),
-            new BookingTimeService(_time),
             _contacts,
-            _emails,
-            Options.Create(new GalleryOptions { ExcludedPhotographerId = ExcludedPhotographerId }));
+            new NewBookingNotifier(_emails));
+    }
 
     [Fact]
     public async Task GetPhotographers_leaves_out_the_excluded_photographer()
@@ -414,7 +421,7 @@ public sealed class BookingServiceTests
     [Fact]
     public async Task Book_still_emails_the_customer_when_the_photographers_address_is_invalid()
     {
-        _contacts.Email = "photographer";
+        _contacts.Photographer = _contacts.Photographer with { Email = "photographer" };
 
         Assert.True((await _service.BookAsync(_valid, CancellationToken.None)).IsCustomerEmailed);
 
@@ -508,39 +515,6 @@ public sealed class BookingServiceTests
             EndTime = booking.To,
             CancelledAt = CancelledAt
         };
-    }
-
-    /// <summary>Only gives the photographer to contact.</summary>
-    private sealed class FakePhotographerBookingRepository : IPhotographerBookingRepository
-    {
-        public string Email { get; set; } = "photographer@example.com";
-
-        public Task<PhotographerContact> GetPhotographerAsync(int photographerId, CancellationToken cancellationToken) =>
-            Task.FromResult(new PhotographerContact("Second Tester", Email, "555-0199"));
-
-        public Task<IReadOnlyList<PhotographerBooking>> ListFromAsync(
-            int photographerId, DateOnly date, CancellationToken cancellationToken) =>
-            throw new NotSupportedException();
-
-        public Task<IReadOnlyList<PhotographerBooking>> ListBeforeAsync(
-            int photographerId, DateOnly date, CancellationToken cancellationToken) =>
-            throw new NotSupportedException();
-
-        public Task<IReadOnlyList<PhotographerBooking>> ListCancelledAsync(
-            int photographerId, CancellationToken cancellationToken) =>
-            throw new NotSupportedException();
-
-        public Task<PhotographerBooking?> FindAsync(
-            int photographerId, int bookingId, CancellationToken cancellationToken) =>
-            throw new NotSupportedException();
-
-        public Task<bool> CancelAsync(
-            int photographerId, int bookingId, DateTime cancelledAt, CancellationToken cancellationToken) =>
-            throw new NotSupportedException();
-
-        public Task<bool> ApproveAsync(
-            int photographerId, int bookingId, DateTime approvedAt, CancellationToken cancellationToken) =>
-            throw new NotSupportedException();
     }
 
     private sealed class FakeTimeProvider : TimeProvider

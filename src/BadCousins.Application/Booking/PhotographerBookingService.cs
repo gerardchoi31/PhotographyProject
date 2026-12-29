@@ -3,8 +3,10 @@ using BadCousins.Application.Emails;
 namespace BadCousins.Application.Booking;
 
 internal sealed class PhotographerBookingService(
-    IPhotographerBookingRepository bookings, IEmailSender emails, TimeProvider timeProvider)
-    : IPhotographerBookingService
+    IPhotographerBookingRepository bookings,
+    IPhotographerContactRepository contacts,
+    IEmailSender emails,
+    TimeProvider timeProvider) : IPhotographerBookingService
 {
     private DateTime Now => timeProvider.GetLocalNow().DateTime;
 
@@ -43,7 +45,7 @@ internal sealed class PhotographerBookingService(
             return BookingEmailResult.NothingChanged;
         }
 
-        var photographer = await bookings.GetPhotographerAsync(photographerId, cancellationToken);
+        var photographer = await contacts.GetPhotographerAsync(photographerId, cancellationToken);
 
         // From here a browser that disconnects must not stop the email about a booking that has changed.
         return await bookings.CancelAsync(photographerId, bookingId, Now, CancellationToken.None)
@@ -68,7 +70,7 @@ internal sealed class PhotographerBookingService(
             return BookingEmailResult.NothingChanged;
         }
 
-        var photographer = await bookings.GetPhotographerAsync(photographerId, cancellationToken);
+        var photographer = await contacts.GetPhotographerAsync(photographerId, cancellationToken);
 
         // From here a browser that disconnects must not stop the email about a booking that has changed.
         return await bookings.ApproveAsync(photographerId, bookingId, Now, CancellationToken.None)

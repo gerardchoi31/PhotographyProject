@@ -115,20 +115,6 @@ public sealed class PhotographerBookingRepositoryTests(DatabaseFixture fixture) 
     }
 
     [Fact]
-    public async Task GetPhotographer_returns_only_the_given_photographers_contact_details()
-    {
-        var id = await _rows.AddPhotographerAsync("Example", "Person", "person@example.com", "555-0101");
-        var withoutPhone = await _rows.AddPhotographerAsync("No", "Phone", "no-phone@example.com");
-
-        Assert.Equal(
-            new PhotographerContact("Example Person", "person@example.com", "555-0101"),
-            await Repository.GetPhotographerAsync(id, CancellationToken.None));
-        Assert.Equal(
-            new PhotographerContact("No Phone", "no-phone@example.com", null),
-            await Repository.GetPhotographerAsync(withoutPhone, CancellationToken.None));
-    }
-
-    [Fact]
     public async Task Approve_marks_only_the_given_booking()
     {
         var id = await AddAsync(_photographer, _date, 9);

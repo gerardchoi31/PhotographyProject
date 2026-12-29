@@ -55,12 +55,6 @@ internal sealed class PhotographerBookingRepository(PhotographyDbContext db) : I
             .Select(_toBooking)
             .SingleOrDefaultAsync(cancellationToken);
 
-    public Task<PhotographerContact> GetPhotographerAsync(int photographerId, CancellationToken cancellationToken) =>
-        db.Photographers
-            .Where(p => p.Id == photographerId)
-            .Select(p => new PhotographerContact(p.FirstName + " " + p.LastName, p.Email, p.Phone))
-            .SingleAsync(cancellationToken);
-
     public async Task<bool> CancelAsync(
         int photographerId, int bookingId, DateTime cancelledAt, CancellationToken cancellationToken) =>
         await db.Schedules
