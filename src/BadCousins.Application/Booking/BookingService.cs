@@ -20,7 +20,7 @@ internal sealed class BookingService(
         var check = await checker.CheckAsync(request, cancellationToken);
         if (check.Booking is not { } booking)
         {
-            return new(check.Errors, IsCustomerEmailed: false);
+            return new(null, check.Errors, IsCustomerEmailed: false);
         }
 
         // Read before saving, so a failure here cannot look like a booking that was not saved.
@@ -30,11 +30,12 @@ internal sealed class BookingService(
         if (!await bookings.TryAddAsync(booking, CancellationToken.None))
         {
             return new(
+                null,
                 [new(nameof(BookingRequest.From),
                     "This photographer is already booked during that time. Please choose another time or date.")],
                 IsCustomerEmailed: false);
         }
 
-        return new([], await notifier.NotifyAsync(booking, photographer));
+        return new(booking, [], await notifier.NotifyAsync(booking, photographer));
     }
 }

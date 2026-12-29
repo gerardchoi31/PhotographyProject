@@ -65,7 +65,7 @@ public sealed class PhotographerBookingServiceTests
         {
             Requests.Add((kind, photographerId, date));
             return Task.FromResult<IReadOnlyList<PhotographerBooking>>(
-                [new(1, date, new TimeOnly(9, 0), new TimeOnly(10, 0), customerName, null, null, null, null)]);
+                [new(1, date, new TimeOnly(9, 0), new TimeOnly(10, 0), customerName, null, null, null, null, null, null)]);
         }
     }
 

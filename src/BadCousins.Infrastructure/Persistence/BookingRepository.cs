@@ -70,6 +70,7 @@ internal sealed class BookingRepository(PhotographyDbContext db) : IBookingRepos
         Date = booking.Date,
         StartTime = booking.From,
         EndTime = booking.To,
+        Price = booking.Price,
         Customer = new Customer
         {
             PhotographerId = booking.PhotographerId,

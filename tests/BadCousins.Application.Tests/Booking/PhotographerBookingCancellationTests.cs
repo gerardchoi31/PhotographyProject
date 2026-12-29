@@ -97,6 +97,8 @@ public sealed class PhotographerBookingCancellationTests
         "visitor@example.com",
         null,
         null,
+        null,
+        null,
         null);
 
     private sealed class FakePhotographerBookingRepository : IPhotographerBookingRepository

@@ -1,8 +1,8 @@
 using System.Globalization;
 
-namespace BadCousins.Web.Display;
+namespace BadCousins.Application.Booking;
 
-internal static class Price
+public static class Price
 {
     /// <summary>The price in pesos, such as "₱30,000". Decimals appear only when there are any.</summary>
     public static string Describe(decimal price) =>

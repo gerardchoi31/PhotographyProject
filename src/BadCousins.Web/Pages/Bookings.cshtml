@@ -64,7 +64,13 @@
                         <strong>@booking.Date.ToString("ddd d MMMM yyyy", english)</strong>
                         <span>@booking.From.ToString("h:mm tt", english) to @booking.To.ToString("h:mm tt", english)</span>
                     </div>
-                    <strong>@booking.CustomerName</strong>
+                    <div>
+                        <strong>@booking.CustomerName</strong>
+                        @if (booking.EventType is { } eventType)
+                        {
+                            <span>@EventTypeText.Describe(eventType, booking.Price)</span>
+                        }
+                    </div>
                     <div>
                         <span>@(booking.CustomerEmail ?? "No email")</span>
                         <span>@(booking.CustomerPhone ?? "No phone")</span>

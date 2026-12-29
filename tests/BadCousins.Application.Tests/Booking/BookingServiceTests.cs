@@ -67,7 +67,8 @@ public sealed class BookingServiceTests
 
         Assert.Equal(
             new NewBooking(
-                _today.AddDays(1), Hour(14), Hour(16), 2, "Test", "Visitor", "visitor@example.com", "555-0100", "Wedding"),
+                _today.AddDays(1), Hour(14), Hour(16), 2, "Test", "Visitor", "visitor@example.com", "555-0100", "Wedding",
+                30000m),
             Assert.Single(_repository.Saved));
     }
 
@@ -87,7 +88,10 @@ public sealed class BookingServiceTests
     {
         Assert.Empty(await BookAsync(_valid with { EventTypeId = 24 }));
 
-        Assert.Equal("Other", Assert.Single(_repository.Saved).EventType);
+        var saved = Assert.Single(_repository.Saved);
+        Assert.Equal("Other", saved.EventType);
+        Assert.Null(saved.Price);
+        Assert.All(_emails.Sent, email => Assert.Contains("\r\nEvent type: Other\r\n", email.Body));
     }
 
     [Fact]
@@ -306,7 +310,7 @@ public sealed class BookingServiceTests
 
             Date: Tuesday 16 June 2026
             Time: 2:00 PM to 4:00 PM
-            Event type: Wedding
+            Event type: Wedding (₱30,000)
 
             Customer: Test Visitor
             Email: visitor@example.com
@@ -322,8 +326,10 @@ public sealed class BookingServiceTests
     [Fact]
     public async Task Book_emails_the_customer_that_it_is_not_confirmed_yet_when_it_is_saved()
     {
-        Assert.True((await _service.BookAsync(_valid, CancellationToken.None)).IsCustomerEmailed);
+        var result = await _service.BookAsync(_valid, CancellationToken.None);
 
+        Assert.True(result.IsCustomerEmailed);
+        Assert.Equal(Assert.Single(_repository.Saved), result.Booking);
         Assert.Equal(2, _emails.Sent.Count);
         var email = GetEmailTo("visitor@example.com");
         Assert.Equal("photographer@example.com", email.ReplyTo);
@@ -337,7 +343,7 @@ public sealed class BookingServiceTests
             Date: Tuesday 16 June 2026
             Time: 2:00 PM to 4:00 PM
             Photographer: Second Tester
-            Event type: Wedding
+            Event type: Wedding (₱30,000)
 
             If you have any questions, or didn’t make this booking, reply to this email or contact your photographer:
 
@@ -390,6 +396,8 @@ public sealed class BookingServiceTests
         var taken = await _service.BookAsync(_valid, CancellationToken.None);
         var incomplete = await _service.BookAsync(_valid with { Email = null }, CancellationToken.None);
 
+        Assert.Null(taken.Booking);
+        Assert.Null(incomplete.Booking);
         Assert.False(taken.IsCustomerEmailed);
         Assert.False(incomplete.IsCustomerEmailed);
         Assert.Empty(_emails.Sent);

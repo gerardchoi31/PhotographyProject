@@ -17,7 +17,9 @@ internal sealed class PhotographerBookingRepository(PhotographyDbContext db) : I
             s.Customer.Email,
             s.Customer.Phone,
             s.CancelledAt,
-            s.ApprovedAt);
+            s.ApprovedAt,
+            s.Customer.EventType,
+            s.Price);
 
     public async Task<IReadOnlyList<PhotographerBooking>> ListFromAsync(
         int photographerId, DateOnly date, CancellationToken cancellationToken) =>

@@ -13,4 +13,5 @@ internal sealed record SavedBooking(
     string? Phone,
     string? EventType,
     DateTime? CancelledAt,
-    DateTime? ApprovedAt);
+    DateTime? ApprovedAt,
+    decimal? Price);

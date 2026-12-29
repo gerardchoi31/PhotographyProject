@@ -25,6 +25,7 @@ public sealed class BookingsTests : IAsyncLifetime
         var page = await _photographer.GetPageAsync("/Bookings");
 
         Assert.Contains("Visitor Two", page);
+        Assert.Contains("<span>Wedding (₱30,000)</span>", page);
         Assert.DoesNotContain("Visitor Three", page);
         Assert.DoesNotContain("visitor-three@example.com", page);
     }

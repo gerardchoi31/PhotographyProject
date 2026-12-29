@@ -76,5 +76,7 @@ internal sealed class FakePhotographerBookingRepository : IPhotographerBookingRe
         customerEmail,
         null,
         null,
-        null);
+        null,
+        "Wedding",
+        30000m);
 }

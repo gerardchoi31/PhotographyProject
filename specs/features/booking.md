@@ -9,7 +9,7 @@ The page behind the Book now links. A visitor chooses a photographer, unless the
 | `/Book?photographerId={token}` | The same page, locked to the photographer in the token | `src/BadCousins.Web/Pages/Book.cshtml.cs` |
 | POST `/Book` | Saves the booking and redirects to `/BookingConfirmed`, or shows the form with errors | `BookModel.OnPostAsync` |
 | POST `/Book?handler=Months` | Show months and Show times: shows other months and the free hours, keeping what was entered; saves nothing | `BookModel.OnPostMonthsAsync` |
-| `/BookingConfirmed` | Date, times and photographer of the booking just made, and whether the customer was emailed; otherwise redirects to `/Book` | `src/BadCousins.Web/Pages/BookingConfirmed.cshtml` |
+| `/BookingConfirmed` | Date, times photographer, event type and price of the booking just made, and whether the customer was emailed; otherwise redirects to `/Book` | `src/BadCousins.Web/Pages/BookingConfirmed.cshtml` |
 
 ## Rules
 
@@ -61,7 +61,7 @@ The page behind the Book now links. A visitor chooses a photographer, unless the
 ### Event types and prices
 
 - The visitor chooses from the photographer's own event types instead of typing one, and sees the price before booking (Owner request). They are listed in the order they were added. Tests: `GetEventTypes_lists_the_photographers_own_with_a_price_when_there_is_a_rate`, `Event_types_are_the_locked_photographers_in_order_with_their_prices`.
-- Each option has the name and the fixed price in Philippine pesos, such as "Wedding (₱30,000)". Decimals appear only when there are any, and the format does not depend on the culture. The home page's price table uses the same format, from `Price` in `src/BadCousins.Web/Display`. Test: `Prices_look_the_same_whatever_the_servers_culture_is`.
+- Each option has the name and the fixed price in Philippine pesos, such as "Wedding (₱30,000)". Decimals appear only when there are any, and the format does not depend on the culture. The home page's price table uses the same format, from `Price` in `src/BadCousins.Application/Booking`. Test: `Prices_look_the_same_whatever_the_servers_culture_is`.
 - An event type without a rate is listed by name only, and can be booked. Test: `Book_saves_the_stored_name_when_the_event_type_has_no_price`.
 - Choosing one is required when the photographer has any. When they have none, the field is left out and the booking is saved without one. Tests: `Book_refuses_the_booking_when_no_event_type_is_chosen`, `Event_type_is_left_out_when_the_photographer_has_none`, `Booking_is_saved_without_an_event_type_when_the_photographer_has_none`.
 - The form sends only the event type's ID. `BookingRequestChecker` refuses one that is not the booked photographer's, and takes the name to save from the database. Tests: `Book_refuses_the_event_type_when_it_is_another_photographers_or_unknown`, `Book_refuses_an_event_type_when_the_photographer_has_none`, `Booking_saves_the_stored_name_when_the_form_sends_a_name_and_price`.
@@ -78,7 +78,7 @@ The page behind the Book now links. A visitor chooses a photographer, unless the
 - Dates and times in the form are read the same way whatever the server's culture or the browser's language; see "Language and formats" in `architecture.md`. Tests: `Booking_is_saved_whatever_the_servers_culture_is`, `Booking_is_saved_when_the_browser_asks_for_another_culture`.
 - A From time already past today is refused. Test: `Book_refuses_the_start_time_when_it_has_passed_today`.
 - First name, last name and email are required; phone is optional. For the event type, see above. Email is required so the business can reply (Owner request). Lengths match the columns. Tests: `Book_returns_an_error_for_each_required_field_when_nothing_is_entered`, `Book_refuses_text_when_it_is_too_long_for_the_columns`.
-- The event type's name is saved with the customer (Owner request); the price is not saved. Test: `Book_saves_the_booking_when_everything_is_valid`.
+- The event type's name is saved with the customer (Owner request), and its price at that moment with the schedule (Owner request). Both are read from the database, never from the form. Tests: `Booking_saves_the_stored_name_when_the_form_sends_a_name_and_price`, `Book_saves_the_booking_when_everything_is_valid`.
 - A booking that overlaps another for the same photographer is refused and nothing is saved (Owner request). Back-to-back bookings are allowed, and a cancelled booking leaves its time free (Owner request). The message suggests another time or date, not another photographer, so it is true on a locked page too. The rule is `BookingOverlap`. Tests: `Book_refuses_the_time_when_it_overlaps_another_booking`, `Book_accepts_back_to_back_bookings`, `Book_accepts_the_time_when_the_booking_there_is_cancelled`, `Book_suggests_only_another_time_or_date_when_the_time_is_taken`.
 - Customer and schedule are saved together or not at all, and simultaneous bookings for one slot save only one. Enforced in `BookingRepository` with a serializable transaction; not tested.
 - Every booking adds a new customer, even when the email is already stored, so the page never reveals whether an email is known.
@@ -95,7 +95,7 @@ The page behind the Book now links. A visitor chooses a photographer, unless the
 ### Emails about a new booking
 
 - Once a booking is saved, the photographer and the customer are each emailed (Owner request). Tests: `Book_emails_the_photographer_the_customers_details_when_it_is_saved`, `Book_emails_the_customer_that_it_is_not_confirmed_yet_when_it_is_saved`, `Book_sends_the_emails_only_after_the_booking_is_saved`, `Book_sends_nothing_when_the_booking_is_refused`.
-- The photographer’s email has the date, times, event type and the customer’s details, and a reply goes to the customer. Line breaks in what the customer typed become spaces. Test: `Book_keeps_typed_text_on_one_line_when_it_contains_line_breaks`.
+- The photographer’s email has the date, times, event type with its price, and the customer’s details, and a reply goes to the customer. Line breaks in what the customer typed become spaces. Test: `Book_keeps_typed_text_on_one_line_when_it_contains_line_breaks`.
 - The customer’s email says the booking is not confirmed yet, and a reply goes to the photographer. It repeats nothing the visitor typed, not even their name, because nobody has checked that the address is theirs. Test: `Book_repeats_nothing_typed_to_the_customer_because_the_address_may_be_someone_elses`.
 - A failed email does not undo the booking. The confirmation page says whether the mail server accepted the customer’s email. Tests: `Book_keeps_the_booking_when_the_emails_fail`, `Confirmation_says_whether_the_customer_was_emailed`.
 - An invalid photographer address does not stop the customer’s email. Test: `Book_still_emails_the_customer_when_the_photographers_address_is_invalid`.
@@ -109,8 +109,7 @@ Reads `Photographers`, `Schedules`, `EventType` and `Rates`; adds to `Customers`
 
 ## Known gaps
 
-- The event type is saved and is in the emails about a new booking, but not shown on any page after booking.
-- The price is not saved, so nothing records what the customer saw. A price can also change between opening the page and saving, without a notice.
+- A price can change between opening the page and saving. The new price is saved without a notice, and the customer first sees it on the confirmation page and in their email.
 - A time can be taken after the page is loaded; the visitor then finds out after submitting.
 - If the photographer’s email about a new booking fails, nobody is told. The photographer still sees the booking on `/Bookings` after signing in.
 - Visitors cannot change or cancel a booking on the site. The photographer can approve or cancel it; see `photographer-bookings.md`.

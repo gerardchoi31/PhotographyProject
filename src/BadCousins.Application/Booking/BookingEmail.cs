@@ -134,7 +134,7 @@ internal static class BookingEmail
     {
         if (booking.EventType is not null)
         {
-            lines.Add($"Event type: {ToOneLine(booking.EventType)}");
+            lines.Add($"Event type: {EventTypeText.Describe(ToOneLine(booking.EventType), booking.Price)}");
         }
     }
 

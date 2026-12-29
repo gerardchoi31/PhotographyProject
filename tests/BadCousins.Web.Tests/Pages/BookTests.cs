@@ -143,6 +143,7 @@ public sealed class BookTests : IDisposable
 
         Visitor.AssertRedirect("/BookingConfirmed", response);
         Assert.Null(Assert.Single(_site.NewBookings.Saved).EventType);
+        Assert.DoesNotContain("Event type:", await _visitor.GetPageAsync("/BookingConfirmed"));
     }
 
     [Theory]
@@ -191,7 +192,10 @@ public sealed class BookTests : IDisposable
             ("Price", "1"));
 
         Visitor.AssertRedirect("/BookingConfirmed", response);
-        Assert.Equal("Baptism", Assert.Single(_site.NewBookings.Saved).EventType);
+        var saved = Assert.Single(_site.NewBookings.Saved);
+        Assert.Equal("Baptism", saved.EventType);
+        Assert.Equal(1234.50m, saved.Price);
+        Assert.Contains("Event type: Baptism (₱1,234.50)", await _visitor.GetPageAsync("/BookingConfirmed"));
     }
 
     [Theory]
