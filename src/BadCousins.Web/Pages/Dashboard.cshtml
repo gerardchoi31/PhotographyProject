@@ -1,4 +1,5 @@
 @page "/"
+@using BadCousins.Web.Display
 @model DashboardModel
 @inject LinkTokens Links
 @{
@@ -58,4 +59,86 @@
             }
         </ul>
     }
+</section>
+
+<section class="faq" aria-labelledby="faq-heading">
+    <h2 id="faq-heading">Frequently asked questions</h2>
+
+    @if (Model.Answers.EventTypes.Count > 0 || Model.Answers.OtherEventType is not null)
+    {
+        <details>
+            <summary>What events do you photograph?</summary>
+            @if (Model.Answers.EventTypes.Count > 0)
+            {
+                <p>@Sentence.Join(Model.Answers.EventTypes).</p>
+            }
+            @if (Model.Answers.OtherEventType is { } other)
+            {
+                <p>For any other event, choose @other when you book.</p>
+            }
+        </details>
+    }
+
+    @if (Model.Answers.Prices.Count > 0)
+    {
+        <details>
+            <summary>How much does a shoot cost?</summary>
+            <p>Each event has a fixed price, which depends on the photographer.</p>
+            @* Focusable, so the keyboard can scroll it when the table is wider than the screen. *@
+            <div class="faq-prices" role="region" aria-labelledby="faq-prices-caption" tabindex="0">
+                <table>
+                    <caption id="faq-prices-caption" class="visually-hidden">Price of each event type by photographer</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">Event type</th>
+                            @foreach (var photographer in Model.Answers.Photographers)
+                            {
+                                <th scope="col">@photographer</th>
+                            }
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in Model.Answers.Prices)
+                        {
+                            <tr>
+                                <th scope="row">@row.EventType</th>
+                                @foreach (var price in row.Prices)
+                                {
+                                    if (price is { } amount)
+                                    {
+                                        <td>@Price.Describe(amount)</td>
+                                    }
+                                    else
+                                    {
+                                        <td><span class="visually-hidden">No price listed</span></td>
+                                    }
+                                }
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </details>
+    }
+
+    @if (Model.Answers.Photographers.Count > 0)
+    {
+        <details>
+            <summary>Who are your photographers?</summary>
+            <p>@Sentence.Join(Model.Answers.Photographers).</p>
+        </details>
+    }
+
+    @if (Model.Answers.Locations.Count > 0)
+    {
+        <details>
+            <summary>Where are you based?</summary>
+            <p>@Sentence.Join(Model.Answers.Locations).</p>
+        </details>
+    }
+
+    <details>
+        <summary>How do I book?</summary>
+        <p>Choose Book now under a photographer, pick a date and time, then enter your details.</p>
+    </details>
 </section>

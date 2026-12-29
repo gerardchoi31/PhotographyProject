@@ -24,7 +24,7 @@ Clean architecture. Dependencies point inward: Web and Infrastructure → Applic
 | Project | Contents |
 |---|---|
 | `src/BadCousins.Domain` | Entities (`Photographer`, `Picture`, `Customer`, `Schedule`, `EventType`, `Rate`), no dependencies |
-| `src/BadCousins.Application` | `IGalleryService`, `IPictureRepository`, `IBookingCalendarService`, `IBookingTimeService`, `IBookingAvailabilityService`, `IBookingService`, `IBookingRepository`, `IAccountService`, `IPhotographerBookingService`, `IEmailSender`, gallery, booking, email, sign-in and password logic, options, image type detection |
+| `src/BadCousins.Application` | `IGalleryService`, `IPictureRepository`, `IFaqService`, `IFaqRepository`, `IBookingCalendarService`, `IBookingTimeService`, `IBookingAvailabilityService`, `IBookingService`, `IBookingRepository`, `IAccountService`, `IPhotographerBookingService`, `IEmailSender`, gallery, booking, frequently asked questions, email, sign-in and password logic, options, image type detection |
 | `src/BadCousins.Infrastructure` | `PhotographyDbContext`, entity configurations, repositories, password hasher, SMTP email sender |
 | `src/BadCousins.Web` | Razor Pages, picture and sign-out endpoints, encrypted link tokens, sign-in cookie, `set-password` command, settings, static files |
 | `tests/BadCousins.Application.Tests` | xUnit tests using hand-written fake repositories |
@@ -35,7 +35,7 @@ Clean architecture. Dependencies point inward: Web and Infrastructure → Applic
 
 ## Pages and routes
 
-- `/` (`Pages/Dashboard.cshtml`): logo, About us, photographers' pictures, each photographer with a Book now link and, when stored, a Facebook link.
+- `/` (`Pages/Dashboard.cshtml`): logo, About us, photographers' pictures, each photographer with a Book now link and, when stored, a Facebook link, then frequently asked questions answered from the database.
 - `/Book` (`Pages/Book.cshtml`): booking form with photographer, up to three month calendars and times. Book opens a popup for the customer details and one of the photographer's event types, shown with its price. Taken times and fully booked dates are crossed out; `wwwroot/js/booking.js` refreshes them and opens the popup, and the page works without it. Saves to `Customers` and `Schedules`.
 - `/BookingConfirmed` (`Pages/BookingConfirmed.cshtml`): shown after a booking is saved.
 - `/SignIn`, `/ChangePassword`, `/Bookings`: photographers sign in and see only their own bookings. POST `/SignOut` (`Endpoints/AccountEndpoints.cs`) signs out.
@@ -66,7 +66,7 @@ All except `Portfolio` and `Questions` are mapped in EF.
 
 ## Behaviour to know about
 
-- The gallery and the booking form leave out the photographer set in `Gallery:ExcludedPhotographerId` (`appsettings.json`, currently 1, the main brand).
+- The gallery, the booking form and the frequently asked questions leave out the photographer set in `Gallery:ExcludedPhotographerId` (`appsettings.json`, currently 1, the main brand).
 - Images are stored in `Pictures.ImageData`. `FilePath` is optional and the site doesn't use it, so rows without `ImageData` don't appear.
 - The database stores no content type. `ImageContentType` detects JPEG, PNG, GIF and WebP from the leading bytes; anything else returns 404.
 - Addresses never contain a database ID. Make and read them with `LinkTokens` (`src/BadCousins.Web/Links`); see "IDs in addresses" in `specs/context/architecture.md`.
@@ -107,5 +107,6 @@ Read `specs/context/README.md` before starting work, then the spec for the area 
 - Photographers' pictures, image serving: `specs/features/gallery.md`
 - Booking calendar, times and saving bookings: `specs/features/booking.md`
 - Photographer sign-in and bookings page: `specs/features/photographer-bookings.md`
+- Frequently asked questions on the home page: `specs/features/faq.md`
 
 A change to a feature or concern updates its spec in the same change. A new feature gets a new spec, listed here and in `specs/context/README.md`.

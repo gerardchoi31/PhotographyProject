@@ -10,6 +10,7 @@ Dashboard, `/`:
 2. `GalleryService` adds the excluded photographer from `GalleryOptions` and calls `IPictureRepository.ListExceptPhotographerAsync`.
 3. `PictureRepository` queries `PhotographyDbContext` and returns `GalleryPicture` records, which `GalleryService` groups into a `GalleryPhotographer` for each photographer.
 4. `Dashboard.cshtml` renders a card for each photographer, with an `<img>` for each picture pointing to `/pictures/{token}` and a link to `/Book`. `LinkTokens` makes the tokens.
+5. `DashboardModel` then calls `IFaqService.GetAnswersAsync`. `FaqService` adds the same excluded photographer, gets the others with their locations, event types and prices in one query through `IFaqRepository`, and returns `FaqAnswers`. `Dashboard.cshtml` leaves out each question with no data.
 
 Calendar, `/Book`:
 
@@ -86,9 +87,9 @@ The site is in English whatever the server's culture is. `Program.cs` gives ever
 
 ## Boundaries
 
-- Application defines `IPictureRepository`, `IBookingRepository`, `IPhotographerBookingRepository`, `IAccountRepository`, `IPasswordHasher` and `IEmailSender`; Infrastructure implements them. Application has no EF Core or ASP.NET Core reference.
+- Application defines `IPictureRepository`, `IBookingRepository`, `IPhotographerBookingRepository`, `IFaqRepository`, `IAccountRepository`, `IPasswordHasher` and `IEmailSender`; Infrastructure implements them. Application has no EF Core or ASP.NET Core reference.
 - Infrastructure references the ASP.NET Core shared framework, for the password hasher in `Security/PasswordHasher.cs` and for logging in `Emails/SmtpEmailSender.cs`.
-- `GalleryService`, `BookingCalendarService`, `BookingTimeService`, `BookingAvailabilityService`, `BookingService`, `PhotographerBookingService`, `AccountService`, `PictureRepository`, `BookingRepository`, `PhotographerBookingRepository`, `AccountRepository`, `PasswordHasher`, `SmtpEmailSender` and `PhotographyDbContext` are `internal`, so Web cannot use them directly. The compiler enforces this.
+- `GalleryService`, `BookingCalendarService`, `BookingTimeService`, `BookingAvailabilityService`, `BookingService`, `PhotographerBookingService`, `FaqService`, `AccountService`, `PictureRepository`, `BookingRepository`, `PhotographerBookingRepository`, `FaqRepository`, `AccountRepository`, `PasswordHasher`, `SmtpEmailSender` and `PhotographyDbContext` are `internal`, so Web cannot use them directly. The compiler enforces this.
 - `BadCousins.Application.csproj` exposes its internals to `BadCousins.Application.Tests`.
 - No architecture test checks the project references.
 
@@ -102,6 +103,7 @@ The site is in English whatever the server's culture is. `Program.cs` gives ever
 | Repository | `src/BadCousins.Infrastructure/Persistence`, registered in that project's `DependencyInjection.cs` |
 | Email sending | `src/BadCousins.Infrastructure/Emails`; the text of an email belongs to its feature in Application |
 | Page | `src/BadCousins.Web/Pages` |
+| Text format shared by pages, such as a price | `src/BadCousins.Web/Display` |
 | Script for a page | `src/BadCousins.Web/wwwroot/js`, loaded by that page; the page must work without it |
 | Non-page route | `src/BadCousins.Web/Endpoints`, mapped in `Program.cs` |
 | Another kind of ID in an address | `LinkKind` in `src/BadCousins.Web/Links` |

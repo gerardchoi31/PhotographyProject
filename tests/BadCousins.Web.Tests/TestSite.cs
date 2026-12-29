@@ -2,6 +2,7 @@ using System.Reflection;
 using BadCousins.Application.Accounts;
 using BadCousins.Application.Booking;
 using BadCousins.Application.Emails;
+using BadCousins.Application.Faq;
 using BadCousins.Application.Gallery;
 using BadCousins.Web.Links;
 using BadCousins.Web.Tests.Fakes;
@@ -31,6 +32,8 @@ internal sealed class TestSite : WebApplicationFactory<Program>
     public FakeBookingRepository NewBookings { get; } = new();
 
     public FakePhotographerBookingRepository Bookings { get; } = new();
+
+    public FakeFaqRepository Faq { get; } = new();
 
     public FakePictureRepository Pictures { get; } = new();
 
@@ -83,6 +86,7 @@ internal sealed class TestSite : WebApplicationFactory<Program>
             .AddSingleton<IEmailSender>(Emails)
             .AddSingleton<IAccountRepository, FakeAccountRepository>()
             .AddSingleton<IBookingRepository>(NewBookings)
+            .AddSingleton<IFaqRepository>(Faq)
             .AddSingleton<IPhotographerBookingRepository>(Bookings)
             .AddSingleton<IPictureRepository>(Pictures)
             .Configure<KeyManagementOptions>(options => options.XmlRepository = new InMemoryKeyRepository());
