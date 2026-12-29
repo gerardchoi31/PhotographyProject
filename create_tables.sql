@@ -11,6 +11,7 @@ CREATE TABLE dbo.Photographers (
     Email              NVARCHAR(255)     NOT NULL,
     Phone              NVARCHAR(20)      NULL,
     FacebookAccount    NVARCHAR(255)     NULL,
+    Location           NVARCHAR(255)     NULL,
     PasswordHash       NVARCHAR(256)     NULL,
     MustChangePassword BIT               NOT NULL
         CONSTRAINT DF_Photographers_MustChangePassword DEFAULT 0,

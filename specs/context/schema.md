@@ -4,7 +4,7 @@ Defined in `create_tables.sql`. How to change it is in `CLAUDE.md`. All primary 
 
 | Table | Required columns | Optional columns |
 |---|---|---|
-| `Photographers` | `PhotographerID`, `FirstName`, `LastName`, `Email`, `MustChangePassword` | `Phone`, `FacebookAccount`, `PasswordHash` |
+| `Photographers` | `PhotographerID`, `FirstName`, `LastName`, `Email`, `MustChangePassword` | `Phone`, `FacebookAccount`, `Location`, `PasswordHash` |
 | `Customers` | `CustomerID`, `PhotographerID`, `FirstName`, `LastName` | `Email`, `Phone`, `EventType` |
 | `Schedules` | `ScheduleID`, `CustomerID`, `PhotographerID`, `ScheduleDate`, `ScheduleTime`, `ScheduleEndTime` | `Location`, `Notes`, `CancelledAt`, `ApprovedAt` |
 | `Pictures` | `PictureID`, `PhotographerID`, `UploadedAt` | `Title`, `FilePath`, `ImageData` |
@@ -16,6 +16,7 @@ Defined in `create_tables.sql`. How to change it is in `CLAUDE.md`. All primary 
 - `Photographers.MustChangePassword` defaults to 0 (`DF_Photographers_MustChangePassword`). It is 1 while the password is a temporary one. (Owner request)
 - `Photographers.PasswordHash` (`NVARCHAR(256)`) is null until a password is set, and that photographer cannot sign in. (Owner request)
 - `Photographers.FacebookAccount` (`NVARCHAR(255)`) holds the address of the photographer's Facebook page, and is null until one is entered. (Owner request)
+- `Photographers.Location` (`NVARCHAR(255)`) is null until one is entered. It is mapped, but the site does not show or use it yet. (Owner request)
 - Each customer belongs to exactly one photographer.
 - `Customers.EventType` (`NVARCHAR(100)`) holds the event type the visitor typed on the booking form, and is null when left blank. (Owner request)
 - Foreign keys do not cascade, so a photographer or customer with related rows cannot be deleted.
