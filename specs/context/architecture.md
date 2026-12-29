@@ -76,6 +76,13 @@ The keys are the ones that already protect the sign-in cookie, TempData and form
 
 Old links stop working if the keys are deleted, or if the site moves to another computer, Windows account or folder; the folder path is part of the encryption by default. A shared Book now link then shows the notice and the selector. Before hosting the site, choose a lasting, protected place for the keys, outside the repository, and set a fixed application name.
 
+## Language and formats
+
+The site is in English whatever the server's culture is. `Program.cs` gives every request the invariant culture through `UseRequestLocalization`, so forms are read and pages formatted the same way everywhere. It has no culture providers, so a visitor's browser, address or cookie cannot change that. Test: `CultureTests`, which covers the browser but not the address or cookie.
+
+- This covers requests only. The `set-password` command and code that runs outside a request use the server's culture.
+- Text that Application writes, such as emails, names its culture itself, because Application cannot rely on Web.
+
 ## Boundaries
 
 - Application defines `IPictureRepository`, `IBookingRepository`, `IPhotographerBookingRepository`, `IAccountRepository`, `IPasswordHasher` and `IEmailSender`; Infrastructure implements them. Application has no EF Core or ASP.NET Core reference.

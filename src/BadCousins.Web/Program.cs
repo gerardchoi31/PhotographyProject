@@ -1,3 +1,4 @@
+using System.Globalization;
 using BadCousins.Application;
 using BadCousins.Application.Emails;
 using BadCousins.Application.Gallery;
@@ -6,6 +7,7 @@ using BadCousins.Web.Authentication;
 using BadCousins.Web.Commands;
 using BadCousins.Web.Endpoints;
 using BadCousins.Web.Links;
+using Microsoft.AspNetCore.Localization;
 
 var isSetPassword = args.FirstOrDefault() == SetPasswordCommand.Name;
 var builder = WebApplication.CreateBuilder(args);
@@ -49,6 +51,14 @@ if (isSetPassword)
 {
     return await SetPasswordCommand.RunAsync(args, app.Services);
 }
+
+// The site is in English whatever the server's culture is. Forms are read in the request's culture, and some
+// calendars count years differently. With no providers, a visitor's browser, address or cookie can't change it.
+app.UseRequestLocalization(new RequestLocalizationOptions
+{
+    DefaultRequestCulture = new RequestCulture(CultureInfo.InvariantCulture),
+    RequestCultureProviders = []
+});
 
 if (!app.Environment.IsDevelopment())
 {

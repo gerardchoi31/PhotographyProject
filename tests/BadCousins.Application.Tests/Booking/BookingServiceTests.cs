@@ -1,3 +1,4 @@
+using System.Globalization;
 using BadCousins.Application.Booking;
 using BadCousins.Application.Gallery;
 using BadCousins.Domain.Entities;
@@ -81,7 +82,7 @@ public sealed class BookingServiceTests
     [InlineData("2026-06-15")]
     [InlineData("2028-12-31")]
     public async Task Book_accepts_the_first_and_last_dates_offered(string date) =>
-        Assert.Empty(await BookAsync(_valid with { Date = DateOnly.Parse(date) }));
+        Assert.Empty(await BookAsync(_valid with { Date = DateOnly.Parse(date, CultureInfo.InvariantCulture) }));
 
     [Theory]
     [InlineData("2026-06-14")]
@@ -89,7 +90,7 @@ public sealed class BookingServiceTests
     [InlineData("0001-01-01")]
     [InlineData("9999-12-31")]
     public Task Book_refuses_the_date_when_it_is_past_or_out_of_range(string date) =>
-        AssertRefusedAsync(_valid with { Date = DateOnly.Parse(date) }, "Date");
+        AssertRefusedAsync(_valid with { Date = DateOnly.Parse(date, CultureInfo.InvariantCulture) }, "Date");
 
     [Theory]
     [InlineData(9, 10)]

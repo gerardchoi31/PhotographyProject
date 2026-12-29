@@ -63,6 +63,7 @@ The page behind the Book now links. A visitor chooses a photographer, unless the
 - A visitor chooses a date and time, enters their details, and Save stores both: the details in `Customers`, the date and times in `Schedules`, linked by customer ID (Owner request). Test: `Book_saves_the_booking_when_everything_is_valid`.
 - Without a lock, the visitor chooses the photographer (Owner request). Either way, the customer and schedule both use that one (Owner request). The photographer in `Gallery:ExcludedPhotographerId` is not offered (Owner request). Tests: `GetPhotographers_leaves_out_the_excluded_photographer`, `Book_refuses_the_photographer_when_excluded_or_unknown`.
 - The date must be today or later, up to the end of the last year offered. Tests: `Book_accepts_the_first_and_last_dates_offered`, `Book_refuses_the_date_when_it_is_past_or_out_of_range`.
+- Dates and times in the form are read the same way whatever the server's culture or the browser's language; see "Language and formats" in `architecture.md`. Tests: `Booking_is_saved_whatever_the_servers_culture_is`, `Booking_is_saved_when_the_browser_asks_for_another_culture`.
 - A From time already past today is refused. Test: `Book_refuses_the_start_time_when_it_has_passed_today`.
 - First name, last name and email are required; phone and event type are optional. Email is required so the business can reply (Owner request). Lengths match the columns. Tests: `Book_returns_an_error_for_each_required_field_when_nothing_is_entered`, `Book_refuses_text_when_it_is_too_long_for_the_columns`.
 - Event type is free text on one line, saved with the customer (Owner request). Blank saves nothing. Test: `Book_trims_the_event_type_and_saves_none_when_it_is_blank`.
@@ -87,9 +88,8 @@ Reads `Photographers` and `Schedules`; adds to `Customers` and `Schedules`. `Sch
 - Choosing months that leave out the chosen date clears it, with a notice.
 - "Today" is the server's local date, which can differ from the visitor's.
 - Without JavaScript, the hours match the last date, photographer and From time only after Show times is pressed.
-- The form's date is read in the server's culture. On a server set to a culture whose calendar counts years differently, such as Thai or Persian, every booking is refused. The Web tests use a fixed culture, so they do not show this.
 - Past months of the current year can be selected in the form; they lead to the notice.
-- The tests of the page itself cover the photographer from a Book now link, one saved booking and its confirmation. Most of its notices, the popup and the script have none.
+- The tests of the page itself cover the photographer from a Book now link, and saved bookings and their confirmation. Most of its notices, the popup and the script have none.
 
 ## Open questions
 
