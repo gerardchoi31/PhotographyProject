@@ -81,8 +81,22 @@
                                     <span>@EventTypeText.Describe(eventType, booking.Price)</span>
                                 }
                                 <div class="booking-contact">
-                                    <span>@(booking.CustomerEmail is { } address ? $"Email: {address}" : "No email")</span>
-                                    <span>@(booking.CustomerPhone is { } number ? $"Phone: {number}" : "No phone")</span>
+                                    @if (booking.CustomerEmail is { } address)
+                                    {
+                                        <span><b>Email:</b> @address</span>
+                                    }
+                                    else
+                                    {
+                                        <span>No email</span>
+                                    }
+                                    @if (booking.CustomerPhone is { } number)
+                                    {
+                                        <span><b>Phone:</b> @number</span>
+                                    }
+                                    else
+                                    {
+                                        <span>No phone</span>
+                                    }
                                 </div>
                             </td>
                             <td>
