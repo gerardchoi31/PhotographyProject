@@ -80,8 +80,10 @@
                                 {
                                     <span>@EventTypeText.Describe(eventType, booking.Price)</span>
                                 }
-                                <span>@(booking.CustomerEmail ?? "No email")</span>
-                                <span>@(booking.CustomerPhone ?? "No phone")</span>
+                                <div class="booking-contact">
+                                    <span>@(booking.CustomerEmail is { } address ? $"Email: {address}" : "No email")</span>
+                                    <span>@(booking.CustomerPhone is { } number ? $"Phone: {number}" : "No phone")</span>
+                                </div>
                             </td>
                             <td>
                                 @if (booking.CancelledAt is { } cancelledAt)
