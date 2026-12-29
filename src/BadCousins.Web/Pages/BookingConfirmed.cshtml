@@ -7,5 +7,14 @@
 <section class="message">
     <h1>Your booking is saved</h1>
     <p>@Model.Summary</p>
+    <p>It isn’t confirmed yet: your photographer will check it.</p>
+    @if (Model.IsEmailed)
+    {
+        <p>We’ve emailed you the details. If you don’t see the email, check your spam folder.</p>
+    }
+    else
+    {
+        <p>We couldn’t email you the details, so please note them down.</p>
+    }
     <a class="button" asp-page="/Dashboard">Back to home</a>
 </section>

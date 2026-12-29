@@ -106,14 +106,17 @@ public sealed class BookModel(
     {
         await LoadAsync(cancellationToken);
 
-        var errors = await bookings.BookAsync(
+        var result = await bookings.BookAsync(
             new BookingRequest(Date, From, To, PhotographerId, FirstName, LastName, Email, Phone, EventTypeId),
             cancellationToken);
+
+        var errors = result.Errors;
 
         if (errors.Count == 0)
         {
             // Kept in TempData, an encrypted cookie, so the address shows nothing about the booking.
             TempData[BookingConfirmedModel.SummaryKey] = DescribeBooking();
+            TempData[BookingConfirmedModel.IsEmailedKey] = result.IsCustomerEmailed;
             return RedirectToPage("/BookingConfirmed");
         }
 

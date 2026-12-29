@@ -6,9 +6,11 @@ internal sealed class FakeEmailSender : IEmailSender
 {
     public List<EmailMessage> Sent { get; } = [];
 
+    public bool IsAccepting { get; set; } = true;
+
     public Task<bool> SendAsync(EmailMessage message, CancellationToken cancellationToken)
     {
         Sent.Add(message);
-        return Task.FromResult(true);
+        return Task.FromResult(IsAccepting);
     }
 }

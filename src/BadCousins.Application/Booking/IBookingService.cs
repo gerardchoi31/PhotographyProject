@@ -11,6 +11,9 @@ public interface IBookingService
     /// </summary>
     Task<IReadOnlyList<BookingEventType>> GetEventTypesAsync(int photographerId, CancellationToken cancellationToken);
 
-    /// <summary>Saves the booking and returns no errors, or saves nothing and returns what to correct.</summary>
-    Task<IReadOnlyList<BookingError>> BookAsync(BookingRequest request, CancellationToken cancellationToken);
+    /// <summary>
+    /// Saves the booking and returns no errors, or saves nothing and returns what to correct. Once it is saved,
+    /// the photographer and the customer are emailed. An email that fails does not undo the booking.
+    /// </summary>
+    Task<BookingResult> BookAsync(BookingRequest request, CancellationToken cancellationToken);
 }
