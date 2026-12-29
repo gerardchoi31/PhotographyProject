@@ -2,7 +2,7 @@ namespace BadCousins.Application.Booking;
 
 internal sealed class BookingCalendarService(TimeProvider timeProvider) : IBookingCalendarService
 {
-    private const int MonthsShown = 3;
+    private const int MonthsShown = 2;
     private const int YearsAhead = 2;
 
     public BookingCalendar GetCalendar(int? year, int? month)

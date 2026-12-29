@@ -198,7 +198,7 @@ public sealed class BookingAvailabilityServiceTests
 
     [Theory]
     [InlineData("2026-06-14")]
-    [InlineData("2026-09-01")]
+    [InlineData("2026-08-01")]
     public async Task GetAvailability_offers_every_hour_when_the_date_is_past_or_not_in_the_calendar(string date)
     {
         var availability = await GetAsync(2, DateOnly.Parse(date, CultureInfo.InvariantCulture));
@@ -212,7 +212,7 @@ public sealed class BookingAvailabilityServiceTests
     {
         await GetAsync(2, _tomorrow);
 
-        Assert.Equal((_today, new DateOnly(2026, 8, 31)), Assert.Single(_repository.Requests));
+        Assert.Equal((_today, new DateOnly(2026, 7, 31)), Assert.Single(_repository.Requests));
     }
 
     private Task<BookingAvailability> GetAsync(

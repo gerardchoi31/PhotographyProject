@@ -39,7 +39,7 @@ Clean architecture. Dependencies point inward: Web and Infrastructure → Applic
 ## Pages and routes
 
 - `/` (`Pages/Dashboard.cshtml`): logo, About us, photographers' pictures, each photographer with a Book now link and, when stored, a Facebook link, then frequently asked questions answered from the database.
-- `/Book` (`Pages/Book.cshtml`): booking form with photographer, up to three month calendars and times. Book opens a popup for the customer details and one of the photographer's event types, shown with its price. Taken times and fully booked dates are crossed out; `wwwroot/js/booking.js` refreshes them and opens the popup, and the page works without it. Saves to `Customers` and `Schedules`.
+- `/Book` (`Pages/Book.cshtml`): booking form with photographer, up to two month calendars and times. Book opens a popup for the customer details and one of the photographer's event types, shown with its price. Taken times and fully booked dates are crossed out; `wwwroot/js/booking.js` refreshes them and opens the popup, and the page works without it. Saves to `Customers` and `Schedules`.
 - `/BookingConfirmed` (`Pages/BookingConfirmed.cshtml`): shown after a booking is saved.
 - `/SignIn`, `/ChangePassword`, `/Bookings`: photographers sign in and see only their own bookings. POST `/SignOut` (`Endpoints/AccountEndpoints.cs`) signs out.
 - `/CancelBooking/{token}` (`Pages/CancelBooking.cshtml`): a signed-in photographer confirms cancelling one of their own bookings, then sees the result.

@@ -13,9 +13,9 @@ The page behind the Book now links. A visitor chooses a photographer, unless the
 
 ## Rules
 
-- Up to three months are shown, starting with the current month by default (Owner request). Test: `GetCalendar_shows_three_months_from_the_current_one_when_nothing_is_requested`.
+- Up to two months are shown, starting with the current month by default (Owner request). Test: `GetCalendar_shows_two_months_from_the_current_one_when_nothing_is_requested`.
 - Month and year selectors choose the first month shown (Owner request). Test: `GetCalendar_starts_from_the_requested_month`.
-- Years run from the current year to two years ahead. Fewer than three months appear when the last year ends. Test: `GetCalendar_shows_fewer_months_when_the_last_year_ends`.
+- Years run from the current year to two years ahead. Only one month appears when the last year ends, in its December. Test: `GetCalendar_shows_fewer_months_when_the_last_year_ends`.
 - A missing month or year means the current one. Test: `GetCalendar_uses_the_current_year_or_month_when_one_is_missing`.
 - A past or out-of-range month shows the current month and a notice. Test: `GetCalendar_starts_from_the_current_month_when_the_request_is_past_or_out_of_range`. `BookModel` does the same for unreadable values; not tested.
 - Weeks start on Sunday (Owner request). Test: `GetCalendar_puts_the_first_day_under_its_weekday`. The weekday headings in `Book.cshtml` must stay in the same order; not tested.
