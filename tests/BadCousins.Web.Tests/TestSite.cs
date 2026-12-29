@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Reflection;
 using BadCousins.Application.Accounts;
 using BadCousins.Application.Booking;
@@ -29,10 +28,6 @@ internal sealed class TestSite : WebApplicationFactory<Program>
 
     private static readonly Assembly _infrastructure = typeof(Infrastructure.DependencyInjection).Assembly;
 
-    // The booking form reads dates in the server's culture, so without this a computer whose calendar counts
-    // years differently, such as a Thai one, would refuse the bookings made here.
-    static TestSite() => CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
-
     public FakeBookingRepository NewBookings { get; } = new();
 
     public FakePhotographerBookingRepository Bookings { get; } = new();
@@ -41,7 +36,19 @@ internal sealed class TestSite : WebApplicationFactory<Program>
 
     public LinkTokens Links => Services.GetRequiredService<LinkTokens>();
 
-    public Visitor CreateVisitor() => new(CreateClient(new() { AllowAutoRedirect = false }));
+    /// <summary>The site starts and answers in the test's current culture, as if it were the server's.</summary>
+    public Visitor CreateVisitor(string? acceptLanguage = null)
+    {
+        Server.PreserveExecutionContext = true;
+        var client = CreateClient(new() { AllowAutoRedirect = false });
+
+        if (acceptLanguage is not null)
+        {
+            client.DefaultRequestHeaders.AcceptLanguage.ParseAdd(acceptLanguage);
+        }
+
+        return new(client);
+    }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {

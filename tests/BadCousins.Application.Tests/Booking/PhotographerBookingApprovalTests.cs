@@ -1,3 +1,4 @@
+using System.Globalization;
 using BadCousins.Application.Booking;
 using BadCousins.Application.Tests.Emails;
 
@@ -46,7 +47,7 @@ public sealed class PhotographerBookingApprovalTests
     [InlineData("2026-06-16T09:00", true)]
     public async Task Approve_changes_the_booking_only_when_it_has_not_started(string start, bool expected)
     {
-        _repository.Add(PhotographerId, CreateBooking(DateTime.Parse(start)));
+        _repository.Add(PhotographerId, CreateBooking(DateTime.Parse(start, CultureInfo.InvariantCulture)));
 
         Assert.Equal(expected, _service.CanApprove(await FindAsync()));
         Assert.True(await ApproveAsync(PhotographerId, BookingId));

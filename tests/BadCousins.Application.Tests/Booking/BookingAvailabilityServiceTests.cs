@@ -1,3 +1,4 @@
+using System.Globalization;
 using BadCousins.Application.Booking;
 using BadCousins.Domain.Entities;
 
@@ -200,7 +201,7 @@ public sealed class BookingAvailabilityServiceTests
     [InlineData("2026-09-01")]
     public async Task GetAvailability_offers_every_hour_when_the_date_is_past_or_not_in_the_calendar(string date)
     {
-        var availability = await GetAsync(2, DateOnly.Parse(date));
+        var availability = await GetAsync(2, DateOnly.Parse(date, CultureInfo.InvariantCulture));
 
         Assert.Null(availability.Date);
         Assert.Equal(12, FreeIn(availability.FromHours).Count);

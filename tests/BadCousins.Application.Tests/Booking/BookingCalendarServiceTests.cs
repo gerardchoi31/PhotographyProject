@@ -1,3 +1,4 @@
+using System.Globalization;
 using BadCousins.Application.Booking;
 
 namespace BadCousins.Application.Tests.Booking;
@@ -102,7 +103,7 @@ public sealed class BookingCalendarServiceTests
     }
 
     private static List<string> MonthsIn(BookingCalendar calendar) =>
-        calendar.Months.Select(month => $"{month.FirstDay:yyyy-MM}").ToList();
+        calendar.Months.Select(month => month.FirstDay.ToString("yyyy-MM", CultureInfo.InvariantCulture)).ToList();
 
     private static List<CalendarDay> DaysIn(CalendarMonth month) =>
         month.Weeks.SelectMany(week => week).OfType<CalendarDay>().ToList();
