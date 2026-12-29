@@ -51,6 +51,8 @@ Photographers sign in to see their own bookings and those customers' contact det
 ### Emails to customers
 
 - The customer is emailed after their booking is approved and after it is cancelled (Owner request). Tests: `Approve_sends_one_approval_email_when_the_booking_changes`, `Cancel_sends_one_cancellation_email_when_the_booking_changes`.
+- The approval email gives the reservation fee and, for each of the photographer's QR codes, the payment type and account name, with the image attached (Owner request). The fee is the same for every booking: `Booking:ReservationFee`, 500 pesos (Owner request). Tests: `Approve_sends_one_approval_email_when_the_booking_changes`, `Approve_attaches_every_code_that_is_an_image`.
+- Without a QR code the approval email still gives the fee and says to reply to find out how to pay. A stored file that is not a JPEG, PNG, GIF or WebP image is left out with its account. Test: `Approve_says_to_ask_how_to_pay_when_there_is_no_usable_code`.
 - An email is sent only after the update has succeeded, and only by the request that changed the booking. Tests: `Emails_are_sent_only_after_the_booking_has_changed`, `Repeating_a_change_sends_nothing_more`, `Nothing_is_sent_when_another_request_changes_the_booking_first`, `Nothing_is_sent_when_the_booking_has_started`, `Nothing_is_sent_when_the_booking_is_someone_elses_or_missing`.
 - A failed email never undoes the change. Test: `Bookings_stay_changed_when_the_email_fails`. `SmtpEmailSender` gives up after 10 seconds and turns every failure into "not sent"; not tested.
 - A browser that disconnects does not stop the email. Test: `Emails_are_still_sent_when_the_browser_disconnects_during_the_change`.
@@ -86,7 +88,7 @@ None of these may be committed. `CLAUDE.md` has the commands for setting them.
 
 ## Data
 
-Reads `Photographers`, `Schedules` and `Customers`. `Photographers.Phone` is read only for emails. Writes only `Photographers.PasswordHash` and `MustChangePassword`, and `Schedules.CancelledAt` and `ApprovedAt` in the server's local time. Hashes come from ASP.NET Core Identity's `PasswordHasher` (PBKDF2, 210,000 iterations). The cookie holds the photographer's ID, name, whether the password must change, and a hash of the stored hash.
+Reads `Photographers`, `Schedules`, `Customers` and `QRCodes`. `Photographers.Phone` is read only for emails. Writes only `Photographers.PasswordHash` and `MustChangePassword`, and `Schedules.CancelledAt` and `ApprovedAt` in the server's local time. Hashes come from ASP.NET Core Identity's `PasswordHasher` (PBKDF2, 210,000 iterations). The cookie holds the photographer's ID, name, whether the password must change, and a hash of the stored hash.
 
 ## Deliberate choices
 
@@ -106,6 +108,8 @@ Reads `Photographers`, `Schedules` and `Customers`. `Photographers.Phone` is rea
 - A failed email is not tried again, and delivery is not confirmed. An email that timed out can still arrive although the page says it was not sent.
 - If the database connection drops just as a change is saved, the retry finds nothing to change and no email is sent.
 - Whether an email was sent is not stored.
+- Whether the reservation fee was paid is not recorded, and the email gives no date to pay it by.
+- QR codes are added directly in the database; no page does it. Nothing checks that a code pays the account named beside it.
 - No automated test covers signing out, the attempt limit, the length of a session, the command or `SmtpEmailSender`.
 
 ## Open questions

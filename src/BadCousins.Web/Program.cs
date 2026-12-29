@@ -1,5 +1,6 @@
 using System.Globalization;
 using BadCousins.Application;
+using BadCousins.Application.Booking;
 using BadCousins.Application.Emails;
 using BadCousins.Application.Gallery;
 using BadCousins.Infrastructure;
@@ -20,6 +21,10 @@ builder.Services.AddRazorPages();
 builder.Services.AddOptions<GalleryOptions>()
     .BindConfiguration(GalleryOptions.SectionName)
     .Validate(o => o.ExcludedPhotographerId > 0, "Gallery:ExcludedPhotographerId must be set.")
+    .ValidateOnStart();
+builder.Services.AddOptions<BookingOptions>()
+    .BindConfiguration(BookingOptions.SectionName)
+    .Validate(o => o.ReservationFee > 0, "Booking:ReservationFee must be set.")
     .ValidateOnStart();
 builder.Services.AddOptions<EmailOptions>()
     .BindConfiguration(EmailOptions.SectionName)

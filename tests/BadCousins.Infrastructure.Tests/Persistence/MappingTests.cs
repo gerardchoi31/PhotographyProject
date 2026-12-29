@@ -10,7 +10,7 @@ namespace BadCousins.Infrastructure.Tests.Persistence;
 public sealed class MappingTests(DatabaseFixture fixture) : IAsyncLifetime
 {
     private static readonly string[] _unmappedColumns =
-        ["Pictures.FilePath", "Pictures.UploadedAt", "Schedules.Location", "Schedules.Notes"];
+        ["Pictures.FilePath", "Pictures.UploadedAt", "QRCodes.Title", "Schedules.Location", "Schedules.Notes"];
 
     private readonly TestDatabase _database = fixture.Database;
     private readonly TestRows _rows = new(fixture.Database);
@@ -67,10 +67,14 @@ public sealed class MappingTests(DatabaseFixture fixture) : IAsyncLifetime
         var eventTypeId = await _rows.AddEventTypeAsync(photographerId, "Wedding");
         var rateId = await _rows.AddRateAsync(photographerId, eventTypeId, 1234.50m);
         var pictureId = await _rows.AddPictureAsync(photographerId, [1, 2, 3], "Example title");
+        var codeId = await _rows.AddQRCodeAsync(photographerId, "Example Pay", "Test Account", [4, 5, 6]);
 
         // A new entity must be added to this test.
         Assert.Equal(
-            [nameof(Customer), nameof(EventType), nameof(Photographer), nameof(Picture), nameof(Rate), nameof(Schedule)],
+            [
+                nameof(Customer), nameof(EventType), nameof(Photographer), nameof(Picture), nameof(QRCode), nameof(Rate),
+                nameof(Schedule)
+            ],
             Site.Model.GetEntityTypes().Select(entity => entity.ClrType.Name).Order(StringComparer.Ordinal));
 
         Assert.Equivalent(
@@ -113,6 +117,14 @@ public sealed class MappingTests(DatabaseFixture fixture) : IAsyncLifetime
         Assert.Equivalent(
             new Picture { Id = pictureId, PhotographerId = photographerId, Title = "Example title", ImageData = [1, 2, 3] },
             await ReadOnlyRowAsync<Picture>(),
+            strict: true);
+        Assert.Equivalent(
+            new QRCode
+            {
+                Id = codeId, PhotographerId = photographerId, PaymentType = "Example Pay", AccountName = "Test Account",
+                ImageData = [4, 5, 6]
+            },
+            await ReadOnlyRowAsync<QRCode>(),
             strict: true);
     }
 

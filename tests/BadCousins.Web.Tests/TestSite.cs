@@ -61,6 +61,7 @@ internal sealed class TestSite : WebApplicationFactory<Program>
         builder.UseEnvironment(EnvironmentName);
         builder.UseSetting("ConnectionStrings:PhotographyProject", ConnectionString);
         builder.UseSetting("Gallery:ExcludedPhotographerId", $"{FakePhotographer.Excluded.Id}");
+        builder.UseSetting("Booking:ReservationFee", "1500");
         builder.UseSetting("Email:Host", "");
         builder.UseSetting("Email:UserName", "");
         builder.UseSetting("Email:Password", "");
@@ -87,6 +88,7 @@ internal sealed class TestSite : WebApplicationFactory<Program>
             .AddSingleton<IAccountRepository, FakeAccountRepository>()
             .AddSingleton<IBookingRepository>(NewBookings)
             .AddSingleton<IFaqRepository>(Faq)
+            .AddSingleton<IPaymentCodeRepository, FakePaymentCodeRepository>()
             .AddSingleton<IPhotographerBookingRepository>(Bookings)
             .AddSingleton<IPhotographerContactRepository, FakePhotographerContactRepository>()
             .AddSingleton<IPictureRepository>(Pictures)

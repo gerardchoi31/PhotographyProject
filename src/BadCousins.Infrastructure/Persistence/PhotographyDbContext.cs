@@ -13,6 +13,8 @@ internal sealed class PhotographyDbContext(DbContextOptions<PhotographyDbContext
 
     public DbSet<EventType> EventTypes => Set<EventType>();
 
+    public DbSet<QRCode> QRCodes => Set<QRCode>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder) =>
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(PhotographyDbContext).Assembly);
 }

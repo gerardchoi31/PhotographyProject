@@ -47,7 +47,7 @@ Approving, POST `/Bookings?handler=Approve&token={token}`:
 1. Authorization is the same as for `/Bookings`. `BookingsModel.OnPostApproveAsync` reads the booking ID from the token, or returns 404, takes the photographer ID from the signed-in identity and calls `IPhotographerBookingService.ApproveAsync`.
 2. `PhotographerBookingService` finds the photographer's booking and checks with `TimeProvider` that it has not started.
 3. `PhotographerBookingRepository.ApproveAsync` sets `ApprovedAt` in one update that filters by schedule, photographer, not cancelled and not yet approved, and reports whether a row changed.
-4. If it did, `BookingEmail` writes the email and `IEmailSender` sends it. The browser disconnecting stops neither the update nor the email.
+4. If it did, `BookingEmail` writes the email, with the reservation fee and the photographer's QR codes, which were read before the update, and `IEmailSender` sends it. The browser disconnecting stops neither the update nor the email.
 5. The page keeps the `BookingEmailResult` in TempData and redirects to `/Bookings`, which shows it, or returns 404.
 
 Cancelling, POST `/CancelBooking/{token}`:
@@ -87,9 +87,9 @@ The site is in English whatever the server's culture is. `Program.cs` gives ever
 
 ## Boundaries
 
-- Application defines `IPictureRepository`, `IBookingRepository`, `IPhotographerBookingRepository`, `IPhotographerContactRepository`, `IFaqRepository`, `IAccountRepository`, `IPasswordHasher` and `IEmailSender`; Infrastructure implements them. Application has no EF Core or ASP.NET Core reference.
+- Application defines `IPictureRepository`, `IBookingRepository`, `IPhotographerBookingRepository`, `IPhotographerContactRepository`, `IPaymentCodeRepository`, `IFaqRepository`, `IAccountRepository`, `IPasswordHasher` and `IEmailSender`; Infrastructure implements them. Application has no EF Core or ASP.NET Core reference.
 - Infrastructure references the ASP.NET Core shared framework, for the password hasher in `Security/PasswordHasher.cs` and for logging in `Emails/SmtpEmailSender.cs`.
-- `GalleryService`, `BookingCalendarService`, `BookingTimeService`, `BookingAvailabilityService`, `BookingService`, `BookingCatalog`, `BookingRequestChecker`, `NewBookingNotifier`, `PhotographerBookingService`, `FaqService`, `AccountService`, `PictureRepository`, `BookingRepository`, `PhotographerBookingRepository`, `PhotographerContactRepository`, `FaqRepository`, `AccountRepository`, `PasswordHasher`, `SmtpEmailSender` and `PhotographyDbContext` are `internal`, so Web cannot use them directly. The compiler enforces this.
+- `GalleryService`, `BookingCalendarService`, `BookingTimeService`, `BookingAvailabilityService`, `BookingService`, `BookingCatalog`, `BookingRequestChecker`, `NewBookingNotifier`, `PhotographerBookingService`, `FaqService`, `AccountService`, `PictureRepository`, `BookingRepository`, `PhotographerBookingRepository`, `PhotographerContactRepository`, `PaymentCodeRepository`, `FaqRepository`, `AccountRepository`, `PasswordHasher`, `SmtpEmailSender` and `PhotographyDbContext` are `internal`, so Web cannot use them directly. The compiler enforces this.
 - `BadCousins.Application.csproj` exposes its internals to `BadCousins.Application.Tests`.
 - No architecture test checks the project references.
 
@@ -125,6 +125,6 @@ The site is in English whatever the server's culture is. `Program.cs` gives ever
 
 ## Startup checks
 
-- The app stops at startup if the `PhotographyProject` connection string is missing, or if `Gallery:ExcludedPhotographerId` is not above 0. Both are in `Program.cs`; neither is tested.
+- The app stops at startup if the `PhotographyProject` connection string is missing, or if `Gallery:ExcludedPhotographerId` or `Booking:ReservationFee` is not above 0. All are in `Program.cs`; none is tested.
 - The app also stops if the `Email` settings are partly filled in or invalid. With none it starts and sends no emails. The checks are in `Program.cs`; not tested. `set-password` does not run them.
 - SQL Server connections use EF Core's default retry policy, through `EnableRetryOnFailure` in Infrastructure's `DependencyInjection.cs`. A manual transaction must therefore run through the execution strategy, as in `BookingRepository`.
