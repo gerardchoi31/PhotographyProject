@@ -19,18 +19,18 @@ Photographers sign in to see their own bookings and those customers' contact det
 
 ### Bookings
 
-- Each photographer sees only their own bookings and those bookings' customers. No one sees everyone's (Owner request). The ID comes from the signed-in identity, never the address or a form. Tests: `GetUpcoming_asks_only_for_the_given_photographer_from_today`, `GetPast_asks_only_for_the_given_photographer_before_today`. The filter is in `PhotographerBookingRepository`; not tested.
+- Each photographer sees only their own bookings and those bookings' customers. No one sees everyone's (Owner request). The ID comes from the signed-in identity, never the address or a form. Tests: `GetUpcoming_asks_only_for_the_given_photographer_from_today`, `GetPast_asks_only_for_the_given_photographer_before_today`, `Photographer_sees_only_their_own_bookings`. The filter is in `PhotographerBookingRepository`; not tested.
 - The photographer in `Gallery:ExcludedPhotographerId` can sign in and sees an empty list, because they cannot be booked (Owner request).
-- Approve and Cancel addresses hold the booking ID as an encrypted token; see "IDs in addresses" in `architecture.md`. One that cannot be read gives the same 404 as a missing booking. Not tested.
+- Approve and Cancel addresses hold the booking ID as an encrypted token; see "IDs in addresses" in `architecture.md`. One that cannot be read gives the same 404 as a missing booking. Tests: `Approve_finds_nothing_when_the_token_is_bad`, `Cancel_finds_nothing_when_the_token_is_bad`.
 - "Today" is the server's local date. A booking earlier today still counts as upcoming.
 - `/Bookings` and `/CancelBooking/{token}` are sent with `Cache-Control: no-store`. Not tested.
 
 ### Approving
 
 - Photographers can approve a booking, beside Cancel (Owner request). Approving stores the time in `Schedules.ApprovedAt`. Test: `Approve_marks_the_booking_with_the_local_time_when_it_is_the_photographers_own`.
-- Approve is one click with no confirmation page, because it frees and removes nothing. It needs a POST with the antiforgery token; a GET never approves. Not tested.
-- An approved booking shows "Approved" and the date in place of the button, in the upcoming and past lists. Not tested.
-- Someone else's booking and one that does not exist both give the same 404. Test: `Approve_finds_nothing_when_the_booking_is_someone_elses_or_missing`. The update also filters by schedule and photographer ID; not tested.
+- Approve is one click with no confirmation page, because it frees and removes nothing. It needs a POST with the antiforgery token; a GET never approves. Test: `Approve_is_refused_when_the_antiforgery_token_is_missing`. The GET is not tested.
+- An approved booking shows "Approved" and the date in place of the button, in the upcoming and past lists. Test: `Approve_marks_the_booking_and_emails_the_customer_when_it_is_the_photographers_own`. The past list is not tested.
+- Someone else's booking and one that does not exist both give the same 404. Tests: `Approve_finds_nothing_when_the_booking_is_someone_elses_or_missing`, `Approve_finds_nothing_when_the_booking_is_another_photographers`. The update also filters by schedule and photographer ID; not tested.
 - A booking that has started, even at this moment, or is cancelled cannot be approved. Tests: `Approve_changes_the_booking_only_when_it_has_not_started`, `Approve_changes_nothing_when_the_booking_is_cancelled`.
 - Approving again changes nothing and keeps the first time. Test: `Approve_keeps_the_first_time_when_the_booking_is_already_approved`. For simultaneous requests, a single conditional update in `PhotographerBookingRepository` does this; not tested.
 - An approved booking can still be cancelled until it starts, and then counts as cancelled. Test: `Cancel_marks_the_booking_when_it_is_approved`.
@@ -42,11 +42,11 @@ Photographers sign in to see their own bookings and those customers' contact det
 - A cancelled booking is kept and marked with `Schedules.CancelledAt`, not deleted, and the customer record stays (Owner request).
 - The cancelled time becomes free for other visitors (Owner request). The rule is `BookingOverlap.TakingUpTimeOf`; see `booking.md`.
 - Cancelled bookings leave the upcoming and past lists. The photographer can still see them in the cancelled list (Owner request), which covers every date and shows the day each was cancelled. Test: `GetCancelled_lists_only_the_given_photographers_cancelled_bookings`. Leaving the other lists is a filter in `PhotographerBookingRepository`; not tested.
-- The Cancel link only opens the confirmation, which shows the customer's name, date and times. Cancelling needs a POST with the antiforgery token. Not tested.
-- Someone else's booking and one that does not exist both give the same 404. Test: `Cancel_finds_nothing_when_the_booking_is_someone_elses_or_missing`. The update also filters by schedule and photographer ID; not tested.
+- The Cancel link only opens the confirmation, which shows the customer's name, date and times. Cancelling needs a POST with the antiforgery token. Tests: `Cancel_marks_the_booking_and_emails_the_customer_when_it_is_the_photographers_own`, `Cancel_is_refused_when_the_antiforgery_token_is_missing`.
+- Someone else's booking and one that does not exist both give the same 404. Tests: `Cancel_finds_nothing_when_the_booking_is_someone_elses_or_missing`, `Cancel_finds_nothing_when_the_booking_is_another_photographers`. The update also filters by schedule and photographer ID; not tested.
 - A booking that has started, even at this moment, cannot be cancelled. Test: `Cancel_changes_the_booking_only_when_it_has_not_started`.
 - Cancelling again changes nothing and keeps the first time. Test: `Cancel_keeps_the_first_time_when_the_booking_is_already_cancelled`. For simultaneous requests, a single conditional update in `PhotographerBookingRepository` does this; not tested.
-- Afterwards the page shows what happened to the email, with the customer's email and phone. Not tested.
+- Afterwards the page shows what happened to the email, with the customer's email and phone. The Web tests check only the message for an accepted email.
 
 ### Emails to customers
 
@@ -57,7 +57,7 @@ Photographers sign in to see their own bookings and those customers' contact det
 - Emails are plain text and go to one address, with Reply-To set to the photographer. They give the date, times, and the photographer's name, email and phone. The phone is left out when there is none. Test: `Emails_leave_out_the_phone_when_the_photographer_has_none`.
 - A stored address that is not one plain address gets no email and counts as not sent. Tests: `Bookings_change_without_an_email_when_the_address_is_missing_or_invalid`, `IsValid_refuses_anything_else`.
 - Line breaks in a name become spaces, so a customer cannot add lines to an email. No subject or header contains a customer's name. Test: `Emails_keep_a_name_on_one_line_when_it_contains_line_breaks`.
-- The photographer is told once whether the mail server accepted the email, it was not sent, or there is no address. When `/CancelBooking/{token}` is opened later, it says it cannot tell. Not tested.
+- The photographer is told once whether the mail server accepted the email, it was not sent, or there is no address. When `/CancelBooking/{token}` is opened later, it says it cannot tell. The Web tests check only the messages for an accepted email.
 - The connection always uses TLS. A server without it gets no email. Not tested.
 - A failure is logged without the address, the email's text or the password. Not tested.
 
@@ -71,7 +71,7 @@ None of these may be committed. `CLAUDE.md` has the commands for setting them.
 
 - Photographers sign in with their email in `Photographers` and a password (Owner request). Test: `SignIn_returns_the_photographer_when_the_password_is_right`.
 - A command on the PC sets a temporary password, typed hidden, and also resets a forgotten one (Owner request). It asks twice and accepts no password as an argument.
-- A temporary password must be changed before `/Bookings` opens (Owner request). Test: `Photographer_must_change_a_temporary_password_but_not_their_own`. The redirect is the `OwnPassword` policy; not tested.
+- A temporary password must be changed before `/Bookings` opens (Owner request). Test: `Photographer_must_change_a_temporary_password_but_not_their_own`. The redirect is the `OwnPassword` policy. Test: `Temporary_password_must_be_changed_before_the_bookings_open`.
 - No account can be created through the website (Owner request).
 - A password has 12 to 128 characters and is not only spaces. There are no other composition rules. Tests: `Passwords_are_accepted_at_the_shortest_and_longest_lengths`, `ChangePassword_saves_nothing_when_an_entry_is_wrong`.
 - A new password must differ from the current one, and changing it needs the current one. Test: `ChangePassword_saves_nothing_when_an_entry_is_wrong`.
@@ -81,8 +81,8 @@ None of these may be committed. `CLAUDE.md` has the commands for setting them.
 - An unknown email, no password set and a wrong password give the same message, and each checks one hash so they take about as long. Test: `SignIn_returns_null_after_one_password_check_when_the_details_are_wrong`.
 - Each network address gets 10 attempts in 5 minutes, shared by sign-in and password changes and counting successful ones. Enforced in `SignInLimit`; not tested.
 - A session lasts 8 hours and is not extended by use.
-- Setting or changing a password ends the photographer's other sessions. Tests: `IsCurrent_is_false_for_other_sessions_when_the_password_changes`, `IsCurrent_is_false_when_the_same_password_is_set_again`.
-- After sign-in, only addresses on this site are followed. Not tested.
+- Setting or changing a password ends the photographer's other sessions. Tests: `IsCurrent_is_false_for_other_sessions_when_the_password_changes`, `IsCurrent_is_false_when_the_same_password_is_set_again`, `Session_ends_when_the_password_is_reset`.
+- After sign-in, only addresses on this site are followed. Tests: `SignIn_returns_to_the_page_with_a_token_that_needed_it`, `SignIn_opens_the_bookings_when_the_return_address_is_on_another_site`.
 
 ## Data
 
@@ -106,7 +106,7 @@ Reads `Photographers`, `Schedules` and `Customers`. `Photographers.Phone` is rea
 - A failed email is not tried again, and delivery is not confirmed. An email that timed out can still arrive although the page says it was not sent.
 - If the database connection drops just as a change is saved, the retry finds nothing to change and no email is sent.
 - Whether an email was sent is not stored.
-- No automated test covers the pages, the cookie, the limit, the command or `SmtpEmailSender`.
+- No automated test covers signing out, the attempt limit, the length of a session, the command or `SmtpEmailSender`.
 
 ## Open questions
 

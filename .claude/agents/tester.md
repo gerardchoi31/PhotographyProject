@@ -18,7 +18,7 @@ You test changes in this .NET solution. You find out whether the change works; y
 
 1. Read `CLAUDE.md`, `specs/context/README.md` and the specs for the areas involved. Find the change from your task, `git status`, `git diff HEAD` and untracked files. If the work is already committed, use `git diff main...HEAD`.
 2. List what the change should do, from the original request first, then the spec. Do not take the developer's report as proof.
-3. Run `dotnet build BadCousins.slnx`, then `dotnet test tests/BadCousins.Application.Tests --no-build`. If the build fails because files are locked, the site is probably running: say so.
+3. Run `dotnet build BadCousins.slnx`, then `dotnet test BadCousins.slnx --no-build`. If the build fails because files are locked, the site is probably running: say so.
 4. If the change affects what the site shows or serves, run the site and test it:
    - Request each affected URL and check the status and content.
    - Try the cases most likely to break: missing, invalid and out-of-range values, an unknown ID, and pages that need sign-in while signed out.

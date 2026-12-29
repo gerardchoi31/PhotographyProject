@@ -39,12 +39,12 @@ The page behind the Book now links. A visitor chooses a photographer, unless the
 
 ### Photographer from a Book now link
 
-- The `photographerId` in the address is an encrypted token; see "IDs in addresses" in `architecture.md`. Not tested.
-- With a bookable photographer in the address, the booking is locked to that photographer (Owner request). The heading names them and there is no Photographer selector. Not tested.
-- The lock stays after Show months and after a refused booking, because the form posts to an address with the same token. Not tested.
-- The address wins: a different photographer ID in the submitted form is ignored, so the name shown is always the one booked. Not tested.
+- The `photographerId` in the address is an encrypted token; see "IDs in addresses" in `architecture.md`. Test: `Addresses_hold_no_plain_ids`.
+- With a bookable photographer in the address, the booking is locked to that photographer (Owner request). The heading names them and there is no Photographer selector. Test: `Photographer_is_locked_when_the_link_has_their_token`.
+- The lock stays after Show months and after a refused booking, because the form posts to an address with the same token. Tests: `Photographer_stays_locked_when_other_months_are_shown`, `Photographer_stays_locked_when_the_booking_is_refused`.
+- The address wins: a different photographer ID in the submitted form is ignored, so the name shown is always the one booked. Test: `Booking_is_for_the_locked_photographer_when_the_form_names_another`.
 - To change photographer, the visitor goes back to the home page and follows another link.
-- A token that cannot be read, a plain number, and an unknown or excluded photographer lock nothing: the page shows a notice and the selector. Not tested.
+- A token that cannot be read, a plain number, and an unknown or excluded photographer lock nothing: the page shows a notice and the selector. Tests: `Photographer_is_not_locked_when_the_token_is_bad`, `Photographer_is_not_locked_when_excluded_or_unknown`.
 
 ### Details popup
 
@@ -87,8 +87,9 @@ Reads `Photographers` and `Schedules`; adds to `Customers` and `Schedules`. `Sch
 - Choosing months that leave out the chosen date clears it, with a notice.
 - "Today" is the server's local date, which can differ from the visitor's.
 - Without JavaScript, the hours match the last date, photographer and From time only after Show times is pressed.
+- The form's date is read in the server's culture. On a server set to a culture whose calendar counts years differently, such as Thai or Persian, every booking is refused. The Web tests use a fixed culture, so they do not show this.
 - Past months of the current year can be selected in the form; they lead to the notice.
-- No automated test covers the page itself.
+- The tests of the page itself cover the photographer from a Book now link, one saved booking and its confirmation. Most of its notices, the popup and the script have none.
 
 ## Open questions
 

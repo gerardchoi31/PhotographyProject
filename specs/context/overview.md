@@ -30,4 +30,4 @@ A public-facing website for Bad Cousins Photography. It introduces the business,
 
 - No email is sent about a new booking, only when one is approved or cancelled.
 - Bookings can be approved or cancelled, but not changed.
-- No automated test covers the pages or routes.
+- Automated tests cover only part of the pages and routes; see "Automated tests" in `architecture.md`.

@@ -72,7 +72,7 @@ If existing code breaks a rule here, report it instead of copying it. Ask before
 
 - xUnit, in `tests/`, with folders that mirror the project under test.
 - Name tests `Method_does_something_when_condition`.
-- Test through the service with a small hand-written fake. No mocking library.
+- Test Application through the service, and Web through HTTP, with small hand-written fakes. No mocking library.
 - Unit tests do not use the real database.
 - New behaviour in Application comes with tests, including its "not found" and invalid cases.
 
