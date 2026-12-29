@@ -22,7 +22,8 @@ A public-facing website for Bad Cousins Photography. It introduces the business,
 - The About us text is the owner's wording. Do not reword it without asking. (Owner request)
 - `/Bookings`, `/CancelBooking/{token}` and `/ChangePassword` need a signed-in photographer. Every other route is public.
 - Every page has a small sign-in link at the bottom, or a bar with the photographer's links when signed in. Both are in `_Layout.cshtml`.
-- From 64rem (1024 px) wide, pages use columns and sizes that follow the window height, so they fit a 1366x768 or larger window without scrolling (Owner request). The home page is the exception: its frequently asked questions are below the part that fits. Validation errors, more photographers, a long bookings list or `/Book` without JavaScript can still scroll. Set at the end of `site.css`; not tested.
+- From 64rem (1024 px) wide, pages use columns and sizes that follow the window height, so they fit a 1366x768 or larger window without scrolling (Owner request). The home page is the exception: its frequently asked questions are below the part that fits. Validation errors, more photographers, a long bookings list or `/Book` without JavaScript can still scroll. Set in the `min-width: 64rem` block of `site.css`; not tested.
+- Below 64rem, for phones and tablets, buttons, links, fields and questions are at least 2.75rem (44 px) high, and dates about that. Pages do not scroll sideways from 320 px wide; a price table that is too wide scrolls inside its own box. Below 40rem the booking form uses two columns and full-width buttons. Set at the end of `site.css`; no automated test.
 - Addresses hold encrypted tokens instead of database IDs (Owner request). See "IDs in addresses" in `architecture.md`.
 - Unhandled errors go to `/Error` only outside Development. Set in `Program.cs`.
 
