@@ -12,6 +12,8 @@ internal static class BookingEmail
     // Emails are in English whatever the server’s culture is.
     private static readonly CultureInfo _english = CultureInfo.InvariantCulture;
 
+    private static readonly string[] _closing = ["Thank you,", "Bad Cousins Photography"];
+
     /// <summary>Tells the photographer about a new booking. A reply goes to the customer.</summary>
     public static EmailMessage CreateNotice(NewBooking booking, PhotographerContact photographer)
     {
@@ -76,13 +78,13 @@ internal static class BookingEmail
             "If you have any questions, or didn’t make this booking, reply to this email or contact your photographer:",
             ""
         ]);
-        AddContact(lines, photographer);
+        lines.AddRange([.. DescribeContact(photographer), "", .. _closing]);
 
         return new EmailMessage(
             booking.Email, photographer.Email, $"We received your booking for {date}", string.Join("\r\n", lines));
     }
 
-    /// <summary>Tells the customer how to pay the reservation fee, with the photographer's QR codes attached.</summary>
+    /// <summary>Tells the customer how to pay the reservation fee, and shows the photographer's QR codes.</summary>
     public static EmailMessage CreateApproval(
         string to,
         PhotographerBooking booking,
@@ -90,8 +92,8 @@ internal static class BookingEmail
         decimal reservationFee,
         IReadOnlyList<PaymentCode> codes)
     {
-        List<string> payment = [$"Reservation fee: {Price.Describe(reservationFee)}"];
-        List<EmailAttachment> attachments = [];
+        var fee = $"Reservation fee: {Price.Describe(reservationFee)}";
+        List<BookingEmailParagraph> shownCodes = [];
 
         foreach (var code in codes)
         {
@@ -101,23 +103,23 @@ internal static class BookingEmail
                 continue;
             }
 
-            var fileName = $"qr-code-{attachments.Count + 1}.{contentType["image/".Length..]}";
-            attachments.Add(new EmailAttachment(fileName, contentType, code.Image));
-            payment.AddRange(
+            shownCodes.Add(new BookingEmailParagraph(
+                [$"Pay with: {ToOneLine(code.PaymentType)}", $"Account name: {ToOneLine(code.AccountName)}"],
+                new EmailImage($"qr-code-{shownCodes.Count + 1}@badcousins", contentType, code.Image)));
+        }
+
+        IReadOnlyList<BookingEmailParagraph> payment = shownCodes.Count == 0
+            ? [new([fee, "To find out how to pay it, reply to this email."])]
+            :
             [
-                "",
-                $"Pay with: {ToOneLine(code.PaymentType)}",
-                $"Account name: {ToOneLine(code.AccountName)}",
-                $"QR code: attached ({fileName})"
-            ]);
-        }
-
-        if (attachments.Count == 0)
-        {
-            payment.Add("To find out how to pay it, reply to this email.");
-        }
-
-        payment.Add("");
+                new([fee]),
+                .. shownCodes,
+                new(
+                [
+                    "If you can’t see a QR code under each account name, turn on pictures in your email app "
+                        + "or reply to this email."
+                ])
+            ];
 
         return Create(
             to,
@@ -126,10 +128,7 @@ internal static class BookingEmail
             "approved",
             "Good news! Your booking is approved.",
             payment,
-            "If you have any questions, reply to this email or contact your photographer:") with
-        {
-            Attachments = attachments
-        };
+            "If you have any questions, reply to this email or contact your photographer:");
     }
 
     public static EmailMessage CreateCancellation(
@@ -149,29 +148,37 @@ internal static class BookingEmail
         PhotographerContact photographer,
         string outcome,
         string opening,
-        IReadOnlyList<string> payment,
+        IReadOnlyList<BookingEmailParagraph> payment,
         string invitation)
     {
         var date = DescribeDate(booking.Date);
+        var subject = $"Your booking on {date} is {outcome}";
 
-        List<string> lines =
+        List<BookingEmailParagraph> paragraphs =
         [
-            $"Hello {ToOneLine(booking.CustomerName)},",
-            "",
-            opening,
-            "",
-            $"Date: {date}",
-            $"Time: {DescribeTimes(booking.From, booking.To)}",
-            $"Photographer: {ToOneLine(photographer.Name)}",
-            "",
+            new([$"Hello {ToOneLine(booking.CustomerName)},"]),
+            new([opening]),
+            new(
+            [
+                $"Date: {date}",
+                $"Time: {DescribeTimes(booking.From, booking.To)}",
+                $"Photographer: {ToOneLine(photographer.Name)}"
+            ]),
             .. payment,
-            invitation,
-            ""
+            new([invitation]),
+            new(DescribeContact(photographer)),
+            new(_closing)
         ];
-        AddContact(lines, photographer);
 
-        return new EmailMessage(
-            to, photographer.Email, $"Your booking on {date} is {outcome}", string.Join("\r\n", lines));
+        var text = string.Join("\r\n\r\n", paragraphs.Select(paragraph => string.Join("\r\n", paragraph.Lines)));
+
+        return new EmailMessage(to, photographer.Email, subject, text)
+        {
+            // Plain text says everything unless there is an image to show.
+            Html = paragraphs.Exists(paragraph => paragraph.Image is not null)
+                ? BookingEmailHtml.Create(subject, paragraphs)
+                : null
+        };
     }
 
     private static void AddEventType(List<string> lines, NewBooking booking)
@@ -182,16 +189,16 @@ internal static class BookingEmail
         }
     }
 
-    private static void AddContact(List<string> lines, PhotographerContact photographer)
+    private static List<string> DescribeContact(PhotographerContact photographer)
     {
-        lines.AddRange([ToOneLine(photographer.Name), $"Email: {photographer.Email}"]);
+        List<string> lines = [ToOneLine(photographer.Name), $"Email: {photographer.Email}"];
 
         if (!string.IsNullOrWhiteSpace(photographer.Phone))
         {
             lines.Add($"Phone: {photographer.Phone}");
         }
 
-        lines.AddRange(["", "Thank you,", "Bad Cousins Photography"]);
+        return lines;
     }
 
     private static string DescribeDate(DateOnly date) => date.ToString("dddd d MMMM yyyy", _english);

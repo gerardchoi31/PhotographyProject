@@ -47,7 +47,7 @@ Approving, POST `/Bookings?handler=Approve&token={token}`:
 1. Authorization is the same as for `/Bookings`. `BookingsModel.OnPostApproveAsync` reads the booking ID from the token, or returns 404, takes the photographer ID from the signed-in identity and calls `IPhotographerBookingService.ApproveAsync`.
 2. `PhotographerBookingService` finds the photographer's booking and checks with `TimeProvider` that it has not started.
 3. `PhotographerBookingRepository.ApproveAsync` sets `ApprovedAt` in one update that filters by schedule, photographer, not cancelled and not yet approved, and reports whether a row changed.
-4. If it did, `BookingEmail` writes the email, with the reservation fee and the photographer's QR codes, which were read before the update, and `IEmailSender` sends it. The browser disconnecting stops neither the update nor the email.
+4. If it did, `BookingEmail` writes the email, with the reservation fee and the photographer's QR codes, which were read before the update. With a code, `BookingEmailHtml` also writes an HTML version that shows the images (Owner request). Then `IEmailSender` sends it. The browser disconnecting stops neither the update nor the email.
 5. The page keeps the `BookingEmailResult` in TempData and redirects to `/Bookings`, which shows it, or returns 404.
 
 Cancelling, POST `/CancelBooking/{token}`:
@@ -101,7 +101,7 @@ The site is in English whatever the server's culture is. `Program.cs` gives ever
 | Use case, its interfaces and records | A feature folder in `src/BadCousins.Application`, like `Gallery` |
 | Table mapping | `src/BadCousins.Infrastructure/Persistence/Configurations` (found automatically by `ApplyConfigurationsFromAssembly`) |
 | Repository | `src/BadCousins.Infrastructure/Persistence`, registered in that project's `DependencyInjection.cs` |
-| Email sending | `src/BadCousins.Infrastructure/Emails`; the text of an email belongs to its feature in Application |
+| Email sending | `src/BadCousins.Infrastructure/Emails`; the text and HTML of an email belong to its feature in Application |
 | Page | `src/BadCousins.Web/Pages` |
 | Text format shared by pages | `src/BadCousins.Web/Display` |
 | Text format of a price or event type, shared by pages and emails | `Price` and `EventTypeText` in `src/BadCousins.Application/Booking` |

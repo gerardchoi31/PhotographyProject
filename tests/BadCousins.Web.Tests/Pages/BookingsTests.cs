@@ -43,7 +43,7 @@ public sealed class BookingsTests : IAsyncLifetime
         Assert.Equal("visitor-two@example.com", email.To);
         Assert.Contains("Reservation fee: ₱1,500\r\n", email.Body);
         Assert.Contains($"Account name: Account {FakePhotographer.Second.Id}\r\n", email.Body);
-        Assert.Single(email.Attachments);
+        Assert.Single(email.Html!.Images);
         var approved = await _photographer.GetPageAsync("/Bookings");
         Assert.Contains("Approved: Visitor Two", approved);
         Assert.Contains("<span>Approved 15 June 2026</span>", approved);
