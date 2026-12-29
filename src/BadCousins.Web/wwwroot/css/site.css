@@ -421,3 +421,68 @@ p { margin: 0 0 0.75rem; }
 
     .hour-list li { font-size: 0.875rem; line-height: clamp(1.625rem, 3.6vh, 2.5rem); }
 }
+
+/* Phones and tablets: things to tap are at least 2.75rem high. Below 64rem only, so the wide layout keeps its sizes. */
+@media (width < 64rem) {
+    h1, .booking p, .message p { text-wrap: balance; }
+
+    .button { padding-block: 0.625rem; }
+
+    .booking-form select, .booking-details input, .booking-details select { min-height: 2.75rem; }
+
+    /* The larger area to tap takes no extra room, so names and Book now links stay level. */
+    .gallery-grid figcaption a { margin-block: -0.75rem -0.5rem; padding-block: 0.75rem 0.5rem; }
+
+    /* Level with the fields when it is beside them. */
+    .booking-details > .button { align-self: end; }
+
+    .photographer-nav { row-gap: 0; padding-block: 0; }
+
+    .photographer-nav a, .photographer-nav button, .bookings-list a, .bookings-list button { display: inline-block; padding-block: 0.6875rem; }
+
+    .bookings-status { align-items: center; column-gap: 1.5rem; }
+
+    .site-footer a { padding-block: 0.75rem; }
+
+    .faq summary { padding-block: 0.625rem; }
+
+    /* Centres the last month when it has a row to itself. */
+    .calendar-grid { display: flex; flex-wrap: wrap; gap: 1rem 2rem; }
+
+    .calendar { flex: 1 1 18rem; max-width: 20rem; }
+
+    #times > .button { margin-bottom: 0.75rem; }
+}
+
+/* A phone on its side: the logo leaves room for the page. */
+@media (width < 64rem) and (orientation: landscape) {
+    .hero img { width: auto; height: clamp(9rem, 50vh, 24rem); }
+}
+
+/* Phones held upright. */
+@media (width < 40rem) {
+    .about, .gallery, .faq, .booking, .message { padding-inline: 1rem; }
+
+    .booking-form { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+
+    .booking-form > div { min-width: 0; }
+
+    .booking-form > :has(#photographer), .booking-form > .button { grid-column: 1 / -1; }
+
+    .booking-form select, .booking-actions .button { width: 100%; }
+
+    .booking-form .button { margin-top: 0; }
+
+    .booking-form .field-validation-error { max-width: none; }
+
+    /* Seven dates across the narrowest phones, each wide enough to tap. */
+    .calendar-grid { margin-inline: -0.75rem; }
+
+    .booking-actions > * { flex: 1 1 auto; }
+
+    .booking-popup { padding-inline: 1rem; }
+
+    .photographer-nav { justify-content: space-between; column-gap: 0.5rem; padding-inline: 1rem; font-size: 0.9375rem; }
+
+    .photographer-nav span { flex-basis: 100%; padding-top: 0.5rem; }
+}
