@@ -176,7 +176,7 @@
         @* The button returns to this heading, so a visitor without the script keeps their place. *@
         <section id="times" aria-labelledby="times-heading">
             <h2 id="times-heading">Times</h2>
-            <noscript><p>After choosing a photographer, a date or a from time, select Show times to see what is free.</p></noscript>
+            <noscript><p>After choosing a photographer, a date or a from time, select Show times to see what is free and the photographer’s event types.</p></noscript>
             <button id="show-times" class="button" type="submit" asp-page="/Book" asp-page-handler="Months" asp-route-photographerId="@Model.LockedPhotographerToken" asp-fragment="times" formnovalidate>Show times</button>
 
             <div id="time-notices" role="status">
@@ -246,6 +246,7 @@
             <p id="chosen" class="booking-summary" hidden>
                 <strong id="chosen-time"></strong>
                 <span id="chosen-photographer">@Model.LockedPhotographer?.Name</span>
+                <strong id="chosen-event-type"></strong>
             </p>
             @if (Model.HasDetailsError && Model.ChoiceErrors.Count > 0)
             {
@@ -284,11 +285,24 @@
                            aria-invalid="@Invalid("Phone")" aria-describedby="phone-error" />
                     <span id="phone-error" asp-validation-for="Phone"></span>
                 </div>
-                <div>
-                    <label for="event-type">Event type (optional)</label>
-                    <input id="event-type" asp-for="EventType" type="text" maxlength="@BookingRequest.EventTypeMaxLength"
-                           aria-invalid="@Invalid("EventType")" aria-describedby="event-type-error" />
-                    <span id="event-type-error" asp-validation-for="EventType"></span>
+                @* Each option has its price, so the choice and what it costs show even if the script doesn't run. *@
+                <div id="booking-event-types">
+                    @if (Model.ChosenPhotographer is null)
+                    {
+                        <p>Choose a photographer to see their event types.</p>
+                    }
+                    else if (Model.EventTypes.Count > 0)
+                    {
+                        <label for="event-type">Event type</label>
+                        <select id="event-type" name="EventTypeId" required aria-invalid="@Invalid("EventTypeId")" aria-describedby="event-type-error">
+                            <option value="">Choose an event type</option>
+                            @foreach (var eventType in Model.EventTypes)
+                            {
+                                <option value="@eventType.Id" selected="@(eventType.Id == Model.EventTypeId)">@BookModel.DescribeEventType(eventType)</option>
+                            }
+                        </select>
+                    }
+                    <span id="event-type-error" asp-validation-for="EventTypeId"></span>
                 </div>
             </div>
             <div class="booking-actions">

@@ -52,7 +52,7 @@ public sealed class BookModel(
     public string? Phone { get; set; }
 
     [BindProperty]
-    public string? EventType { get; set; }
+    public int? EventTypeId { get; set; }
 
     public BookingCalendar Calendar { get; private set; } = new([], [], true);
 
@@ -63,6 +63,9 @@ public sealed class BookModel(
 
     /// <summary>The photographer whose taken times are shown.</summary>
     public BookingPhotographer? ChosenPhotographer { get; private set; }
+
+    /// <summary>What the chosen photographer can be booked for.</summary>
+    public IReadOnlyList<BookingEventType> EventTypes { get; private set; } = [];
 
     public BookingPhotographer? LockedPhotographer { get; private set; }
 
@@ -87,6 +90,12 @@ public sealed class BookModel(
     /// <summary>The date whose hours are shown, which can be a fully booked one.</summary>
     public DateOnly? HoursDate => IsChosenDateFree ? Availability.Date : Date;
 
+    /// <summary>The name and the price in pesos, such as "Wedding (₱30,000)", or only the name when there is no price.</summary>
+    public static string DescribeEventType(BookingEventType eventType) =>
+        eventType.Price is { } price
+            ? $"{eventType.Name} (₱{price.ToString(price % 1 == 0 ? "N0" : "N2", CultureInfo.InvariantCulture)})"
+            : eventType.Name;
+
     public Task OnGetAsync(CancellationToken cancellationToken) => ShowMonthsAsync(cancellationToken);
 
     /// <summary>Changes the months shown and keeps what the visitor has entered, without booking.</summary>
@@ -97,7 +106,7 @@ public sealed class BookModel(
         await LoadAsync(cancellationToken);
 
         var errors = await bookings.BookAsync(
-            new BookingRequest(Date, From, To, PhotographerId, FirstName, LastName, Email, Phone, EventType),
+            new BookingRequest(Date, From, To, PhotographerId, FirstName, LastName, Email, Phone, EventTypeId),
             cancellationToken);
 
         if (errors.Count == 0)
@@ -122,6 +131,7 @@ public sealed class BookModel(
 
         // Loaded after the attempt, so a time taken meanwhile is crossed out.
         await ShowAvailabilityAsync(cancellationToken);
+        await ShowEventTypesAsync(cancellationToken);
 
         return Page();
     }
@@ -140,7 +150,13 @@ public sealed class BookModel(
 
         await ShowAvailabilityAsync(cancellationToken);
         AreRequestedTimesAvailable &= areTimesReadable;
+        await ShowEventTypesAsync(cancellationToken);
     }
+
+    private async Task ShowEventTypesAsync(CancellationToken cancellationToken) =>
+        EventTypes = ChosenPhotographer is { } photographer
+            ? await bookings.GetEventTypesAsync(photographer.Id, cancellationToken)
+            : [];
 
     private async Task ShowAvailabilityAsync(CancellationToken cancellationToken)
     {

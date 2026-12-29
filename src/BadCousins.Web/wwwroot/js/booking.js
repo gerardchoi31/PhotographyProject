@@ -1,7 +1,7 @@
-// Shows the hours that are free as soon as a choice changes. The Show times button does the same without it.
+// Shows the hours that are free, and the photographer's event types, as soon as a choice changes. The Show times button does the same without it.
 // Opens the visitor's details in a popup from the Book button. Without it, the details are part of the page.
 const choiceNames = ["PhotographerId", "date", "from", "to"];
-const regionIds = ["date-notices", "booking-dates", "time-notices", "booking-hours"];
+const regionIds = ["date-notices", "booking-dates", "time-notices", "booking-hours", "booking-event-types"];
 
 const form = document.getElementById("booking-form");
 const showTimes = document.getElementById("show-times");
@@ -28,6 +28,8 @@ form.addEventListener("change", event => {
         }
 
         refresh();
+    } else if (event.target.name === "EventTypeId") {
+        describeChoices();
     }
 });
 
@@ -96,7 +98,8 @@ window.addEventListener("pageshow", event => {
 if (popup.open) {
     // Opened by the server for its messages. Only a script can open it over the page.
     popup.close();
-    openPopup(popup.querySelector("[aria-invalid]"));
+    // A photographer without event types has no field for an error about one.
+    openPopup(popup.querySelector("[aria-invalid]") ?? document.getElementById("first-name"));
 }
 
 function startBooking() {
@@ -190,6 +193,9 @@ function describeChoices() {
         if (photographer) {
             document.getElementById("chosen-photographer").textContent = photographer.selectedOptions[0].text;
         }
+
+        const eventType = document.getElementById("event-type");
+        document.getElementById("chosen-event-type").textContent = eventType?.value ? eventType.selectedOptions[0].text : "";
     }
 }
 
@@ -203,7 +209,9 @@ async function refresh() {
 
         if (response.ok) {
             const page = new DOMParser().parseFromString(await response.text(), "text/html");
+            const eventTypeId = document.getElementById("event-type")?.value;
             regionIds.forEach(id => updateRegion(document.getElementById(id), page.getElementById(id)));
+            keepEventType(eventTypeId);
             describeChoices();
 
             if (isMissingShown) {
@@ -232,6 +240,16 @@ function readChoices() {
     }
 
     return choices;
+}
+
+// Chooses it again here, because it can change while a refresh is on its way. Another photographer's list doesn't have it.
+function keepEventType(eventTypeId) {
+    const options = document.getElementById("event-type")?.options ?? [];
+    const kept = [...options].find(option => option.value === eventTypeId);
+
+    if (kept) {
+        kept.selected = true;
+    }
 }
 
 function updateRegion(region, updated) {

@@ -11,6 +11,8 @@ internal sealed class PhotographyDbContext(DbContextOptions<PhotographyDbContext
 
     public DbSet<Schedule> Schedules => Set<Schedule>();
 
+    public DbSet<EventType> EventTypes => Set<EventType>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder) =>
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(PhotographyDbContext).Assembly);
 }

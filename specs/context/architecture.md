@@ -17,13 +17,14 @@ Calendar, `/Book`:
 2. `BookingCalendarService` gets today from `TimeProvider` (the server's local date) and returns a `BookingCalendar`. It does not use the database.
 3. `IBookingService.GetPhotographersAsync` lists the photographers, without the excluded one, through `IBookingRepository`. `BookModel` reads the token in the query string with `LinkTokens` and locks the page to that photographer if they are listed.
 4. `IBookingAvailabilityService.GetAvailabilityAsync` loads the photographer's `TakenTime` records for all the months in one query, through `IBookingRepository`, and returns the fully booked dates and the state of each hour. The hourly times come from `IBookingTimeService`.
-5. `Book.cshtml` renders one form with the selectors, a table for each month, the From and To hours and a `<dialog>` with the customer fields.
-6. When a photographer, date or time is picked, `wwwroot/js/booking.js` posts the choices to `?handler=Months` and replaces the calendars and hours with those in the response. It also opens the dialog when Book is pressed.
+5. `IBookingService.GetEventTypesAsync` lists the chosen photographer's event types and prices, through `IBookingRepository`.
+6. `Book.cshtml` renders one form with the selectors, a table for each month, the From and To hours and a `<dialog>` with the customer fields and event types.
+7. When a photographer, date or time is picked, `wwwroot/js/booking.js` posts the choices to `?handler=Months` and replaces the calendars, hours and event types with those in the response. It also opens the dialog when Book is pressed.
 
 Booking, POST `/Book`:
 
 1. `BookModel.OnPostAsync` uses the photographer from the token in the address if they are listed, otherwise the one in the form, and passes a `BookingRequest` to `IBookingService.BookAsync`.
-2. `BookingService` checks every field. With errors it returns them and saves nothing.
+2. `BookingService` checks every field, and takes the event type's name from the database. With errors it returns them and saves nothing.
 3. `BookingRepository.TryAddAsync` checks for an overlap and adds the customer and schedule in one serializable transaction, run through the EF Core execution strategy.
 4. The page shows the errors with the availability loaded again, or redirects to `/BookingConfirmed`.
 

@@ -1,4 +1,5 @@
 using System.Globalization;
+using BadCousins.Web.Links;
 using BadCousins.Web.Tests.Fakes;
 
 namespace BadCousins.Web.Tests;
@@ -35,6 +36,23 @@ public sealed class CultureTests : IDisposable
         await AssertBookingIsSavedAsync(_site.CreateVisitor(acceptLanguage: "th-TH"));
     }
 
+    [Theory]
+    [InlineData("th-TH")]
+    [InlineData("ar-SA")]
+    [InlineData("fa-IR")]
+    [InlineData("de-DE")]
+    public async Task Prices_look_the_same_whatever_the_servers_culture_is(string culture)
+    {
+        CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(culture);
+        var visitor = _site.CreateVisitor();
+
+        var page = await visitor.GetPageAsync(
+            $"/Book?photographerId={_site.Links.Create(LinkKind.Photographer, FakePhotographer.Second.Id)}");
+
+        Assert.Contains(">Wedding (₱30,000)</option>", page);
+        Assert.Contains(">Baptism (₱1,234.50)</option>", page);
+    }
+
     private async Task AssertBookingIsSavedAsync(Visitor visitor)
     {
         var page = await visitor.GetPageAsync("/Book");
@@ -48,7 +66,8 @@ public sealed class CultureTests : IDisposable
             ("to", "12:00"),
             ("FirstName", "Test"),
             ("LastName", "Visitor"),
-            ("Email", "visitor@example.com"));
+            ("Email", "visitor@example.com"),
+            ("EventTypeId", $"{FakeEventType.Wedding.Id}"));
 
         Visitor.AssertRedirect("/BookingConfirmed", response);
         var booking = Assert.Single(_site.NewBookings.Saved);

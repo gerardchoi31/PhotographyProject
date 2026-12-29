@@ -117,7 +117,7 @@ p { margin: 0 0 0.75rem; }
 
 .booking-form label { display: block; font-weight: 600; }
 
-.booking-form select, .booking-details input {
+.booking-form select, .booking-details input, .booking-details select {
     padding: 0.375rem 0.75rem;
     border: 1px solid var(--muted);
     border-radius: 0.5rem;
@@ -126,7 +126,7 @@ p { margin: 0 0 0.75rem; }
     font: inherit;
 }
 
-.booking-form select:focus-visible, .booking-details input:focus-visible { outline: 3px solid var(--copper); outline-offset: 3px; }
+.booking-form select:focus-visible, .booking-details input:focus-visible, .booking-details select:focus-visible { outline: 3px solid var(--copper); outline-offset: 3px; }
 
 .booking button.button, .booking-actions .button { border: 0; font: inherit; font-weight: 600; cursor: pointer; }
 
@@ -145,7 +145,7 @@ p { margin: 0 0 0.75rem; }
 
 .booking-details label { display: block; font-weight: 600; }
 
-.booking-details input { width: 100%; }
+.booking-details input, .booking-details select { width: 100%; }
 
 /* The browser centres it and keeps it inside the window, where it scrolls. */
 .booking-popup {

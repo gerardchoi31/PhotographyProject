@@ -21,7 +21,7 @@ Defined in `create_tables.sql`. How to change it is in `CLAUDE.md`. All primary 
 - `Photographers.FacebookAccount` (`NVARCHAR(255)`) holds the address of the photographer's Facebook page, and is null until one is entered. (Owner request)
 - `Photographers.Location` (`NVARCHAR(255)`) holds the photographer's location, and is null until one is entered. Only the home page shows it. (Owner request)
 - Each customer belongs to exactly one photographer.
-- `Customers.EventType` (`NVARCHAR(100)`) holds the event type the visitor typed on the booking form, and is null when left blank. (Owner request)
+- `Customers.EventType` (`NVARCHAR(100)`) holds the name of the event type chosen on the booking form, and is null when the photographer has none to choose from. Older rows hold what the visitor typed. (Owner request)
 - Foreign keys do not cascade, so a photographer or customer with related rows cannot be deleted.
 - `ScheduleEndTime` must be after `ScheduleTime` (`CK_Schedules_ScheduleEndTime`). (Owner request)
 - `Schedules.CancelledAt` (`DATETIME2(0)`) is null until the booking is cancelled, then holds the site server's local time. The row is kept. (Owner request)
@@ -44,7 +44,9 @@ Defined in `create_tables.sql`. How to change it is in `CLAUDE.md`. All primary 
 - `Picture`: ID, photographer, title and image data. `FilePath` and `UploadedAt` are not mapped.
 - `Customer`: every column.
 - `Schedule`: every column except `Location` and `Notes`.
-- `Portfolio`, `Questions`, `EventType` and `Rates` have no entity, and the site does not use them yet.
+- `EventType`: every column, with its `Rate`. The site only reads it.
+- `Rate` (`Rates`): every column. Its foreign key covers both the event type and the photographer, as in the database. The site only reads it.
+- `Portfolio` and `Questions` have no entity, and the site does not use them yet.
 
 ## Known gaps
 
@@ -52,7 +54,8 @@ Defined in `create_tables.sql`. How to change it is in `CLAUDE.md`. All primary 
 - The database allows overlapping schedules. The booking form refuses them, ignoring cancelled ones; rows added another way are not checked.
 - A picture can have neither `FilePath` nor `ImageData`.
 - Pictures are not linked to a portfolio.
-- `Customers.EventType` is free text and is not linked to the `EventType` table.
+- `Customers.EventType` is a copy of the name and is not linked to the `EventType` table, so renaming an event type does not change earlier bookings.
+- No column holds the price a customer saw when booking. A later change to `Rates` leaves no record of it.
 - There is no table for customers’ answers to `Questions`.
 - No test checks the EF mapping against the real database.
 

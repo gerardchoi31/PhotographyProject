@@ -24,6 +24,20 @@ internal static partial class Html
     public static string GetFormAddress(string page) =>
         Assert.Single(FormPattern().Matches(page)).Groups[1].Value;
 
+    /// <summary>Returns the text of each option in the page's selector with this ID, in order.</summary>
+    public static IReadOnlyList<string> GetOptions(string page, string selectorId) =>
+        OptionPattern().Matches(GetSelector(page, selectorId)).Select(match => match.Groups[1].Value).ToList();
+
+    /// <summary>Fails the test unless the page has exactly one selector with this ID.</summary>
+    public static string GetSelector(string page, string selectorId) =>
+        Assert.Single(SelectorPattern().Matches(page), match => match.Groups[1].Value == selectorId).Value;
+
+    [GeneratedRegex("<select id=\"([^\"]*)\".*?</select>", RegexOptions.Singleline)]
+    private static partial Regex SelectorPattern();
+
+    [GeneratedRegex("<option[^>]*>([^<]*)</option>")]
+    private static partial Regex OptionPattern();
+
     [GeneratedRegex($"name=\"{AntiforgeryField}\"[^>]* value=\"([^\"]+)\"")]
     private static partial Regex AntiforgeryPattern();
 
