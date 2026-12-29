@@ -4,7 +4,13 @@
 @using Microsoft.AspNetCore.Mvc.ModelBinding
 @model BookModel
 @{
-    ViewData["Title"] = "Book a shoot | Bad Cousins Photography";
+    var title = Model.LockedPhotographer is { } photographerInLink ? $"Book a shoot with {photographerInLink.Name}" : "Book a shoot";
+    ViewData["Title"] = title + " | Bad Cousins Photography";
+    ViewData["Description"] = "Choose a date and a time for your shoot with Bad Cousins Photography.";
+    ViewData["Address"] = Url.Page("/Book", pageHandler: null, values: null);
+    ViewData["SharedAddress"] = Model.LockedPhotographerToken is { } token
+        ? Url.Page("/Book", new { photographerId = token })
+        : null;
 
     // The site is in English whatever the server's culture is.
     var english = CultureInfo.InvariantCulture;

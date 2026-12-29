@@ -1,0 +1,24 @@
+@* What search engines and shared links show. A page is listed only when it sets a Description and its Address.
+   SharedAddress is for a page whose shared link must keep more than the address search engines should list. *@
+@if (ViewData["Description"] is string description && ViewData["Address"] is string address)
+{
+    // Other sites need whole addresses.
+    var site = $"{Context.Request.Scheme}://{Context.Request.Host}";
+
+    <meta name="description" content="@description" />
+    <link rel="canonical" href="@(site + address)" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Bad Cousins Photography" />
+    <meta property="og:title" content="@ViewData["Title"]" />
+    <meta property="og:description" content="@description" />
+    <meta property="og:url" content="@(site + (ViewData["SharedAddress"] ?? address))" />
+    <meta property="og:image" content="@(site + Url.Content("~/images/bad-cousins-logo.jpg"))" />
+    <meta property="og:image:width" content="1024" />
+    <meta property="og:image:height" content="1024" />
+    <meta property="og:image:alt" content="Bad Cousins Photography" />
+    <meta name="twitter:card" content="summary_large_image" />
+}
+else
+{
+    <meta name="robots" content="noindex" />
+}
