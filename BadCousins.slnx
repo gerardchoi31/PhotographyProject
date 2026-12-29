@@ -7,6 +7,7 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/BadCousins.Application.Tests/BadCousins.Application.Tests.csproj" />
+    <Project Path="tests/BadCousins.Infrastructure.Tests/BadCousins.Infrastructure.Tests.csproj" />
     <Project Path="tests/BadCousins.Web.Tests/BadCousins.Web.Tests.csproj" />
   </Folder>
 </Solution>

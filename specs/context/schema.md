@@ -57,7 +57,7 @@ Defined in `create_tables.sql`. How to change it is in `CLAUDE.md`. All primary 
 - `Customers.EventType` is a copy of the name and is not linked to the `EventType` table, so renaming an event type does not change earlier bookings.
 - No column holds the price a customer saw when booking. A later change to `Rates` leaves no record of it.
 - There is no table for customers’ answers to `Questions`.
-- No test checks the EF mapping against the real database.
+- The tests check the EF mapping against `create_tables.sql`, not the real database, so they do not notice when the two differ.
 
 ## Open questions
 
