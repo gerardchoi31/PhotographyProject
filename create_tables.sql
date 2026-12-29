@@ -74,5 +74,41 @@ CREATE TABLE dbo.Portfolio (
         FOREIGN KEY (PhotographerID) REFERENCES dbo.Photographers (PhotographerID)
 );
 
+CREATE TABLE dbo.Questions (
+    QuestionID   INT IDENTITY(1,1) NOT NULL,
+    QuestionText NVARCHAR(500)     NOT NULL,
+    DisplayOrder INT               NOT NULL
+        CONSTRAINT DF_Questions_DisplayOrder DEFAULT 0,
+    IsRequired   BIT               NOT NULL
+        CONSTRAINT DF_Questions_IsRequired DEFAULT 0,
+    CONSTRAINT PK_Questions PRIMARY KEY (QuestionID)
+);
+
+CREATE TABLE dbo.EventType (
+    EventTypeID    INT IDENTITY(1,1) NOT NULL,
+    PhotographerID INT               NOT NULL,
+    Name           NVARCHAR(100)     NOT NULL,
+    CONSTRAINT PK_EventType PRIMARY KEY (EventTypeID),
+    CONSTRAINT UQ_EventType_PhotographerID_Name UNIQUE (PhotographerID, Name),
+    -- Lets Rates check that an event type belongs to the same photographer.
+    CONSTRAINT UQ_EventType_EventTypeID_PhotographerID UNIQUE (EventTypeID, PhotographerID),
+    CONSTRAINT FK_EventType_Photographers
+        FOREIGN KEY (PhotographerID) REFERENCES dbo.Photographers (PhotographerID)
+);
+
+CREATE TABLE dbo.Rates (
+    RateID         INT IDENTITY(1,1) NOT NULL,
+    PhotographerID INT               NOT NULL,
+    EventTypeID    INT               NOT NULL,
+    Price          DECIMAL(10,2)     NOT NULL,
+    CONSTRAINT PK_Rates PRIMARY KEY (RateID),
+    CONSTRAINT UQ_Rates_EventTypeID UNIQUE (EventTypeID),
+    CONSTRAINT CK_Rates_Price CHECK (Price >= 0),
+    CONSTRAINT FK_Rates_Photographers
+        FOREIGN KEY (PhotographerID) REFERENCES dbo.Photographers (PhotographerID),
+    CONSTRAINT FK_Rates_EventType
+        FOREIGN KEY (EventTypeID, PhotographerID) REFERENCES dbo.EventType (EventTypeID, PhotographerID)
+);
+
 COMMIT TRANSACTION;
 GO

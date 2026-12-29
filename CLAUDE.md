@@ -58,8 +58,11 @@ Database `Photography_Project` on the local default SQL Server instance, using W
 | `Schedules` | `CustomerID`, `PhotographerID` (date, start time and end time are separate columns) |
 | `Pictures` | `PhotographerID` |
 | `Portfolio` | `PhotographerID` |
+| `Questions` | none |
+| `EventType` | `PhotographerID` |
+| `Rates` | `PhotographerID`, `EventTypeID` |
 
-All except `Portfolio` are mapped in EF.
+All except `Portfolio`, `Questions`, `EventType` and `Rates` are mapped in EF.
 
 ## Behaviour to know about
 

@@ -9,6 +9,9 @@ Defined in `create_tables.sql`. How to change it is in `CLAUDE.md`. All primary 
 | `Schedules` | `ScheduleID`, `CustomerID`, `PhotographerID`, `ScheduleDate`, `ScheduleTime`, `ScheduleEndTime` | `Location`, `Notes`, `CancelledAt`, `ApprovedAt` |
 | `Pictures` | `PictureID`, `PhotographerID`, `UploadedAt` | `Title`, `FilePath`, `ImageData` |
 | `Portfolio` | `PortfolioID`, `PhotographerID`, `Title` | `Description` |
+| `Questions` | `QuestionID`, `QuestionText`, `DisplayOrder`, `IsRequired` | none |
+| `EventType` | `EventTypeID`, `PhotographerID`, `Name` | none |
+| `Rates` | `RateID`, `PhotographerID`, `EventTypeID`, `Price` | none |
 
 ## Rules
 
@@ -24,6 +27,10 @@ Defined in `create_tables.sql`. How to change it is in `CLAUDE.md`. All primary 
 - `Schedules.CancelledAt` (`DATETIME2(0)`) is null until the booking is cancelled, then holds the site server's local time. The row is kept. (Owner request)
 - `Schedules.ApprovedAt` (`DATETIME2(0)`) is null until the photographer approves the booking, then holds the site server's local time. A cancelled booking keeps it.
 - `Pictures.UploadedAt` defaults to the server's local time (`SYSDATETIME()`).
+- `Questions` holds what a customer is asked when booking (Owner request). `DisplayOrder` and `IsRequired` default to 0. It is not linked to a photographer.
+- Each event type belongs to one photographer (Owner request), who cannot have the same name twice (`UQ_EventType_PhotographerID_Name`).
+- `Rates.Price` (`DECIMAL(10,2)`) is a fixed price for an event of that type, however long it is (Owner request). It cannot be negative (`CK_Rates_Price`), and each event type has at most one (`UQ_Rates_EventTypeID`).
+- A rate and its event type must have the same photographer: `FK_Rates_EventType` covers both columns, using `UQ_EventType_EventTypeID_PhotographerID`.
 
 ## Deliberate choices
 
@@ -37,7 +44,7 @@ Defined in `create_tables.sql`. How to change it is in `CLAUDE.md`. All primary 
 - `Picture`: ID, photographer, title and image data. `FilePath` and `UploadedAt` are not mapped.
 - `Customer`: every column.
 - `Schedule`: every column except `Location` and `Notes`.
-- `Portfolio` has no entity.
+- `Portfolio`, `Questions`, `EventType` and `Rates` have no entity, and the site does not use them yet.
 
 ## Known gaps
 
@@ -45,6 +52,8 @@ Defined in `create_tables.sql`. How to change it is in `CLAUDE.md`. All primary 
 - The database allows overlapping schedules. The booking form refuses them, ignoring cancelled ones; rows added another way are not checked.
 - A picture can have neither `FilePath` nor `ImageData`.
 - Pictures are not linked to a portfolio.
+- `Customers.EventType` is free text and is not linked to the `EventType` table.
+- There is no table for customers’ answers to `Questions`.
 - No test checks the EF mapping against the real database.
 
 ## Open questions
