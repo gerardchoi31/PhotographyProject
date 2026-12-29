@@ -298,7 +298,7 @@
                             <option value="">Choose an event type</option>
                             @foreach (var eventType in Model.EventTypes)
                             {
-                                <option value="@eventType.Id" selected="@(eventType.Id == Model.EventTypeId)">@BookModel.DescribeEventType(eventType)</option>
+                                <option value="@eventType.Id" selected="@(eventType.Id == Model.EventTypeId)">@EventTypeText.Describe(eventType.Name, eventType.Price)</option>
                             }
                         </select>
                     }

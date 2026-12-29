@@ -10,5 +10,6 @@ public sealed class Schedule
     public TimeOnly EndTime { get; init; }
     public DateTime? CancelledAt { get; init; }
     public DateTime? ApprovedAt { get; init; }
+    public decimal? Price { get; init; }
     public Customer? Customer { get; init; }
 }

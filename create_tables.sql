@@ -43,8 +43,10 @@ CREATE TABLE dbo.Schedules (
     Notes           NVARCHAR(500)     NULL,
     CancelledAt     DATETIME2(0)      NULL,
     ApprovedAt      DATETIME2(0)      NULL,
+    Price           DECIMAL(10,2)     NULL,
     CONSTRAINT PK_Schedules PRIMARY KEY (ScheduleID),
     CONSTRAINT CK_Schedules_ScheduleEndTime CHECK (ScheduleEndTime > ScheduleTime),
+    CONSTRAINT CK_Schedules_Price CHECK (Price >= 0),
     CONSTRAINT FK_Schedules_Customers
         FOREIGN KEY (CustomerID) REFERENCES dbo.Customers (CustomerID),
     CONSTRAINT FK_Schedules_Photographers

@@ -1,6 +1,5 @@
 using System.Globalization;
 using BadCousins.Application.Booking;
-using BadCousins.Web.Display;
 using BadCousins.Web.Limits;
 using BadCousins.Web.Links;
 using Microsoft.AspNetCore.Mvc;
@@ -97,12 +96,6 @@ public sealed class BookModel(
     /// <summary>The date whose hours are shown, which can be a fully booked one.</summary>
     public DateOnly? HoursDate => IsChosenDateFree ? Availability.Date : Date;
 
-    /// <summary>The name and the price in pesos, such as "Wedding (₱30,000)", or only the name when there is no price.</summary>
-    public static string DescribeEventType(BookingEventType eventType) =>
-        eventType.Price is { } price
-            ? $"{eventType.Name} ({Price.Describe(price)})"
-            : eventType.Name;
-
     public Task OnGetAsync(CancellationToken cancellationToken) => ShowMonthsAsync(cancellationToken);
 
     /// <summary>Changes the months shown and keeps what the visitor has entered, without booking.</summary>
@@ -116,10 +109,13 @@ public sealed class BookModel(
 
         var errors = result.Errors;
 
-        if (errors.Count == 0)
+        if (result.Booking is { } booking)
         {
             // Kept in TempData, an encrypted cookie, so the address shows nothing about the booking.
             TempData[BookingConfirmedModel.SummaryKey] = DescribeBooking();
+            TempData[BookingConfirmedModel.EventTypeKey] = booking.EventType is { } eventType
+                ? EventTypeText.Describe(eventType, booking.Price)
+                : null;
             TempData[BookingConfirmedModel.IsEmailedKey] = result.IsCustomerEmailed;
             return RedirectToPage("/BookingConfirmed");
         }
@@ -150,7 +146,7 @@ public sealed class BookModel(
 
         if (!limit.TryTake(address))
         {
-            return new([_limitReached], IsCustomerEmailed: false);
+            return new(null, [_limitReached], IsCustomerEmailed: false);
         }
 
         var isSaved = false;
@@ -160,7 +156,7 @@ public sealed class BookModel(
             var result = await bookings.BookAsync(
                 new BookingRequest(Date, From, To, PhotographerId, FirstName, LastName, Email, Phone, EventTypeId),
                 cancellationToken);
-            isSaved = result.Errors.Count == 0;
+            isSaved = result.Booking is not null;
             return result;
         }
         finally

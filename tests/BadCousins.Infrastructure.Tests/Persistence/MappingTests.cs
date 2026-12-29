@@ -63,7 +63,7 @@ public sealed class MappingTests(DatabaseFixture fixture) : IAsyncLifetime
             "First", "Last", "first@example.com", "555-0100", "facebook text", "Example City", "made-up hash", true);
         var bookingId = await _rows.AddBookingAsync(
             photographerId, new(2031, 5, 10), new(9, 0), new(11, 0), new(2031, 4, 2, 9, 45, 30),
-            new(2031, 4, 1, 8, 30, 15), "Example", "Visitor", "visitor@example.com", "555-0101", "Baptism");
+            new(2031, 4, 1, 8, 30, 15), "Example", "Visitor", "visitor@example.com", "555-0101", "Baptism", 2345.75m);
         var eventTypeId = await _rows.AddEventTypeAsync(photographerId, "Wedding");
         var rateId = await _rows.AddRateAsync(photographerId, eventTypeId, 1234.50m);
         var pictureId = await _rows.AddPictureAsync(photographerId, [1, 2, 3], "Example title");
@@ -97,7 +97,7 @@ public sealed class MappingTests(DatabaseFixture fixture) : IAsyncLifetime
             {
                 Id = bookingId, CustomerId = schedule.CustomerId, PhotographerId = photographerId,
                 Date = new(2031, 5, 10), StartTime = new(9, 0), EndTime = new(11, 0),
-                CancelledAt = new(2031, 4, 2, 9, 45, 30), ApprovedAt = new(2031, 4, 1, 8, 30, 15)
+                CancelledAt = new(2031, 4, 2, 9, 45, 30), ApprovedAt = new(2031, 4, 1, 8, 30, 15), Price = 2345.75m
             },
             schedule,
             strict: true);

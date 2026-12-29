@@ -1,6 +1,6 @@
 namespace BadCousins.Application.Booking;
 
-/// <summary>A checked booking, ready to save.</summary>
+/// <summary>A checked booking, ready to save. Price is in Philippine pesos, or null when the event type has none.</summary>
 public sealed record NewBooking(
     DateOnly Date,
     TimeOnly From,
@@ -10,4 +10,5 @@ public sealed record NewBooking(
     string LastName,
     string Email,
     string? Phone,
-    string? EventType);
+    string? EventType,
+    decimal? Price);

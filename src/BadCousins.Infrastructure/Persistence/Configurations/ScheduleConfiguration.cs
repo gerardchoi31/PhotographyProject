@@ -17,6 +17,7 @@ internal sealed class ScheduleConfiguration : IEntityTypeConfiguration<Schedule>
         builder.Property(s => s.EndTime).HasColumnName("ScheduleEndTime").HasPrecision(0);
         builder.Property(s => s.CancelledAt).HasPrecision(0);
         builder.Property(s => s.ApprovedAt).HasPrecision(0);
+        builder.Property(s => s.Price).HasPrecision(10, 2);
         builder.HasOne(s => s.Customer).WithMany().HasForeignKey(s => s.CustomerId);
     }
 }

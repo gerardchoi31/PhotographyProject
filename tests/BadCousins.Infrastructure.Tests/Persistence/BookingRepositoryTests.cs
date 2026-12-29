@@ -85,24 +85,26 @@ public sealed class BookingRepositoryTests(DatabaseFixture fixture) : IAsyncLife
     public async Task TryAdd_saves_the_customer_and_schedule_together()
     {
         var booking = new NewBooking(
-            _date, new(10, 0), new(12, 0), _photographer, "Example", "Visitor", "visitor@example.com", "555-0100", "Wedding");
+            _date, new(10, 0), new(12, 0), _photographer, "Example", "Visitor", "visitor@example.com", "555-0100", "Wedding",
+            1234.50m);
 
         Assert.True(await Repository.TryAddAsync(booking, CancellationToken.None));
 
         Assert.Equal(
             new SavedBooking(
                 _photographer, _photographer, _date, new(10, 0), new(12, 0), "Example", "Visitor",
-                "visitor@example.com", "555-0100", "Wedding", CancelledAt: null, ApprovedAt: null),
+                "visitor@example.com", "555-0100", "Wedding", CancelledAt: null, ApprovedAt: null, Price: 1234.50m),
             await _rows.GetBookingAsync(Assert.Single(await _rows.ListBookingIdsAsync())));
         Assert.Equal(1, await _rows.CountCustomersAsync());
     }
 
     [Fact]
-    public async Task TryAdd_saves_no_phone_or_event_type_when_there_is_none()
+    public async Task TryAdd_saves_no_phone_event_type_or_price_when_there_is_none()
     {
         Assert.True(await Repository.TryAddAsync(CreateBooking(_photographer, _date, 10, 12), CancellationToken.None));
 
         var saved = await _rows.GetBookingAsync(Assert.Single(await _rows.ListBookingIdsAsync()));
+        Assert.Null(saved.Price);
         Assert.Null(saved.Phone);
         Assert.Null(saved.EventType);
     }
@@ -178,7 +180,7 @@ public sealed class BookingRepositoryTests(DatabaseFixture fixture) : IAsyncLife
         scope.ServiceProvider.GetRequiredService<IBookingRepository>();
 
     private static NewBooking CreateBooking(int photographerId, DateOnly date, int from, int to) =>
-        new(date, new(from, 0), new(to, 0), photographerId, "Test", "Visitor", "visitor@example.com", null, null);
+        new(date, new(from, 0), new(to, 0), photographerId, "Test", "Visitor", "visitor@example.com", null, null, null);
 
     private Task<int> AddAsync(int photographerId, DateOnly date, int from, int to, DateTime? cancelledAt = null) =>
         _rows.AddBookingAsync(photographerId, date, new(from, 0), new(to, 0), cancelledAt);

@@ -36,15 +36,16 @@ internal sealed class TestRows(TestDatabase database)
         string lastName = "Customer",
         string? email = null,
         string? phone = null,
-        string? eventType = null) =>
+        string? eventType = null,
+        decimal? price = null) =>
         ReadOneAsync<int>(
             $"""
             INSERT INTO dbo.Customers (PhotographerID, FirstName, LastName, Email, Phone, EventType)
             VALUES ({photographerId}, {firstName}, {lastName}, {email}, {phone}, {eventType});
             INSERT INTO dbo.Schedules
-                (CustomerID, PhotographerID, ScheduleDate, ScheduleTime, ScheduleEndTime, CancelledAt, ApprovedAt)
+                (CustomerID, PhotographerID, ScheduleDate, ScheduleTime, ScheduleEndTime, CancelledAt, ApprovedAt, Price)
             OUTPUT INSERTED.ScheduleID AS Value
-            VALUES (SCOPE_IDENTITY(), {photographerId}, {date}, {from}, {to}, {cancelledAt}, {approvedAt});
+            VALUES (SCOPE_IDENTITY(), {photographerId}, {date}, {from}, {to}, {cancelledAt}, {approvedAt}, {price});
             """);
 
     public Task<int> AddEventTypeAsync(int photographerId, string name) =>
@@ -81,7 +82,7 @@ internal sealed class TestRows(TestDatabase database)
             $"""
             SELECT s.PhotographerID AS PhotographerId, c.PhotographerID AS CustomerPhotographerId,
                 s.ScheduleDate AS Date, s.ScheduleTime AS [From], s.ScheduleEndTime AS [To],
-                c.FirstName, c.LastName, c.Email, c.Phone, c.EventType, s.CancelledAt, s.ApprovedAt
+                c.FirstName, c.LastName, c.Email, c.Phone, c.EventType, s.CancelledAt, s.ApprovedAt, s.Price
             FROM dbo.Schedules s
             JOIN dbo.Customers c ON c.CustomerID = s.CustomerID
             WHERE s.ScheduleID = {bookingId}

@@ -92,16 +92,18 @@ public sealed class PhotographerBookingRepositoryTests(DatabaseFixture fixture) 
     {
         var id = await _rows.AddBookingAsync(
             _photographer, _date, new(9, 0), new(11, 0), cancelledAt: _later, approvedAt: _earlier,
-            firstName: "Example", lastName: "Visitor", email: "visitor@example.com", phone: "555-0100");
+            firstName: "Example", lastName: "Visitor", email: "visitor@example.com", phone: "555-0100",
+            eventType: "Wedding", price: 1234.50m);
         var withoutContact = await AddAsync(_photographer, _date, 14);
 
         Assert.Equal(
             new PhotographerBooking(
-                id, _date, new(9, 0), new(11, 0), "Example Visitor", "visitor@example.com", "555-0100", _later, _earlier),
+                id, _date, new(9, 0), new(11, 0), "Example Visitor", "visitor@example.com", "555-0100", _later, _earlier,
+                "Wedding", 1234.50m),
             await Repository.FindAsync(_photographer, id, CancellationToken.None));
         Assert.Equal(
             new PhotographerBooking(
-                withoutContact, _date, new(14, 0), new(15, 0), "Test Customer", null, null, null, null),
+                withoutContact, _date, new(14, 0), new(15, 0), "Test Customer", null, null, null, null, null, null),
             await Repository.FindAsync(_photographer, withoutContact, CancellationToken.None));
     }
 

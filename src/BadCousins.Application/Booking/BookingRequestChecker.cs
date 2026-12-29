@@ -35,7 +35,7 @@ internal sealed class BookingRequestChecker(
 
         var booking = new NewBooking(
             entered.Date!.Value, entered.From!.Value, entered.To!.Value, entered.PhotographerId!.Value,
-            entered.FirstName!, entered.LastName!, entered.Email!, entered.Phone, eventType?.Name);
+            entered.FirstName!, entered.LastName!, entered.Email!, entered.Phone, eventType?.Name, eventType?.Price);
 
         return new(booking, []);
     }

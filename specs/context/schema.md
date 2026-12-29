@@ -6,7 +6,7 @@ Defined in `create_tables.sql`. How to change it is in `CLAUDE.md`. All primary 
 |---|---|---|
 | `Photographers` | `PhotographerID`, `FirstName`, `LastName`, `Email`, `MustChangePassword` | `Phone`, `FacebookAccount`, `Location`, `PasswordHash` |
 | `Customers` | `CustomerID`, `PhotographerID`, `FirstName`, `LastName` | `Email`, `Phone`, `EventType` |
-| `Schedules` | `ScheduleID`, `CustomerID`, `PhotographerID`, `ScheduleDate`, `ScheduleTime`, `ScheduleEndTime` | `Location`, `Notes`, `CancelledAt`, `ApprovedAt` |
+| `Schedules` | `ScheduleID`, `CustomerID`, `PhotographerID`, `ScheduleDate`, `ScheduleTime`, `ScheduleEndTime` | `Location`, `Notes`, `CancelledAt`, `ApprovedAt`, `Price` |
 | `Pictures` | `PictureID`, `PhotographerID`, `UploadedAt` | `Title`, `FilePath`, `ImageData` |
 | `Portfolio` | `PortfolioID`, `PhotographerID`, `Title` | `Description` |
 | `Questions` | `QuestionID`, `QuestionText`, `DisplayOrder`, `IsRequired` | none |
@@ -26,6 +26,7 @@ Defined in `create_tables.sql`. How to change it is in `CLAUDE.md`. All primary 
 - `ScheduleEndTime` must be after `ScheduleTime` (`CK_Schedules_ScheduleEndTime`). (Owner request)
 - `Schedules.CancelledAt` (`DATETIME2(0)`) is null until the booking is cancelled, then holds the site server's local time. The row is kept. (Owner request)
 - `Schedules.ApprovedAt` (`DATETIME2(0)`) is null until the photographer approves the booking, then holds the site server's local time. A cancelled booking keeps it.
+- `Schedules.Price` (`DECIMAL(10,2)`) is the price of the event type when the booking was made, in Philippine pesos. A later change to `Rates` does not change it (Owner request). It is null when the event type had no price, and for bookings made before the column was added. It cannot be negative (`CK_Schedules_Price`).
 - `Pictures.UploadedAt` defaults to the server's local time (`SYSDATETIME()`).
 - `Questions` holds what a customer is asked when booking (Owner request). `DisplayOrder` and `IsRequired` default to 0. It is not linked to a photographer.
 - Each event type belongs to one photographer (Owner request), who cannot have the same name twice (`UQ_EventType_PhotographerID_Name`).
@@ -55,7 +56,6 @@ Defined in `create_tables.sql`. How to change it is in `CLAUDE.md`. All primary 
 - A picture can have neither `FilePath` nor `ImageData`.
 - Pictures are not linked to a portfolio.
 - `Customers.EventType` is a copy of the name and is not linked to the `EventType` table, so renaming an event type does not change earlier bookings.
-- No column holds the price a customer saw when booking. A later change to `Rates` leaves no record of it.
 - There is no table for customers’ answers to `Questions`.
 - The tests check the EF mapping against `create_tables.sql`, not the real database, so they do not notice when the two differ.
 

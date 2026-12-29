@@ -68,6 +68,17 @@ public sealed class TableRulesTests(DatabaseFixture fixture) : IAsyncLifetime
             "CK_Schedules_ScheduleEndTime",
             () => _rows.AddBookingAsync(_photographer, new(2031, 5, 10), new(10, 0), new(endHour, 0)));
 
+    [Fact]
+    public async Task Schedule_is_refused_only_when_the_price_is_negative()
+    {
+        Task<int> AddAsync(decimal? price) =>
+            _rows.AddBookingAsync(_photographer, new(2031, 5, 10), new(9, 0), new(10, 0), price: price);
+
+        await AssertRefusedAsync("CK_Schedules_Price", () => AddAsync(-0.01m));
+        await AddAsync(0m);
+        await AddAsync(null);
+    }
+
     private static async Task AssertRefusedAsync(string rule, Func<Task> add) =>
         Assert.Contains($"\"{rule}\"", (await Assert.ThrowsAsync<SqlException>(add)).Message.Replace('\'', '"'));
 }

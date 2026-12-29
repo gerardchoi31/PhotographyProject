@@ -103,7 +103,8 @@ The site is in English whatever the server's culture is. `Program.cs` gives ever
 | Repository | `src/BadCousins.Infrastructure/Persistence`, registered in that project's `DependencyInjection.cs` |
 | Email sending | `src/BadCousins.Infrastructure/Emails`; the text of an email belongs to its feature in Application |
 | Page | `src/BadCousins.Web/Pages` |
-| Text format shared by pages, such as a price | `src/BadCousins.Web/Display` |
+| Text format shared by pages | `src/BadCousins.Web/Display` |
+| Text format of a price or event type, shared by pages and emails | `Price` and `EventTypeText` in `src/BadCousins.Application/Booking` |
 | Script for a page | `src/BadCousins.Web/wwwroot/js`, loaded by that page; the page must work without it |
 | Non-page route | `src/BadCousins.Web/Endpoints`, mapped in `Program.cs` |
 | Another kind of ID in an address | `LinkKind` in `src/BadCousins.Web/Links` |

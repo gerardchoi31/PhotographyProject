@@ -225,6 +225,8 @@ public sealed class PhotographerBookingEmailTests
             "visitor@example.com",
             null,
             null,
+            null,
+            null,
             null);
 
         public bool IsLosingRace { get; set; }

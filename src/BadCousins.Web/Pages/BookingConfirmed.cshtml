@@ -7,6 +7,10 @@
 <section class="message">
     <h1>Your booking is saved</h1>
     <p>@Model.Summary</p>
+    @if (Model.EventType is { } eventType)
+    {
+        <p>Event type: @eventType</p>
+    }
     <p>It isn’t confirmed yet: your photographer will check it.</p>
     @if (Model.IsEmailed)
     {
