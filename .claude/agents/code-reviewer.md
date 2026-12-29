@@ -14,7 +14,7 @@ Review the files or change named in your task. If none are named, use `git diff 
 
 1. Read `CONVENTIONS.md`, `CLAUDE.md`, `specs/context/README.md` and the specs for the areas involved.
 2. Read each file in scope in full, plus the code that calls it or that it calls.
-3. Run `dotnet build BadCousins.slnx`, then `dotnet test tests/BadCousins.Application.Tests --no-build`. If either cannot run, say why.
+3. Run `dotnet build BadCousins.slnx`, then `dotnet test BadCousins.slnx --no-build`. If either cannot run, say why.
 4. Look for problems in this order:
    - **Bugs:** wrong results, unhandled nulls, missing cancellation, queries that fail or load too much.
    - **Security and privacy:** unencoded output, SQL injection, exposed personal data, secrets, missing checks on input.

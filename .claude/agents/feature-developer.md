@@ -22,7 +22,7 @@ You implement features in this .NET solution. Your work must look like the code 
 
 ## Before finishing
 
-1. Run `dotnet build BadCousins.slnx`, then `dotnet test tests/BadCousins.Application.Tests --no-build`. Both must pass. If the build fails because files are locked, the site is probably running: say so, and do not stop a process you did not start.
+1. Run `dotnet build BadCousins.slnx`, then `dotnet test BadCousins.slnx --no-build`. Both must pass. If the build fails because files are locked, the site is probably running: say so, and do not stop a process you did not start.
 2. If you changed a page or route, run the site, request the affected URLs, and stop the site you started.
 3. Update the spec statements your change affects. If the feature needs a new spec, return a draft instead of saving it.
 4. Check your change against each section of `CONVENTIONS.md`.

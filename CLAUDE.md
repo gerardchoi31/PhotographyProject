@@ -8,12 +8,12 @@ Run from the repository root.
 
 ```
 dotnet build BadCousins.slnx
-dotnet test tests/BadCousins.Application.Tests
+dotnet test BadCousins.slnx
 dotnet run --project src/BadCousins.Web      # http://localhost:5251
 dotnet run --project src/BadCousins.Web -- set-password      # set or reset a photographer's temporary password
 ```
 
-Run a single test with `dotnet test tests/BadCousins.Application.Tests --filter "FullyQualifiedName~<name>"`.
+Run a single test with `dotnet test tests/BadCousins.Application.Tests --filter "FullyQualifiedName~<name>"`, or `tests/BadCousins.Web.Tests` for a Web test.
 
 `Directory.Build.props` treats warnings as errors in every project, including NuGet warnings.
 
@@ -28,6 +28,7 @@ Clean architecture. Dependencies point inward: Web and Infrastructure → Applic
 | `src/BadCousins.Infrastructure` | `PhotographyDbContext`, entity configurations, repositories, password hasher, SMTP email sender |
 | `src/BadCousins.Web` | Razor Pages, picture and sign-out endpoints, encrypted link tokens, sign-in cookie, `set-password` command, settings, static files |
 | `tests/BadCousins.Application.Tests` | xUnit tests using hand-written fake repositories |
+| `tests/BadCousins.Web.Tests` | xUnit tests that run the site in memory through HTTP, with fakes for the database and email |
 
 - Web references Infrastructure only to call `AddInfrastructure` in `Program.cs`. Pages and endpoints use Application interfaces, never the DbContext.
 - Application and Infrastructure each register their own services in `DependencyInjection.cs`. Implementations are `internal`.

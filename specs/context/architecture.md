@@ -64,12 +64,12 @@ Image, `/pictures/{token}`:
 
 ## IDs in addresses
 
-Picture, photographer and booking IDs appear in addresses only as encrypted tokens, so visitors cannot read, guess or change them (Owner request). `LinkTokens` in `src/BadCousins.Web/Links` makes and reads them with ASP.NET Core Data Protection. Application uses plain IDs. Nothing in this section has an automated test: the only test project covers Application.
+Picture, photographer and booking IDs appear in addresses only as encrypted tokens, so visitors cannot read, guess or change them (Owner request). `LinkTokens` in `src/BadCousins.Web/Links` makes and reads them with ASP.NET Core Data Protection. Application uses plain IDs. Test: `LinkTokensTests`. Where the keys are stored is not tested, because the tests keep theirs in memory.
 
-- An altered token, a plain number and a token of another kind are refused without an error. `LinkKind` lists the kinds. Pictures and bookings give 404; `/Book` shows its notice and the selector.
-- A token hides an ID but gives no permission: anyone with the link can use it. Every other check stays, such as filtering bookings by the signed-in photographer.
+- An altered token, a plain number and a token of another kind are refused without an error. `LinkKind` lists the kinds. Pictures and bookings give 404; `/Book` shows its notice and the selector. Tests: `Picture_is_not_found_when_the_token_is_bad`, `Approve_finds_nothing_when_the_token_is_bad`, `Cancel_finds_nothing_when_the_token_is_bad`, `Photographer_is_not_locked_when_the_token_is_bad`.
+- A token hides an ID but gives no permission: anyone with the link can use it. Every other check stays, such as filtering bookings by the signed-in photographer. Tests: `Booking_is_unchanged_when_signed_out`, `Cancel_finds_nothing_when_the_booking_is_another_photographers`.
 - An ID keeps its token while the site runs, so browsers can reuse the pictures they hold. After a restart, pictures get new addresses and are downloaded once more.
-- Tokens do not expire. One from before a restart still works, as long as its key is available.
+- Tokens do not expire. One from before a restart still works, as long as its key is available. Test: `Read_accepts_a_token_from_before_a_restart_only_when_the_keys_are_the_same`.
 - The Photographer selector on `/Book` posts plain IDs in the form, not in the address.
 
 The keys are the ones that already protect the sign-in cookie, TempData and forms. Nothing configures their storage, so the defaults apply. On the development PC they are in `%LOCALAPPDATA%\ASP.NET\DataProtection-Keys`, encrypted for that Windows account. New keys are added over time and old ones are kept, so old links keep working.
@@ -99,6 +99,14 @@ Old links stop working if the keys are deleted, or if the site moves to another 
 | Another kind of ID in an address | `LinkKind` in `src/BadCousins.Web/Links` |
 | Sign-in cookie, policy and attempt limit | `src/BadCousins.Web/Authentication` |
 | Terminal command | `src/BadCousins.Web/Commands`, run from `Program.cs` before the web server starts |
+
+## Automated tests
+
+- `BadCousins.Application.Tests` tests the services with fake repositories. `BadCousins.Web.Tests` runs the real site in memory and uses it through HTTP, including the sign-in form, cookies and antiforgery tokens.
+- `TestSite` in the Web tests removes every service that Infrastructure registers, except the password hasher, and adds the ones in `Fakes`. A new repository or sender needs a fake there: without one, the site does not start and the tests fail.
+- The Web tests cannot reach the real database, email settings or encryption keys. They use their own environment instead of Development, a connection string SQL Server's client refuses, and keys in memory. Test: `TestSiteTests`.
+- Nothing tests the repositories, `SmtpEmailSender`, `wwwroot/js/booking.js` or the styles.
+- `.github/workflows/tests.yml` builds the solution and runs all the tests on Ubuntu, for every pull request and every push to `main`. It has read-only access and uses no secrets.
 
 ## Startup checks
 
