@@ -2,7 +2,7 @@ using BadCousins.Application.Booking;
 
 namespace BadCousins.Web.Tests.Fakes;
 
-/// <summary>Holds one booking tomorrow for each of two photographers.</summary>
+/// <summary>Starts with one booking tomorrow for each of two photographers.</summary>
 internal sealed class FakePhotographerBookingRepository : IPhotographerBookingRepository
 {
     public const int SecondPhotographersBookingId = 10;
@@ -19,6 +19,9 @@ internal sealed class FakePhotographerBookingRepository : IPhotographerBookingRe
     };
 
     public PhotographerBooking this[int bookingId] => _saved[bookingId].Booking;
+
+    public void Add(int photographerId, PhotographerBooking booking) =>
+        _saved.Add(booking.Id, (photographerId, booking));
 
     public Task<IReadOnlyList<PhotographerBooking>> ListFromAsync(
         int photographerId, DateOnly date, CancellationToken cancellationToken) =>

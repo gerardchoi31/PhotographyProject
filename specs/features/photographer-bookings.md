@@ -6,10 +6,10 @@ Photographers sign in to see their own bookings and those customers' contact det
 |---|---|---|
 | `/SignIn` | Sign-in form; redirects to `/Bookings` when already signed in | `src/BadCousins.Web/Pages/SignIn.cshtml` |
 | `/ChangePassword` | Form to choose a new password | `src/BadCousins.Web/Pages/ChangePassword.cshtml` |
-| `/Bookings` | Bookings from today onwards, by date then time, each with Approve and Cancel until it starts | `src/BadCousins.Web/Pages/Bookings.cshtml` |
+| `/Bookings` | Table of bookings from today onwards, those waiting for approval first, each with Approve and Cancel until it starts | `src/BadCousins.Web/Pages/Bookings.cshtml` |
 | POST `/Bookings?handler=Approve&token={token}` | Approves the booking and redirects to `/Bookings` | `BookingsModel.OnPostApproveAsync` |
-| `/Bookings?past=true` | Bookings before today, latest first | `src/BadCousins.Web/Pages/Bookings.cshtml.cs` |
-| `/Bookings?cancelled=true` | Cancelled bookings of any date, last cancelled first | `src/BadCousins.Web/Pages/Bookings.cshtml.cs` |
+| `/Bookings?past=true` | The same table for bookings before today, latest first | `src/BadCousins.Web/Pages/Bookings.cshtml.cs` |
+| `/Bookings?cancelled=true` | The same table for cancelled bookings of any date, last cancelled first | `src/BadCousins.Web/Pages/Bookings.cshtml.cs` |
 | `/CancelBooking/{token}` | Asks for confirmation, or shows that the booking is cancelled or has started | `src/BadCousins.Web/Pages/CancelBooking.cshtml` |
 | POST `/CancelBooking/{token}` | Cancels the booking and redirects to the same address | `CancelBookingModel.OnPostAsync` |
 | POST `/SignOut` | Signs out and redirects to `/` | `src/BadCousins.Web/Endpoints/AccountEndpoints.cs` |
@@ -23,6 +23,9 @@ Photographers sign in to see their own bookings and those customers' contact det
 - The photographer in `Gallery:ExcludedPhotographerId` can sign in and sees an empty list, because they cannot be booked (Owner request).
 - Approve and Cancel addresses hold the booking ID as an encrypted token; see "IDs in addresses" in `architecture.md`. One that cannot be read gives the same 404 as a missing booking. Tests: `Approve_finds_nothing_when_the_token_is_bad`, `Cancel_finds_nothing_when_the_token_is_bad`.
 - "Today" is the server's local date. A booking earlier today still counts as upcoming.
+- Bookings are shown in a table (Owner request) with the columns When, Customer and Status. At normal text size it fits a 320 px screen, because long names and addresses wrap. When enlarged text makes it wider than the screen, it scrolls inside its own box, not the page, and the Status column stays in view. Tests: `Upcoming_bookings_are_a_table_with_those_waiting_for_approval_first`, `Other_bookings_are_a_table_with_nothing_to_approve_or_cancel`. The layout is not tested.
+- Upcoming bookings that can still be approved come first (Owner request), then the rest: approved ones and ones that have started. Each group is by date, then start time, then ID. "Oldest" means the earliest booking date, because the database does not store when a booking was made. The rule is in `PhotographerBookingService`. Tests: `GetUpcoming_lists_bookings_waiting_for_approval_first_then_the_rest_earliest_first`, `GetUpcoming_lists_a_booking_with_the_rest_when_it_starts_at_this_moment`, `GetUpcoming_keeps_the_same_order_when_bookings_start_together`.
+- Status says "Waiting for your approval" while a booking can be approved, and "Not approved" once it has started without approval. Tests: `Upcoming_bookings_are_a_table_with_those_waiting_for_approval_first`, `Other_bookings_are_a_table_with_nothing_to_approve_or_cancel`.
 - `/Bookings` and `/CancelBooking/{token}` are sent with `Cache-Control: no-store`. Not tested.
 
 ### Approving

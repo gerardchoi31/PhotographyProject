@@ -7,7 +7,7 @@
     var (heading, order, empty) =
         Model.Cancelled ? ("Cancelled bookings", "Last cancelled first.", "You have no cancelled bookings.")
         : Model.Past ? ("Past bookings", "Before today, latest first.", "You have no past bookings.")
-        : ("Your bookings", "Today and later, earliest first.", "You have no upcoming bookings.");
+        : ("Your bookings", "Today and later. Waiting for your approval first, then the rest. Earliest first.", "You have no upcoming bookings.");
     var isUpcoming = !Model.Cancelled && !Model.Past;
 
     ViewData["Title"] = heading + " | Bad Cousins Photography";
@@ -55,56 +55,71 @@
     else
     {
         <p>@order</p>
-        <ul class="bookings-list">
-            @foreach (var booking in Model.Bookings)
-            {
-                var customerAndTime = $" the booking with {booking.CustomerName} on {booking.Date.ToString("d MMMM yyyy", english)} at {booking.From.ToString("h:mm tt", english)}";
-                <li>
-                    <div>
-                        <strong>@booking.Date.ToString("ddd d MMMM yyyy", english)</strong>
-                        <span>@booking.From.ToString("h:mm tt", english) to @booking.To.ToString("h:mm tt", english)</span>
-                    </div>
-                    <div>
-                        <strong>@booking.CustomerName</strong>
-                        @if (booking.EventType is { } eventType)
-                        {
-                            <span>@EventTypeText.Describe(eventType, booking.Price)</span>
-                        }
-                    </div>
-                    <div>
-                        <span>@(booking.CustomerEmail ?? "No email")</span>
-                        <span>@(booking.CustomerPhone ?? "No phone")</span>
-                    </div>
-                    @if (booking.CancelledAt is { } cancelledAt)
+        @* Focusable, so the keyboard can scroll it when enlarged text makes the table wider than the screen. *@
+        <div class="bookings-table" role="region" aria-labelledby="bookings-heading" tabindex="0">
+            <table aria-labelledby="bookings-heading">
+                <thead>
+                    <tr>
+                        <th scope="col">When</th>
+                        <th scope="col">Customer</th>
+                        <th scope="col">Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var booking in Model.Bookings)
                     {
-                        <span>Cancelled @cancelledAt.ToString("ddd d MMMM yyyy", english)</span>
+                        var customerAndTime = $" the booking with {booking.CustomerName} on {booking.Date.ToString("d MMMM yyyy", english)} at {booking.From.ToString("h:mm tt", english)}";
+                        <tr>
+                            <th scope="row">
+                                <strong>@booking.Date.ToString("ddd d MMMM yyyy", english)</strong>
+                                <span>@booking.From.ToString("h:mm tt", english) to @booking.To.ToString("h:mm tt", english)</span>
+                            </th>
+                            <td>
+                                <strong>@booking.CustomerName</strong>
+                                @if (booking.EventType is { } eventType)
+                                {
+                                    <span>@EventTypeText.Describe(eventType, booking.Price)</span>
+                                }
+                                <span>@(booking.CustomerEmail ?? "No email")</span>
+                                <span>@(booking.CustomerPhone ?? "No phone")</span>
+                            </td>
+                            <td>
+                                @if (booking.CancelledAt is { } cancelledAt)
+                                {
+                                    <span>Cancelled @cancelledAt.ToString("ddd d MMMM yyyy", english)</span>
+                                }
+                                else
+                                {
+                                    if (booking.ApprovedAt is { } approvedAt)
+                                    {
+                                        <span>Approved @approvedAt.ToString("d MMMM yyyy", english)</span>
+                                    }
+                                    else if (Model.CanApprove(booking))
+                                    {
+                                        <strong>Waiting for your approval</strong>
+                                        <form method="post" asp-page="/Bookings" asp-page-handler="Approve" asp-route-token="@Links.Create(LinkKind.Booking, booking.Id)">
+                                            <button type="submit">Approve<span class="visually-hidden">@customerAndTime</span></button>
+                                        </form>
+                                    }
+                                    else
+                                    {
+                                        <span>Not approved</span>
+                                    }
+                                    if (Model.CanCancel(booking))
+                                    {
+                                        <a asp-page="/CancelBooking" asp-route-token="@Links.Create(LinkKind.Booking, booking.Id)">Cancel<span class="visually-hidden">@customerAndTime</span></a>
+                                    }
+                                    else if (isUpcoming)
+                                    {
+                                        <span>Already started</span>
+                                    }
+                                }
+                            </td>
+                        </tr>
                     }
-                    else if (isUpcoming || booking.ApprovedAt is not null)
-                    {
-                        <div class="bookings-status">
-                            @if (booking.ApprovedAt is { } approvedAt)
-                            {
-                                <span>Approved @approvedAt.ToString("d MMMM yyyy", english)</span>
-                            }
-                            else if (Model.CanApprove(booking))
-                            {
-                                <form method="post" asp-page="/Bookings" asp-page-handler="Approve" asp-route-token="@Links.Create(LinkKind.Booking, booking.Id)">
-                                    <button type="submit">Approve<span class="visually-hidden">@customerAndTime</span></button>
-                                </form>
-                            }
-                            @if (Model.CanCancel(booking))
-                            {
-                                <a asp-page="/CancelBooking" asp-route-token="@Links.Create(LinkKind.Booking, booking.Id)">Cancel<span class="visually-hidden">@customerAndTime</span></a>
-                            }
-                            else if (isUpcoming)
-                            {
-                                <span>Already started</span>
-                            }
-                        </div>
-                    }
-                </li>
-            }
-        </ul>
+                </tbody>
+            </table>
+        </div>
     }
 
     <div class="booking-actions">
