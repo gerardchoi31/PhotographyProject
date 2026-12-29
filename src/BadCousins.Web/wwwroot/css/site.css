@@ -317,7 +317,11 @@ p { margin: 0 0 0.75rem; }
 
 .bookings-table strong { font-weight: 600; }
 
-.bookings-table a { color: var(--ink); }
+/* Room for a button's focus outline, which is cut off where the table scrolls sideways. */
+.bookings-table td:last-child { padding-right: 0.375rem; }
+
+/* One above the other and equally wide, so both are easy to tap and hard to mix up. */
+.bookings-table .button { display: block; width: 100%; margin-top: 0.75rem; padding-inline: 0.5rem; text-align: center; }
 
 .photographer-nav {
     display: flex;
@@ -333,17 +337,15 @@ p { margin: 0 0 0.75rem; }
 
 .photographer-nav span { flex-basis: 100%; padding-top: 0.5rem; font-weight: 600; }
 
-.photographer-nav a, .photographer-nav button, .bookings-table a, .bookings-table button { display: inline-block; padding-block: 0.6875rem; }
+.photographer-nav a, .photographer-nav button { display: inline-block; padding-block: 0.6875rem; color: var(--ink); text-decoration: underline; }
 
-.photographer-nav a, .photographer-nav button, .bookings-table button { color: var(--ink); text-decoration: underline; }
-
-.photographer-nav button, .bookings-table button { padding-inline: 0; border: 0; background: none; font: inherit; cursor: pointer; }
+.photographer-nav button { padding-inline: 0; border: 0; background: none; font: inherit; cursor: pointer; }
 
 .site-footer { padding: 0 1.5rem 0.5rem; font-size: 0.875rem; text-align: center; }
 
 .site-footer a { display: inline-block; padding: 0.75rem 0.25rem; color: var(--muted); }
 
-.bookings-table:focus-visible, .bookings-table a:focus-visible, .bookings-table button:focus-visible, .photographer-nav a:focus-visible, .photographer-nav button:focus-visible, .site-footer a:focus-visible { outline: 3px solid var(--copper); outline-offset: 3px; }
+.bookings-table:focus-visible, .photographer-nav a:focus-visible, .photographer-nav button:focus-visible, .site-footer a:focus-visible { outline: 3px solid var(--copper); outline-offset: 3px; }
 
 .visually-hidden {
     position: absolute;
