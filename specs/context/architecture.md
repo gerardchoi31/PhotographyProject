@@ -40,7 +40,7 @@ Photographer's bookings, `/Bookings`:
 
 1. Authorization sends signed-out visitors to `/SignIn`, and photographers with a temporary password to `/ChangePassword`.
 2. `BookingsModel.OnGetAsync` takes the photographer ID from the signed-in identity and calls `IPhotographerBookingService`.
-3. `PhotographerBookingService` gets today from `TimeProvider`, and `PhotographerBookingRepository` filters by photographer and date, or lists the cancelled ones.
+3. `PhotographerBookingService` gets today from `TimeProvider`, and `PhotographerBookingRepository` filters by photographer and date, or lists the cancelled ones. The service then puts the upcoming bookings that can still be approved first (Owner request).
 
 Approving, POST `/Bookings?handler=Approve&token={token}`:
 

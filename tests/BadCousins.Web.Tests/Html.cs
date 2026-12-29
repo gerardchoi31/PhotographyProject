@@ -32,6 +32,16 @@ internal static partial class Html
     public static string GetSelector(string page, string selectorId) =>
         Assert.Single(SelectorPattern().Matches(page), match => match.Groups[1].Value == selectorId).Value;
 
+    /// <summary>Returns the HTML of each row in the body of the page's only table, in order.</summary>
+    public static IReadOnlyList<string> GetRows(string page) =>
+        RowPattern().Matches(Assert.Single(TableBodyPattern().Matches(page)).Value).Select(match => match.Value).ToList();
+
+    [GeneratedRegex("<tbody>.*?</tbody>", RegexOptions.Singleline)]
+    private static partial Regex TableBodyPattern();
+
+    [GeneratedRegex("<tr>.*?</tr>", RegexOptions.Singleline)]
+    private static partial Regex RowPattern();
+
     [GeneratedRegex("<select id=\"([^\"]*)\".*?</select>", RegexOptions.Singleline)]
     private static partial Regex SelectorPattern();
 

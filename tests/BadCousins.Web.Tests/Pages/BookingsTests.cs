@@ -1,4 +1,5 @@
 using System.Net;
+using BadCousins.Application.Booking;
 using BadCousins.Web.Links;
 using BadCousins.Web.Tests.Fakes;
 using BadCousins.Web.Tests.Links;
@@ -28,6 +29,42 @@ public sealed class BookingsTests : IAsyncLifetime
         Assert.Contains("<span>Wedding (₱30,000)</span>", page);
         Assert.DoesNotContain("Visitor Three", page);
         Assert.DoesNotContain("visitor-three@example.com", page);
+    }
+
+    [Fact]
+    public async Task Upcoming_bookings_are_a_table_with_those_waiting_for_approval_first()
+    {
+        var own = _site.Bookings[OwnBookingId];
+        AddOwn(own with { Id = 20, CustomerName = "Later Waiting", Date = own.Date.AddDays(1) });
+        AddOwn(own with { Id = 21, CustomerName = "Earlier Approved", From = new(8, 0), ApprovedAt = FakeTimeProvider.Now });
+        AddOwn(own with { Id = 22, CustomerName = "Started Unapproved", Date = FakeTimeProvider.Today });
+
+        var page = await _photographer.GetPageAsync("/Bookings");
+
+        Assert.Contains("Waiting for your approval first, then the rest. Earliest first.", page);
+        Assert.Contains("<th scope=\"col\">When</th>", page);
+        Assert.Collection(
+            Html.GetRows(page),
+            row => AssertWaiting("Visitor Two", row),
+            row => AssertWaiting("Later Waiting", row),
+            row => AssertDecided("Started Unapproved", ["Not approved", "Already started"], row),
+            row => AssertDecided("Earlier Approved", ["Approved 15 June 2026", ">Cancel<"], row));
+    }
+
+    [Theory]
+    [InlineData("/Bookings?past=true", "Past Visitor", "Not approved")]
+    [InlineData("/Bookings?cancelled=true", "Cancelled Visitor", "Cancelled Mon 15 June 2026")]
+    public async Task Other_bookings_are_a_table_with_nothing_to_approve_or_cancel(
+        string address, string customerName, string status)
+    {
+        var own = _site.Bookings[OwnBookingId];
+        AddOwn(own with { Id = 20, CustomerName = "Past Visitor", Date = FakeTimeProvider.Today.AddDays(-1) });
+        AddOwn(own with { Id = 21, CustomerName = "Cancelled Visitor", CancelledAt = FakeTimeProvider.Now });
+
+        var row = Assert.Single(Html.GetRows(await _photographer.GetPageAsync(address)));
+
+        AssertDecided(customerName, [status], row);
+        Assert.DoesNotContain(">Cancel<", row);
     }
 
     [Fact]
@@ -78,6 +115,24 @@ public sealed class BookingsTests : IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         AssertNothingChanged();
+    }
+
+    private void AddOwn(PhotographerBooking booking) => _site.Bookings.Add(FakePhotographer.Second.Id, booking);
+
+    private static void AssertWaiting(string customerName, string row)
+    {
+        Assert.Contains($"<strong>{customerName}</strong>", row);
+        Assert.Contains("Waiting for your approval", row);
+        Assert.Contains(">Approve<", row);
+        Assert.Contains(">Cancel<", row);
+    }
+
+    private static void AssertDecided(string customerName, IEnumerable<string> statuses, string row)
+    {
+        Assert.Contains($"<strong>{customerName}</strong>", row);
+        Assert.All(statuses, status => Assert.Contains(status, row));
+        Assert.DoesNotContain("Waiting for your approval", row);
+        Assert.DoesNotContain(">Approve<", row);
     }
 
     private async Task<HttpResponseMessage> ApproveAsync(string token) =>

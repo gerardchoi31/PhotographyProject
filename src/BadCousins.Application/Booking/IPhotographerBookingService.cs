@@ -2,7 +2,10 @@ namespace BadCousins.Application.Booking;
 
 public interface IPhotographerBookingService
 {
-    /// <summary>Lists the photographer's own bookings from today onwards, earliest first, without cancelled ones.</summary>
+    /// <summary>
+    /// Lists the photographer's own bookings from today onwards, without cancelled ones. Those that can still be
+    /// approved come first, then the rest, each earliest first.
+    /// </summary>
     Task<IReadOnlyList<PhotographerBooking>> GetUpcomingAsync(int photographerId, CancellationToken cancellationToken);
 
     /// <summary>Lists the photographer's own bookings before today, latest first, without cancelled ones.</summary>

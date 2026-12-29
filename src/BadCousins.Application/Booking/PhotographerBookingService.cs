@@ -15,9 +15,17 @@ internal sealed class PhotographerBookingService(
 
     private DateOnly Today => DateOnly.FromDateTime(Now);
 
-    public Task<IReadOnlyList<PhotographerBooking>> GetUpcomingAsync(
-        int photographerId, CancellationToken cancellationToken) =>
-        bookings.ListFromAsync(photographerId, Today, cancellationToken);
+    public async Task<IReadOnlyList<PhotographerBooking>> GetUpcomingAsync(
+        int photographerId, CancellationToken cancellationToken)
+    {
+        var upcoming = await bookings.ListFromAsync(photographerId, Today, cancellationToken);
+
+        return [.. upcoming
+            .OrderByDescending(CanApprove)
+            .ThenBy(booking => booking.Date)
+            .ThenBy(booking => booking.From)
+            .ThenBy(booking => booking.Id)];
+    }
 
     public Task<IReadOnlyList<PhotographerBooking>> GetPastAsync(
         int photographerId, CancellationToken cancellationToken) =>
