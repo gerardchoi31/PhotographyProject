@@ -66,6 +66,18 @@ CREATE TABLE dbo.Pictures (
         FOREIGN KEY (PhotographerID) REFERENCES dbo.Photographers (PhotographerID)
 );
 
+CREATE TABLE dbo.QRCodes (
+    QRCodeID       INT IDENTITY(1,1) NOT NULL,
+    PhotographerID INT               NOT NULL,
+    Title          NVARCHAR(100)     NULL,
+    ImageData      VARBINARY(MAX)    NOT NULL,
+    PaymentType    NVARCHAR(50)      NOT NULL,
+    AccountName    NVARCHAR(100)     NOT NULL,
+    CONSTRAINT PK_QRCodes PRIMARY KEY (QRCodeID),
+    CONSTRAINT FK_QRCodes_Photographers
+        FOREIGN KEY (PhotographerID) REFERENCES dbo.Photographers (PhotographerID)
+);
+
 CREATE TABLE dbo.Portfolio (
     PortfolioID    INT IDENTITY(1,1) NOT NULL,
     PhotographerID INT               NOT NULL,

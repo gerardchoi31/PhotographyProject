@@ -94,6 +94,7 @@ internal sealed class TestDatabase : IAsyncDisposable
             DELETE FROM dbo.EventType;
             DELETE FROM dbo.Questions;
             DELETE FROM dbo.Portfolio;
+            DELETE FROM dbo.QRCodes;
             DELETE FROM dbo.Pictures;
             DELETE FROM dbo.Schedules;
             DELETE FROM dbo.Customers;
