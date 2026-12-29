@@ -68,6 +68,28 @@ public sealed class BookingsTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Customer_contact_details_are_labelled_or_said_to_be_missing()
+    {
+        var own = _site.Bookings[OwnBookingId];
+        AddOwn(own with { Id = 20, Date = own.Date.AddDays(1), CustomerEmail = null, CustomerPhone = "0900 000 0000" });
+
+        var page = await _photographer.GetPageAsync("/Bookings");
+
+        Assert.Collection(
+            Html.GetRows(page),
+            row =>
+            {
+                Assert.Contains("<span>Email: visitor-two@example.com</span>", row);
+                Assert.Contains("<span>No phone</span>", row);
+            },
+            row =>
+            {
+                Assert.Contains("<span>No email</span>", row);
+                Assert.Contains("<span>Phone: 0900 000 0000</span>", row);
+            });
+    }
+
+    [Fact]
     public async Task Approve_marks_the_booking_and_emails_the_customer_when_it_is_the_photographers_own()
     {
         var page = await _photographer.GetPageAsync("/Bookings");

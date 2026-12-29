@@ -317,6 +317,13 @@ p { margin: 0 0 0.75rem; }
 
 .bookings-table strong { font-weight: 600; }
 
+/* Three layers to scan in the customer cell: the name, the event type, then the quieter contact details. */
+.bookings-table td:nth-child(2) { font-size: 0.875rem; line-height: 1.4; }
+
+.bookings-table td:nth-child(2) strong { font-size: 1rem; }
+
+.booking-contact { margin-top: 0.375rem; padding-top: 0.375rem; border-top: 1px solid #e5dfd7; color: var(--muted); }
+
 /* Room for a button's focus outline, which is cut off where the table scrolls sideways. */
 .bookings-table td:last-child { padding-right: 0.375rem; }
 
