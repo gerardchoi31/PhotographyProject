@@ -25,7 +25,9 @@ public sealed class GalleryServiceTests
     {
         _repository.Pictures =
         [
-            new(4, "First", 2, "Same Name", null), new(6, null, 2, "Same Name", null), new(5, "Other", 3, "Same Name", null)
+            new(4, "First", 2, "Same Name", null, null),
+            new(6, null, 2, "Same Name", null, null),
+            new(5, "Other", 3, "Same Name", null, null)
         ];
 
         var photographers = await _service.GetPhotographersAsync(CancellationToken.None);
@@ -48,11 +50,26 @@ public sealed class GalleryServiceTests
     [InlineData("https://www.facebook.com@example.com/", null)]
     public async Task GetPhotographers_links_only_to_facebook_when_an_address_is_stored(string? stored, string? expected)
     {
-        _repository.Pictures = [new(4, "First", 2, "Name", stored)];
+        _repository.Pictures = [new(4, "First", 2, "Name", stored, null)];
 
         var photographers = await _service.GetPhotographersAsync(CancellationToken.None);
 
         Assert.Equal(expected, photographers[0].FacebookUrl?.AbsoluteUri);
+    }
+
+    [Theory]
+    [InlineData("Example City", "Example City")]
+    [InlineData("  Example City ", "Example City")]
+    [InlineData(null, null)]
+    [InlineData("", null)]
+    [InlineData("   ", null)]
+    public async Task GetPhotographers_gives_the_trimmed_location_when_one_is_stored(string? stored, string? expected)
+    {
+        _repository.Pictures = [new(4, "First", 2, "Name", null, stored)];
+
+        var photographers = await _service.GetPhotographersAsync(CancellationToken.None);
+
+        Assert.Equal(expected, photographers[0].Location);
     }
 
     [Fact]

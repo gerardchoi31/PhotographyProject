@@ -32,6 +32,8 @@ internal sealed class TestSite : WebApplicationFactory<Program>
 
     public FakePhotographerBookingRepository Bookings { get; } = new();
 
+    public FakePictureRepository Pictures { get; } = new();
+
     public FakeEmailSender Emails { get; } = new();
 
     public LinkTokens Links => Services.GetRequiredService<LinkTokens>();
@@ -82,7 +84,7 @@ internal sealed class TestSite : WebApplicationFactory<Program>
             .AddSingleton<IAccountRepository, FakeAccountRepository>()
             .AddSingleton<IBookingRepository>(NewBookings)
             .AddSingleton<IPhotographerBookingRepository>(Bookings)
-            .AddSingleton<IPictureRepository, FakePictureRepository>()
+            .AddSingleton<IPictureRepository>(Pictures)
             .Configure<KeyManagementOptions>(options => options.XmlRepository = new InMemoryKeyRepository());
     }
 

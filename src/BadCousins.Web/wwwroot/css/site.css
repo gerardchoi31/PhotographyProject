@@ -56,7 +56,12 @@ p { margin: 0 0 0.75rem; }
     list-style: none;
 }
 
-.gallery-grid figure { margin: 0; }
+/* The Book now links line up across a row, even when only some photographers have a location. */
+.gallery-grid li { display: flex; flex-direction: column; align-items: center; }
+
+.gallery-grid li > .button { margin-top: auto; }
+
+.gallery-grid figure { width: 100%; margin: 0; }
 
 .gallery-grid img {
     display: block;
@@ -70,6 +75,8 @@ p { margin: 0 0 0.75rem; }
 .gallery-grid img + img { margin-top: 1rem; }
 
 .gallery-grid figcaption { margin: 0.5rem 0; font-weight: 600; }
+
+.gallery-grid figcaption p { margin: 0; color: var(--muted); font-size: 0.875rem; font-weight: 400; overflow-wrap: anywhere; }
 
 .gallery-grid figcaption a { display: inline-block; color: inherit; }
 

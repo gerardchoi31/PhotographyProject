@@ -47,6 +47,10 @@
                             {
                                 @photographer.Name
                             }
+                            @if (photographer.Location is { } location)
+                            {
+                                <p><span class="visually-hidden">Location: </span>@location</p>
+                            }
                         </figcaption>
                     </figure>
                     <a class="button" asp-page="/Book" asp-route-photographerId="@Links.Create(LinkKind.Photographer, photographer.Id)">Book now<span class="visually-hidden"> with @photographer.Name</span></a>
