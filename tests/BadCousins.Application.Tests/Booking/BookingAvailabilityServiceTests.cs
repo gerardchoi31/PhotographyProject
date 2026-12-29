@@ -266,6 +266,10 @@ public sealed class BookingAvailabilityServiceTests
             int photographerId, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
+        public Task<IReadOnlyList<BookingEventType>> ListEventTypesAsync(
+            int photographerId, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
         public Task<bool> TryAddAsync(NewBooking booking, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
     }

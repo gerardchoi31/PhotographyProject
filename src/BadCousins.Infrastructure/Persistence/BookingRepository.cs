@@ -16,6 +16,14 @@ internal sealed class BookingRepository(PhotographyDbContext db) : IBookingRepos
             .Select(p => new BookingPhotographer(p.Id, p.FirstName + " " + p.LastName))
             .ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<BookingEventType>> ListEventTypesAsync(
+        int photographerId, CancellationToken cancellationToken) =>
+        await db.EventTypes
+            .Where(e => e.PhotographerId == photographerId)
+            .OrderBy(e => e.Id)
+            .Select(e => new BookingEventType(e.Id, e.Name, e.Rate == null ? null : e.Rate.Price))
+            .ToListAsync(cancellationToken);
+
     public async Task<IReadOnlyList<TakenTime>> ListTakenTimesAsync(
         int photographerId, DateOnly firstDate, DateOnly lastDate, CancellationToken cancellationToken) =>
         await db.Schedules

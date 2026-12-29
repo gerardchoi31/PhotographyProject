@@ -13,7 +13,7 @@ public sealed class BookingServiceTests
     private static readonly DateOnly _today = new(2026, 6, 15);
 
     private static readonly BookingRequest _valid = new(
-        _today.AddDays(1), Hour(14), Hour(16), 2, "Test", "Visitor", "visitor@example.com", "555-0100", "Wedding");
+        _today.AddDays(1), Hour(14), Hour(16), 2, "Test", "Visitor", "visitor@example.com", "555-0100", 21);
 
     private readonly FakeTimeProvider _time = new();
     private readonly FakeBookingRepository _repository = new();
@@ -31,8 +31,21 @@ public sealed class BookingServiceTests
     {
         var photographers = await _service.GetPhotographersAsync(CancellationToken.None);
 
-        Assert.Equal([2, 3], photographers.Select(photographer => photographer.Id));
+        Assert.Equal([2, 3, 4], photographers.Select(photographer => photographer.Id));
     }
+
+    [Fact]
+    public async Task GetEventTypes_lists_the_photographers_own_with_a_price_when_there_is_a_rate() =>
+        Assert.Equal(
+            [new(21, "Wedding", 30000m), new(22, "Baptism", 1234.50m), new(24, "Other", null)],
+            await _service.GetEventTypesAsync(2, CancellationToken.None));
+
+    [Theory]
+    [InlineData(4)]
+    [InlineData(99)]
+    [InlineData(ExcludedPhotographerId)]
+    public async Task GetEventTypes_is_empty_when_the_photographer_has_none_or_cannot_be_booked(int photographerId) =>
+        Assert.Empty(await _service.GetEventTypesAsync(photographerId, CancellationToken.None));
 
     [Fact]
     public async Task Book_saves_the_booking_when_everything_is_valid()
@@ -56,15 +69,57 @@ public sealed class BookingServiceTests
         Assert.Null(saved.Phone);
     }
 
-    [Theory]
-    [InlineData(" Birthday party ", "Birthday party")]
-    [InlineData("  ", null)]
-    [InlineData(null, null)]
-    public async Task Book_trims_the_event_type_and_saves_none_when_it_is_blank(string? entered, string? expected)
+    [Fact]
+    public async Task Book_saves_the_stored_name_when_the_event_type_has_no_price()
     {
-        Assert.Empty(await BookAsync(_valid with { EventType = entered }));
+        Assert.Empty(await BookAsync(_valid with { EventTypeId = 24 }));
 
-        Assert.Equal(expected, Assert.Single(_repository.Saved).EventType);
+        Assert.Equal("Other", Assert.Single(_repository.Saved).EventType);
+    }
+
+    [Fact]
+    public async Task Book_refuses_the_booking_when_no_event_type_is_chosen()
+    {
+        var errors = await BookAsync(_valid with { EventTypeId = null });
+
+        Assert.Equal(new BookingError("EventTypeId", "Choose an event type."), Assert.Single(errors));
+        Assert.Empty(_repository.Saved);
+    }
+
+    [Theory]
+    [InlineData(23)]
+    [InlineData(71)]
+    [InlineData(99)]
+    [InlineData(-1)]
+    public async Task Book_refuses_the_event_type_when_it_is_another_photographers_or_unknown(int eventTypeId)
+    {
+        var errors = await BookAsync(_valid with { EventTypeId = eventTypeId });
+
+        Assert.Equal(
+            new BookingError(
+                "EventTypeId", "That event type isn’t available with this photographer. Please choose another one."),
+            Assert.Single(errors));
+        Assert.Empty(_repository.Saved);
+    }
+
+    [Fact]
+    public async Task Book_saves_no_event_type_when_the_photographer_has_none()
+    {
+        Assert.Empty(await BookAsync(_valid with { PhotographerId = 4, EventTypeId = null }));
+
+        Assert.Null(Assert.Single(_repository.Saved).EventType);
+    }
+
+    [Fact]
+    public async Task Book_refuses_an_event_type_when_the_photographer_has_none()
+    {
+        var errors = await BookAsync(_valid with { PhotographerId = 4 });
+
+        Assert.Equal(
+            new BookingError(
+                "EventTypeId", "This photographer has no event types to choose from. Please save your booking again."),
+            Assert.Single(errors));
+        Assert.Empty(_repository.Saved);
     }
 
     [Fact]
@@ -140,8 +195,7 @@ public sealed class BookingServiceTests
             FirstName = new string('a', 50),
             LastName = new string('b', 50),
             Email = new string('c', 243) + "@example.com",
-            Phone = new string('1', 20),
-            EventType = new string('d', 100)
+            Phone = new string('1', 20)
         }));
 
     [Fact]
@@ -152,11 +206,10 @@ public sealed class BookingServiceTests
             FirstName = new string('a', 51),
             LastName = new string('b', 51),
             Email = new string('c', 244) + "@example.com",
-            Phone = new string('1', 21),
-            EventType = new string('d', 101)
+            Phone = new string('1', 21)
         });
 
-        Assert.Equal(["FirstName", "LastName", "Email", "Phone", "EventType"], errors.Select(error => error.Field));
+        Assert.Equal(["FirstName", "LastName", "Email", "Phone"], errors.Select(error => error.Field));
         Assert.Empty(_repository.Saved);
     }
 
@@ -211,7 +264,7 @@ public sealed class BookingServiceTests
     {
         await BookAsync(_valid);
 
-        Assert.Empty(await BookAsync(_valid with { PhotographerId = 3 }));
+        Assert.Empty(await BookAsync(_valid with { PhotographerId = 3, EventTypeId = 23 }));
         Assert.Empty(await BookAsync(_valid with { Date = _today.AddDays(2) }));
     }
 
@@ -240,7 +293,16 @@ public sealed class BookingServiceTests
     private sealed class FakeBookingRepository : IBookingRepository
     {
         private readonly BookingPhotographer[] _photographers =
-            [new(2, "Second Tester"), new(3, "Third Tester"), new(ExcludedPhotographerId, "Excluded Tester")];
+            [
+                new(2, "Second Tester"), new(3, "Third Tester"), new(4, "Fourth Tester"),
+                new(ExcludedPhotographerId, "Excluded Tester")
+            ];
+
+        private readonly (int PhotographerId, BookingEventType EventType)[] _eventTypes =
+            [
+                (2, new(21, "Wedding", 30000m)), (2, new(22, "Baptism", 1234.50m)), (3, new(23, "Wedding", 28000m)),
+                (2, new(24, "Other", null)), (ExcludedPhotographerId, new(71, "Wedding", 50000m))
+            ];
 
         public List<NewBooking> Saved { get; } = [];
 
@@ -250,6 +312,11 @@ public sealed class BookingServiceTests
             int photographerId, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<BookingPhotographer>>(
                 _photographers.Where(photographer => photographer.Id != photographerId).ToList());
+
+        public Task<IReadOnlyList<BookingEventType>> ListEventTypesAsync(
+            int photographerId, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<BookingEventType>>(
+                _eventTypes.Where(added => added.PhotographerId == photographerId).Select(added => added.EventType).ToList());
 
         public Task<IReadOnlyList<TakenTime>> ListTakenTimesAsync(
             int photographerId, DateOnly firstDate, DateOnly lastDate, CancellationToken cancellationToken) =>

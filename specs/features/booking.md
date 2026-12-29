@@ -1,6 +1,6 @@
 # Booking
 
-The page behind the Book now links. A visitor chooses a photographer, unless their link already named one, then a date and times that are free, presses Book, enters their details in a popup, and the booking is saved.
+The page behind the Book now links. A visitor chooses a photographer, unless their link already named one, then a date and times that are free, presses Book, enters their details and chooses an event type in a popup, and the booking is saved.
 
 | Entry point | Result | Code |
 |---|---|---|
@@ -35,7 +35,7 @@ The page behind the Book now links. A visitor chooses a photographer, unless the
 - A date or time that stops being free, for example after changing photographer, is cleared with a notice. Tests: `GetAvailability_keeps_only_requested_times_that_can_be_booked`, `GetAvailability_selects_nothing_when_the_date_is_fully_booked`.
 - The page shows only that a time is taken. `TakenTime` holds a date and times, nothing about the customer.
 - `BookingOverlap.TakingUpTimeOf` decides which schedules take up time, for both the crossed-out hours and the check on saving. A cancelled one does not, so its hours are free again (Owner request). Test: `GetAvailability_frees_the_hours_when_the_booking_there_is_cancelled`. One the photographer has not approved still takes up its time. A new condition goes only there.
-- `wwwroot/js/booking.js` posts the photographer, date and times to `?handler=Months` when one changes, and replaces the calendars and hours. It never sends the visitor's details, and it keeps focus and scroll position. Without it, Show times does the same. Not tested.
+- `wwwroot/js/booking.js` posts the photographer, date and times to `?handler=Months` when one changes, and replaces the calendars, hours and event types. It never sends the visitor's details, and it keeps focus and scroll position. Without it, Show times does the same. Not tested.
 
 ### Photographer from a Book now link
 
@@ -58,6 +58,18 @@ The page behind the Book now links. A visitor chooses a photographer, unless the
 - Both Book buttons have `formnovalidate`. Without it, the empty fields in the closed popup would block them without a message.
 - Without JavaScript, `@media (scripting: none)` in `site.css` shows the details as part of the page, with Save and without Book and Cancel. If only the script fails to load, Book posts the form and the refused page has the popup open.
 
+### Event types and prices
+
+- The visitor chooses from the photographer's own event types instead of typing one, and sees the price before booking (Owner request). They are listed in the order they were added. Tests: `GetEventTypes_lists_the_photographers_own_with_a_price_when_there_is_a_rate`, `Event_types_are_the_locked_photographers_in_order_with_their_prices`.
+- Each option has the name and the fixed price in Philippine pesos, such as "Wedding (₱30,000)". Decimals appear only when there are any, and the format does not depend on the culture. Test: `Prices_look_the_same_whatever_the_servers_culture_is`.
+- An event type without a rate is listed by name only, and can be booked. Test: `Book_saves_the_stored_name_when_the_event_type_has_no_price`.
+- Choosing one is required when the photographer has any. When they have none, the field is left out and the booking is saved without one. Tests: `Book_refuses_the_booking_when_no_event_type_is_chosen`, `Event_type_is_left_out_when_the_photographer_has_none`, `Booking_is_saved_without_an_event_type_when_the_photographer_has_none`.
+- The form sends only the event type's ID. `BookingService` refuses one that is not the booked photographer's, and saves the name from the database. Tests: `Book_refuses_the_event_type_when_it_is_another_photographers_or_unknown`, `Book_refuses_an_event_type_when_the_photographer_has_none`, `Booking_saves_the_stored_name_when_the_form_sends_a_name_and_price`.
+- Until a photographer is chosen, the page says to choose one. Test: `Event_types_wait_for_a_photographer_when_none_is_chosen`.
+- When the photographer changes, `booking.js` replaces the list together with the times, and a choice the new photographer doesn't have is dropped. Show times does the same without it. Test, for Show times only: `Event_types_follow_the_photographer_when_times_are_shown`.
+- `booking.js` repeats the choice and its price at the top of the popup. Without it, the selector itself shows both. The server does not write that line, because without the script it would go out of date when the choice changes. Not tested.
+- A refused booking keeps the choice. Test: `Event_type_stays_chosen_when_the_booking_is_refused`.
+
 ### Saving a booking
 
 - A visitor chooses a date and time, enters their details, and Save stores both: the details in `Customers`, the date and times in `Schedules`, linked by customer ID (Owner request). Test: `Book_saves_the_booking_when_everything_is_valid`.
@@ -65,8 +77,8 @@ The page behind the Book now links. A visitor chooses a photographer, unless the
 - The date must be today or later, up to the end of the last year offered. Tests: `Book_accepts_the_first_and_last_dates_offered`, `Book_refuses_the_date_when_it_is_past_or_out_of_range`.
 - Dates and times in the form are read the same way whatever the server's culture or the browser's language; see "Language and formats" in `architecture.md`. Tests: `Booking_is_saved_whatever_the_servers_culture_is`, `Booking_is_saved_when_the_browser_asks_for_another_culture`.
 - A From time already past today is refused. Test: `Book_refuses_the_start_time_when_it_has_passed_today`.
-- First name, last name and email are required; phone and event type are optional. Email is required so the business can reply (Owner request). Lengths match the columns. Tests: `Book_returns_an_error_for_each_required_field_when_nothing_is_entered`, `Book_refuses_text_when_it_is_too_long_for_the_columns`.
-- Event type is free text on one line, saved with the customer (Owner request). Blank saves nothing. Test: `Book_trims_the_event_type_and_saves_none_when_it_is_blank`.
+- First name, last name and email are required; phone is optional. For the event type, see above. Email is required so the business can reply (Owner request). Lengths match the columns. Tests: `Book_returns_an_error_for_each_required_field_when_nothing_is_entered`, `Book_refuses_text_when_it_is_too_long_for_the_columns`.
+- The event type's name is saved with the customer (Owner request); the price is not saved. Test: `Book_saves_the_booking_when_everything_is_valid`.
 - A booking that overlaps another for the same photographer is refused and nothing is saved (Owner request). Back-to-back bookings are allowed, and a cancelled booking leaves its time free (Owner request). The message suggests another time or date, not another photographer, so it is true on a locked page too. The rule is `BookingOverlap`. Tests: `Book_refuses_the_time_when_it_overlaps_another_booking`, `Book_accepts_back_to_back_bookings`, `Book_accepts_the_time_when_the_booking_there_is_cancelled`, `Book_suggests_only_another_time_or_date_when_the_time_is_taken`.
 - Customer and schedule are saved together or not at all, and simultaneous bookings for one slot save only one. Enforced in `BookingRepository` with a serializable transaction; not tested.
 - Every booking adds a new customer, even when the email is already stored, so the page never reveals whether an email is known.
@@ -75,11 +87,12 @@ The page behind the Book now links. A visitor chooses a photographer, unless the
 
 ## Data
 
-Reads `Photographers` and `Schedules`; adds to `Customers` and `Schedules`. `Schedules.Location` and `Notes` are left empty. The confirmation is kept in TempData, an encrypted cookie, so its address shows nothing about the booking.
+Reads `Photographers`, `Schedules`, `EventType` and `Rates`; adds to `Customers` and `Schedules`. `Schedules.Location` and `Notes` are left empty. The confirmation is kept in TempData, an encrypted cookie, so its address shows nothing about the booking.
 
 ## Known gaps
 
 - The event type is saved but not shown on any page after booking.
+- The price is not saved, so nothing records what the customer saw. A price can also change between opening the page and saving, without a notice.
 - A time can be taken after the page is loaded; the visitor then finds out after submitting.
 - Nobody is told about a new booking: no email is sent until the photographer approves or cancels it. The photographer sees it on `/Bookings` after signing in.
 - Visitors cannot change or cancel a booking on the site. The photographer can approve or cancel it; see `photographer-bookings.md`.
@@ -87,9 +100,9 @@ Reads `Photographers` and `Schedules`; adds to `Customers` and `Schedules`. `Sch
 - Submitting twice can show the overlap message although the first booking was saved: without JavaScript, or when saving takes more than 10 seconds.
 - Choosing months that leave out the chosen date clears it, with a notice.
 - "Today" is the server's local date, which can differ from the visitor's.
-- Without JavaScript, the hours match the last date, photographer and From time only after Show times is pressed.
+- Without JavaScript, the hours match the last date, photographer and From time only after Show times is pressed. The event types also appear only then, or after a refused booking, unless the page is locked to a photographer.
 - Past months of the current year can be selected in the form; they lead to the notice.
-- The tests of the page itself cover the photographer from a Book now link, and saved bookings and their confirmation. Most of its notices, the popup and the script have none.
+- The tests of the page itself cover the photographer from a Book now link, event types, and saved bookings and their confirmation. Most of its notices, the popup and the script have none.
 
 ## Open questions
 

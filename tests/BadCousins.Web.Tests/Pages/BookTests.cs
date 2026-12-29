@@ -10,6 +10,12 @@ public sealed class BookTests : IDisposable
     private const string OpenHeading = "Book a shoot</h1>";
     private const string Selector = "<select id=\"photographer\"";
     private const string Notice = "That photographer isn’t available.";
+    private const string EventTypes = "event-type";
+    private const string EventTypeSelector = "<select id=\"event-type\"";
+    private const string SelectedBaptism = "selected=\"selected\">Baptism (₱1,234.50)</option>";
+
+    private static readonly string[] _secondsOptions =
+        ["Choose an event type", "Wedding (₱30,000)", "Baptism (₱1,234.50)", "Other"];
 
     private readonly TestSite _site = new();
     private readonly Visitor _visitor;
@@ -61,7 +67,8 @@ public sealed class BookTests : IDisposable
             ("to", "12:00"),
             ("FirstName", "Test"),
             ("LastName", "Visitor"),
-            ("Email", "visitor@example.com"));
+            ("Email", "visitor@example.com"),
+            ("EventTypeId", $"{FakeEventType.Wedding.Id}"));
 
         Visitor.AssertRedirect("/BookingConfirmed", response);
         Assert.Equal(FakePhotographer.Second.Id, Assert.Single(_site.NewBookings.Saved).PhotographerId);
@@ -93,6 +100,128 @@ public sealed class BookTests : IDisposable
         Assert.Contains(Selector, page);
         Assert.DoesNotContain(Notice, page);
     }
+
+    [Fact]
+    public async Task Event_types_are_the_locked_photographers_in_order_with_their_prices() =>
+        Assert.Equal(_secondsOptions, Html.GetOptions(await GetLinkedPageAsync(), EventTypes));
+
+    [Fact]
+    public async Task Event_types_wait_for_a_photographer_when_none_is_chosen()
+    {
+        var page = await _visitor.GetPageAsync("/Book");
+
+        Assert.DoesNotContain(EventTypeSelector, page);
+        Assert.Contains("Choose a photographer to see their event types.", page);
+    }
+
+    [Fact]
+    public async Task Event_types_follow_the_photographer_when_times_are_shown()
+    {
+        var second = await ShowTimesAsync(FakePhotographer.Second, FakeEventType.Baptism);
+        var third = await ShowTimesAsync(FakePhotographer.Third, FakeEventType.Baptism);
+
+        Assert.Equal(_secondsOptions, Html.GetOptions(second, EventTypes));
+        Assert.Contains(SelectedBaptism, second);
+        Assert.Equal(["Choose an event type", "Wedding (₱28,000)"], Html.GetOptions(third, EventTypes));
+        Assert.DoesNotContain("selected=\"selected\">", Html.GetSelector(third, EventTypes));
+    }
+
+    [Fact]
+    public async Task Event_type_is_left_out_when_the_photographer_has_none()
+    {
+        var page = await ShowTimesAsync(FakePhotographer.WithTemporaryPassword, FakeEventType.Wedding);
+
+        Assert.DoesNotContain(EventTypeSelector, page);
+        Assert.DoesNotContain("Choose a photographer to see their event types.", page);
+    }
+
+    [Fact]
+    public async Task Booking_is_saved_without_an_event_type_when_the_photographer_has_none()
+    {
+        var response = await BookAsync(FakePhotographer.WithTemporaryPassword);
+
+        Visitor.AssertRedirect("/BookingConfirmed", response);
+        Assert.Null(Assert.Single(_site.NewBookings.Saved).EventType);
+    }
+
+    [Fact]
+    public async Task Booking_saves_the_stored_name_when_the_form_sends_a_name_and_price()
+    {
+        var response = await BookAsync(
+            FakePhotographer.Second,
+            ("EventTypeId", $"{FakeEventType.Baptism.Id}"),
+            ("EventType", "Made up"),
+            ("Name", "Made up"),
+            ("Price", "1"));
+
+        Visitor.AssertRedirect("/BookingConfirmed", response);
+        Assert.Equal("Baptism", Assert.Single(_site.NewBookings.Saved).EventType);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("not a number")]
+    public async Task Booking_is_refused_when_no_event_type_is_chosen(string eventTypeId)
+    {
+        var refused = await Visitor.ReadPageAsync(
+            await BookAsync(FakePhotographer.Second, ("EventTypeId", eventTypeId)));
+
+        Assert.Contains("Choose an event type.</span>", refused);
+        AssertPopupIsOpen(refused);
+        Assert.Empty(_site.NewBookings.Saved);
+    }
+
+    [Fact]
+    public async Task Booking_is_refused_when_the_event_type_is_another_photographers()
+    {
+        var refused = await Visitor.ReadPageAsync(
+            await BookAsync(FakePhotographer.Second, ("EventTypeId", $"{FakeEventType.ThirdsWedding.Id}")));
+
+        Assert.Contains(
+            "That event type isn’t available with this photographer. Please choose another one.</span>", refused);
+        Assert.Equal(_secondsOptions, Html.GetOptions(refused, EventTypes));
+        AssertPopupIsOpen(refused);
+        Assert.Empty(_site.NewBookings.Saved);
+    }
+
+    [Fact]
+    public async Task Event_type_stays_chosen_when_the_booking_is_refused()
+    {
+        var page = await GetLinkedPageAsync();
+
+        var refused = await Visitor.ReadPageAsync(await _visitor.SubmitAsync(
+            page, Html.GetFormAddress(page), ("EventTypeId", $"{FakeEventType.Baptism.Id}")));
+
+        Assert.Contains("Your booking isn’t saved yet", refused);
+        Assert.Contains(SelectedBaptism, refused);
+    }
+
+    private async Task<string> ShowTimesAsync(FakePhotographer photographer, FakeEventType eventType) =>
+        await Visitor.ReadPageAsync(await _visitor.SubmitAsync(
+            await _visitor.GetPageAsync("/Book"),
+            "/Book?handler=Months",
+            ("PhotographerId", $"{photographer.Id}"),
+            ("EventTypeId", $"{eventType.Id}")));
+
+    /// <summary>Submits a booking that is valid once it has the event type it needs.</summary>
+    private async Task<HttpResponseMessage> BookAsync(
+        FakePhotographer photographer, params (string Name, string Value)[] eventType) =>
+        await _visitor.SubmitAsync(
+            await _visitor.GetPageAsync("/Book"),
+            "/Book",
+            [
+                ("PhotographerId", $"{photographer.Id}"),
+                ("date", "2026-06-16"),
+                ("from", "10:00"),
+                ("to", "12:00"),
+                ("FirstName", "Test"),
+                ("LastName", "Visitor"),
+                ("Email", "visitor@example.com"),
+                .. eventType
+            ]);
+
+    private static void AssertPopupIsOpen(string page) =>
+        Assert.Matches("<dialog id=\"details\"[^>]* open=\"open\"", page);
 
     private Task<string> GetLinkedPageAsync() =>
         GetPageAsync(_site.Links.Create(LinkKind.Photographer, FakePhotographer.Second.Id));

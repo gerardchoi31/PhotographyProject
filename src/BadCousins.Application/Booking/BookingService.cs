@@ -15,6 +15,12 @@ internal sealed class BookingService(
     public Task<IReadOnlyList<BookingPhotographer>> GetPhotographersAsync(CancellationToken cancellationToken) =>
         bookings.ListPhotographersExceptAsync(options.Value.ExcludedPhotographerId, cancellationToken);
 
+    public async Task<IReadOnlyList<BookingEventType>> GetEventTypesAsync(
+        int photographerId, CancellationToken cancellationToken) =>
+        photographerId == options.Value.ExcludedPhotographerId
+            ? []
+            : await bookings.ListEventTypesAsync(photographerId, cancellationToken);
+
     public async Task<IReadOnlyList<BookingError>> BookAsync(
         BookingRequest request, CancellationToken cancellationToken)
     {
@@ -23,15 +29,18 @@ internal sealed class BookingService(
             FirstName = Clean(request.FirstName),
             LastName = Clean(request.LastName),
             Email = Clean(request.Email),
-            Phone = Clean(request.Phone),
-            EventType = Clean(request.EventType)
+            Phone = Clean(request.Phone)
         };
 
         var errors = new List<BookingError>();
         CheckDate(entered, errors);
         CheckTimes(entered, errors);
-        await CheckPhotographerAsync(entered, errors, cancellationToken);
+        var isPhotographerListed = await CheckPhotographerAsync(entered, errors, cancellationToken);
         CheckCustomer(entered, errors);
+        // Which event types can be chosen is known only once the photographer is.
+        var eventType = isPhotographerListed
+            ? await CheckEventTypeAsync(entered, errors, cancellationToken)
+            : null;
 
         if (errors.Count > 0)
         {
@@ -40,7 +49,7 @@ internal sealed class BookingService(
 
         var booking = new NewBooking(
             entered.Date!.Value, entered.From!.Value, entered.To!.Value, entered.PhotographerId!.Value,
-            entered.FirstName!, entered.LastName!, entered.Email!, entered.Phone, entered.EventType);
+            entered.FirstName!, entered.LastName!, entered.Email!, entered.Phone, eventType?.Name);
 
         return await bookings.TryAddAsync(booking, cancellationToken)
             ? []
@@ -91,15 +100,41 @@ internal sealed class BookingService(
         }
     }
 
-    private async Task CheckPhotographerAsync(
+    private async Task<bool> CheckPhotographerAsync(
         BookingRequest entered, List<BookingError> errors, CancellationToken cancellationToken)
     {
         var photographers = await GetPhotographersAsync(cancellationToken);
 
-        if (!photographers.Any(photographer => photographer.Id == entered.PhotographerId))
+        if (photographers.Any(photographer => photographer.Id == entered.PhotographerId))
         {
-            errors.Add(new(nameof(BookingRequest.PhotographerId), "Choose a photographer from the list."));
+            return true;
         }
+
+        errors.Add(new(nameof(BookingRequest.PhotographerId), "Choose a photographer from the list."));
+        return false;
+    }
+
+    /// <summary>Returns the stored event type that was chosen, or null when there is an error or none to choose.</summary>
+    private async Task<BookingEventType?> CheckEventTypeAsync(
+        BookingRequest entered, List<BookingError> errors, CancellationToken cancellationToken)
+    {
+        var eventTypes = await GetEventTypesAsync(entered.PhotographerId!.Value, cancellationToken);
+        var chosen = eventTypes.SingleOrDefault(eventType => eventType.Id == entered.EventTypeId);
+
+        if (chosen is null && entered.EventTypeId is not null)
+        {
+            errors.Add(new(
+                nameof(BookingRequest.EventTypeId),
+                eventTypes.Count > 0
+                    ? "That event type isn’t available with this photographer. Please choose another one."
+                    : "This photographer has no event types to choose from. Please save your booking again."));
+        }
+        else if (chosen is null && eventTypes.Count > 0)
+        {
+            errors.Add(new(nameof(BookingRequest.EventTypeId), "Choose an event type."));
+        }
+
+        return chosen;
     }
 
     private static void CheckCustomer(BookingRequest entered, List<BookingError> errors)
@@ -116,11 +151,6 @@ internal sealed class BookingService(
         if (entered.Phone is not null)
         {
             CheckText(nameof(BookingRequest.Phone), entered.Phone, "phone number", BookingRequest.PhoneMaxLength, errors);
-        }
-
-        if (entered.EventType is not null)
-        {
-            CheckText(nameof(BookingRequest.EventType), entered.EventType, "event type", BookingRequest.EventTypeMaxLength, errors);
         }
     }
 

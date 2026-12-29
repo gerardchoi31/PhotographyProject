@@ -5,6 +5,9 @@ public interface IBookingRepository
     Task<IReadOnlyList<BookingPhotographer>> ListPhotographersExceptAsync(
         int photographerId, CancellationToken cancellationToken);
 
+    /// <summary>Lists this photographer's event types and their prices, in the order they were added.</summary>
+    Task<IReadOnlyList<BookingEventType>> ListEventTypesAsync(int photographerId, CancellationToken cancellationToken);
+
     /// <summary>Lists when this photographer is busy, from the first date to the last, earliest first.</summary>
     Task<IReadOnlyList<TakenTime>> ListTakenTimesAsync(
         int photographerId, DateOnly firstDate, DateOnly lastDate, CancellationToken cancellationToken);

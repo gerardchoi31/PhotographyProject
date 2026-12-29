@@ -23,7 +23,7 @@ Clean architecture. Dependencies point inward: Web and Infrastructure → Applic
 
 | Project | Contents |
 |---|---|
-| `src/BadCousins.Domain` | Entities (`Photographer`, `Picture`, `Customer`, `Schedule`), no dependencies |
+| `src/BadCousins.Domain` | Entities (`Photographer`, `Picture`, `Customer`, `Schedule`, `EventType`, `Rate`), no dependencies |
 | `src/BadCousins.Application` | `IGalleryService`, `IPictureRepository`, `IBookingCalendarService`, `IBookingTimeService`, `IBookingAvailabilityService`, `IBookingService`, `IBookingRepository`, `IAccountService`, `IPhotographerBookingService`, `IEmailSender`, gallery, booking, email, sign-in and password logic, options, image type detection |
 | `src/BadCousins.Infrastructure` | `PhotographyDbContext`, entity configurations, repositories, password hasher, SMTP email sender |
 | `src/BadCousins.Web` | Razor Pages, picture and sign-out endpoints, encrypted link tokens, sign-in cookie, `set-password` command, settings, static files |
@@ -36,7 +36,7 @@ Clean architecture. Dependencies point inward: Web and Infrastructure → Applic
 ## Pages and routes
 
 - `/` (`Pages/Dashboard.cshtml`): logo, About us, photographers' pictures, each photographer with a Book now link and, when stored, a Facebook link.
-- `/Book` (`Pages/Book.cshtml`): booking form with photographer, up to three month calendars and times. Book opens a popup for the customer details. Taken times and fully booked dates are crossed out; `wwwroot/js/booking.js` refreshes them and opens the popup, and the page works without it. Saves to `Customers` and `Schedules`.
+- `/Book` (`Pages/Book.cshtml`): booking form with photographer, up to three month calendars and times. Book opens a popup for the customer details and one of the photographer's event types, shown with its price. Taken times and fully booked dates are crossed out; `wwwroot/js/booking.js` refreshes them and opens the popup, and the page works without it. Saves to `Customers` and `Schedules`.
 - `/BookingConfirmed` (`Pages/BookingConfirmed.cshtml`): shown after a booking is saved.
 - `/SignIn`, `/ChangePassword`, `/Bookings`: photographers sign in and see only their own bookings. POST `/SignOut` (`Endpoints/AccountEndpoints.cs`) signs out.
 - `/CancelBooking/{token}` (`Pages/CancelBooking.cshtml`): a signed-in photographer confirms cancelling one of their own bookings, then sees the result.
@@ -62,7 +62,7 @@ Database `Photography_Project` on the local default SQL Server instance, using W
 | `EventType` | `PhotographerID` |
 | `Rates` | `PhotographerID`, `EventTypeID` |
 
-All except `Portfolio`, `Questions`, `EventType` and `Rates` are mapped in EF.
+All except `Portfolio` and `Questions` are mapped in EF.
 
 ## Behaviour to know about
 
