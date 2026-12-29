@@ -1,4 +1,5 @@
 using BadCousins.Application.Booking;
+using BadCousins.Application.Emails;
 using BadCousins.Application.Tests.Emails;
 using Microsoft.Extensions.Options;
 
@@ -53,7 +54,8 @@ public sealed class PhotographerBookingEmailTests
 
             Pay with: Example Pay
             Account name: Zoë Account
-            QR code: attached (qr-code-1.jpeg)
+
+            If you can’t see a QR code under each account name, turn on pictures in your email app or reply to this email.
 
             If you have any questions, reply to this email or contact your photographer:
 
@@ -65,26 +67,83 @@ public sealed class PhotographerBookingEmailTests
             Bad Cousins Photography
             """.ReplaceLineEndings("\r\n"),
             email.Body);
-        var attachment = Assert.Single(email.Attachments);
-        Assert.Equal("qr-code-1.jpeg", attachment.FileName);
-        Assert.Equal("image/jpeg", attachment.ContentType);
-        Assert.Equal(image, attachment.Content);
+        Assert.NotNull(email.Html);
+        Assert.Contains(
+            """
+            <p style="margin:0 0 16px">Hello Zo&#235; Visitor,</p>
+            <p style="margin:0 0 16px">Good news! Your booking is approved.</p>
+            <p style="margin:0 0 16px">Date: Saturday 20 June 2026<br>
+            Time: 2:00 PM to 4:30 PM<br>
+            Photographer: Test Photographer</p>
+            <p style="margin:0 0 16px">Reservation fee: ₱1,500.50</p>
+            <p style="margin:0 0 16px">Pay with: Example Pay<br>
+            Account name: Zo&#235; Account</p>
+            <p style="margin:0 0 16px"><img src="cid:qr-code-1@badcousins" alt="QR code. Pay with: Example Pay. Account name: Zo&#235; Account" width="360" style="display:block;width:100%;max-width:360px;height:auto;background-color:#ffffff"></p>
+            <p style="margin:0 0 16px">If you can’t see a QR code under each account name, turn on pictures in your email app or reply to this email.</p>
+            <p style="margin:0 0 16px">If you have any questions, reply to this email or contact your photographer:</p>
+            <p style="margin:0 0 16px">Test Photographer<br>
+            Email: photographer@example.com<br>
+            Phone: 555 0100</p>
+            <p style="margin:0 0 16px">Thank you,<br>
+            Bad Cousins Photography</p>
+            """.ReplaceLineEndings("\r\n"),
+            email.Html.Body);
+        Assert.Equal(new EmailImage("qr-code-1@badcousins", "image/jpeg", image), Assert.Single(email.Html.Images));
     }
 
     [Fact]
-    public async Task Approve_attaches_every_code_that_is_an_image()
+    public async Task Approve_shows_every_code_that_is_an_image()
     {
-        _codes.Saved.Add((PhotographerId, new("First Pay", "First Account", [0xFF, 0xD8, 0xFF])));
+        byte[] jpeg = [0xFF, 0xD8, 0xFF];
+        byte[] gif = [.. "GIF89a"u8];
+        _codes.Saved.Add((PhotographerId, new("First Pay", "First Account", jpeg)));
         _codes.Saved.Add((PhotographerId, new("Broken Pay", "Broken Account", [1, 2, 3])));
-        _codes.Saved.Add((PhotographerId, new("Second Pay", "Second Account", [.. "GIF89a"u8])));
+        _codes.Saved.Add((PhotographerId, new("Second Pay", "Second Account", gif)));
 
         Assert.Equal(BookingEmailResult.Sent, await ApproveAsync());
 
         var email = Assert.Single(_emails.Sent);
-        Assert.Equal(["qr-code-1.jpeg", "qr-code-2.gif"], email.Attachments.Select(file => file.FileName));
-        Assert.Contains("Account name: First Account\r\nQR code: attached (qr-code-1.jpeg)\r\n", email.Body);
-        Assert.Contains("Account name: Second Account\r\nQR code: attached (qr-code-2.gif)\r\n", email.Body);
+        Assert.Contains(
+            "\r\n\r\nPay with: First Pay\r\nAccount name: First Account"
+                + "\r\n\r\nPay with: Second Pay\r\nAccount name: Second Account\r\n\r\n",
+            email.Body);
         Assert.DoesNotContain("Broken", email.Body);
+        Assert.NotNull(email.Html);
+        Assert.Equal(
+            [
+                new EmailImage("qr-code-1@badcousins", "image/jpeg", jpeg),
+                new EmailImage("qr-code-2@badcousins", "image/gif", gif)
+            ],
+            email.Html.Images);
+        Assert.Contains(
+            """<img src="cid:qr-code-1@badcousins" alt="QR code. Pay with: First Pay. Account name: First Account" """,
+            email.Html.Body);
+        Assert.Contains(
+            """<img src="cid:qr-code-2@badcousins" alt="QR code. Pay with: Second Pay. Account name: Second Account" """,
+            email.Html.Body);
+        Assert.DoesNotContain("Broken", email.Html.Body);
+    }
+
+    [Fact]
+    public async Task Approve_encodes_every_stored_value_in_the_html()
+    {
+        const string Hostile = "\"><script>'&\r\n";
+        const string Encoded = "&quot;&gt;&lt;script&gt;&#39;&amp;";
+        _repository.Booking = _repository.Booking with { CustomerName = $"Customer{Hostile}" };
+        _contacts.Photographer = new($"Photographer{Hostile}", $"Email{Hostile}", $"Phone{Hostile}");
+        _codes.Saved.Add((PhotographerId, new($"Type{Hostile}", $"Account{Hostile}", [0xFF, 0xD8, 0xFF])));
+
+        await ApproveAsync();
+
+        var html = Assert.Single(_emails.Sent).Html;
+        Assert.NotNull(html);
+        Assert.DoesNotContain("<script", html.Body);
+        Assert.Contains($"Hello Customer{Encoded}  ,</p>", html.Body);
+        Assert.Contains($"Photographer: Photographer{Encoded}  </p>", html.Body);
+        Assert.Contains($"Email: Email{Encoded}", html.Body);
+        Assert.Contains($"Phone: Phone{Encoded}", html.Body);
+        Assert.Contains($"Pay with: Type{Encoded}  <br>\r\nAccount name: Account{Encoded}  </p>", html.Body);
+        Assert.Contains($"alt=\"QR code. Pay with: Type{Encoded}  . Account name: Account{Encoded}  \"", html.Body);
     }
 
     [Theory]
@@ -100,7 +159,7 @@ public sealed class PhotographerBookingEmailTests
         Assert.Equal(BookingEmailResult.Sent, await ApproveAsync());
 
         var email = Assert.Single(_emails.Sent);
-        Assert.Empty(email.Attachments);
+        Assert.Null(email.Html);
         Assert.Contains(
             "\r\nReservation fee: ₱1,500.50\r\nTo find out how to pay it, reply to this email.\r\n\r\n", email.Body);
         Assert.DoesNotContain("QR code", email.Body);
@@ -117,7 +176,7 @@ public sealed class PhotographerBookingEmailTests
         Assert.Equal("visitor@example.com", email.To);
         Assert.Equal("photographer@example.com", email.ReplyTo);
         Assert.Equal("Your booking on Saturday 20 June 2026 is cancelled", email.Subject);
-        Assert.Empty(email.Attachments);
+        Assert.Null(email.Html);
         Assert.Equal(
             """
             Hello Zoë Visitor,

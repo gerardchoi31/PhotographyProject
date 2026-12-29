@@ -331,6 +331,7 @@ public sealed class BookingServiceTests
         Assert.True(result.IsCustomerEmailed);
         Assert.Equal(Assert.Single(_repository.Saved), result.Booking);
         Assert.Equal(2, _emails.Sent.Count);
+        Assert.All(_emails.Sent, email => Assert.Null(email.Html));
         var email = GetEmailTo("visitor@example.com");
         Assert.Equal("photographer@example.com", email.ReplyTo);
         Assert.Equal("We received your booking for Tuesday 16 June 2026", email.Subject);

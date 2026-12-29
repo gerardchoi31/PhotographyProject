@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Mail;
+using System.Net.Mime;
 using System.Net.Sockets;
 using System.Text;
 using BadCousins.Application.Emails;
@@ -32,9 +33,9 @@ internal sealed class SmtpEmailSender(IOptions<EmailOptions> options, ILogger<Sm
             };
             mail.ReplyToList.Add(new MailAddress(message.ReplyTo));
 
-            foreach (var file in message.Attachments)
+            if (message.Html is not null)
             {
-                mail.Attachments.Add(new Attachment(new MemoryStream(file.Content), file.FileName, file.ContentType));
+                mail.AlternateViews.Add(CreateHtmlView(message.Html));
             }
 
             using var client = new SmtpClient(settings.Host, settings.Port)
@@ -55,6 +56,20 @@ internal sealed class SmtpEmailSender(IOptions<EmailOptions> options, ILogger<Sm
             logger.LogWarning("An email was not sent: {Reason}.", Describe(exception));
             return false;
         }
+    }
+
+    // Sent after the plain text, which tells apps to prefer it. The email disposes the view and its images.
+    private static AlternateView CreateHtmlView(EmailHtml html)
+    {
+        var view = AlternateView.CreateAlternateViewFromString(html.Body, Encoding.UTF8, MediaTypeNames.Text.Html);
+
+        foreach (var image in html.Images)
+        {
+            view.LinkedResources.Add(
+                new LinkedResource(new MemoryStream(image.Content), image.ContentType) { ContentId = image.ContentId });
+        }
+
+        return view;
     }
 
     private static string Describe(Exception exception) =>
