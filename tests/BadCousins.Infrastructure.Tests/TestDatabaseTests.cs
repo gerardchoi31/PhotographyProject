@@ -98,7 +98,8 @@ public sealed class TestDatabaseTests(DatabaseFixture fixture) : IAsyncLifetime
             await db.Database.ExecuteSqlAsync(
                 $"""
                 INSERT INTO dbo.Portfolio (PhotographerID, Title) VALUES ({photographer}, N'Example');
-                INSERT INTO dbo.QRCodes (PhotographerID, ImageData) VALUES ({photographer}, 0x01);
+                INSERT INTO dbo.QRCodes (PhotographerID, ImageData, PaymentType, AccountName)
+                VALUES ({photographer}, 0x01, N'Example Pay', N'Test Account');
                 INSERT INTO dbo.Questions (QuestionText) VALUES (N'Example?');
                 """);
         }

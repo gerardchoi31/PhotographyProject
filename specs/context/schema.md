@@ -8,7 +8,7 @@ Defined in `create_tables.sql`. How to change it is in `CLAUDE.md`. All primary 
 | `Customers` | `CustomerID`, `PhotographerID`, `FirstName`, `LastName` | `Email`, `Phone`, `EventType` |
 | `Schedules` | `ScheduleID`, `CustomerID`, `PhotographerID`, `ScheduleDate`, `ScheduleTime`, `ScheduleEndTime` | `Location`, `Notes`, `CancelledAt`, `ApprovedAt`, `Price` |
 | `Pictures` | `PictureID`, `PhotographerID`, `UploadedAt` | `Title`, `FilePath`, `ImageData` |
-| `QRCodes` | `QRCodeID`, `PhotographerID`, `ImageData` | `Title` |
+| `QRCodes` | `QRCodeID`, `PhotographerID`, `ImageData`, `PaymentType`, `AccountName` | `Title` |
 | `Portfolio` | `PortfolioID`, `PhotographerID`, `Title` | `Description` |
 | `Questions` | `QuestionID`, `QuestionText`, `DisplayOrder`, `IsRequired` | none |
 | `EventType` | `EventTypeID`, `PhotographerID`, `Name` | none |
@@ -30,6 +30,7 @@ Defined in `create_tables.sql`. How to change it is in `CLAUDE.md`. All primary 
 - `Schedules.Price` (`DECIMAL(10,2)`) is the price of the event type when the booking was made, in Philippine pesos. A later change to `Rates` does not change it (Owner request). It is null when the event type had no price, and for bookings made before the column was added. It cannot be negative (`CK_Schedules_Price`).
 - `Pictures.UploadedAt` defaults to the server's local time (`SYSDATETIME()`).
 - Each QR code belongs to one photographer (Owner request), who can have several. `QRCodes.ImageData` holds the image file itself, as in `Pictures`. Test: `QR_code_is_refused_only_when_the_photographer_does_not_exist`.
+- QR codes are for paying the photographer. `QRCodes.PaymentType` (`NVARCHAR(50)`) names the service, such as GCash, and `AccountName` (`NVARCHAR(100)`) the account that is paid. (Owner request)
 - `Questions` holds what a customer is asked when booking (Owner request). `DisplayOrder` and `IsRequired` default to 0. It is not linked to a photographer.
 - Each event type belongs to one photographer (Owner request), who cannot have the same name twice (`UQ_EventType_PhotographerID_Name`).
 - `Rates.Price` (`DECIMAL(10,2)`) is a fixed price for an event of that type, however long it is (Owner request). It cannot be negative (`CK_Rates_Price`), and each event type has at most one (`UQ_Rates_EventTypeID`).
@@ -63,6 +64,6 @@ Defined in `create_tables.sql`. How to change it is in `CLAUDE.md`. All primary 
 
 ## Open questions
 
-- What are the QR codes for, and where should the site show them?
+- Where should the site show the QR codes?
 - May a schedule added outside the booking form use a different photographer from the customer's own?
 - How should pictures relate to portfolios?

@@ -66,7 +66,10 @@ public sealed class TableRulesTests(DatabaseFixture fixture) : IAsyncLifetime
     {
         await using var db = _database.CreatePlainContext();
         Task<int> AddAsync(int photographer) => db.Database.ExecuteSqlAsync(
-            $"INSERT INTO dbo.QRCodes (PhotographerID, ImageData) VALUES ({photographer}, 0x01)");
+            $"""
+            INSERT INTO dbo.QRCodes (PhotographerID, ImageData, PaymentType, AccountName)
+            VALUES ({photographer}, 0x01, N'Example Pay', N'Test Account')
+            """);
 
         await AssertRefusedAsync("FK_QRCodes_Photographers", () => AddAsync(-1));
         await AddAsync(_photographer);

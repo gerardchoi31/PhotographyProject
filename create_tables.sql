@@ -71,6 +71,8 @@ CREATE TABLE dbo.QRCodes (
     PhotographerID INT               NOT NULL,
     Title          NVARCHAR(100)     NULL,
     ImageData      VARBINARY(MAX)    NOT NULL,
+    PaymentType    NVARCHAR(50)      NOT NULL,
+    AccountName    NVARCHAR(100)     NOT NULL,
     CONSTRAINT PK_QRCodes PRIMARY KEY (QRCodeID),
     CONSTRAINT FK_QRCodes_Photographers
         FOREIGN KEY (PhotographerID) REFERENCES dbo.Photographers (PhotographerID)
