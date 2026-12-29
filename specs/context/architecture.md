@@ -108,6 +108,7 @@ The site is in English whatever the server's culture is. `Program.cs` gives ever
 | Non-page route | `src/BadCousins.Web/Endpoints`, mapped in `Program.cs` |
 | Another kind of ID in an address | `LinkKind` in `src/BadCousins.Web/Links` |
 | Sign-in cookie, policy and attempt limit | `src/BadCousins.Web/Authentication` |
+| Limit on bookings by network address | `src/BadCousins.Web/Limits` |
 | Terminal command | `src/BadCousins.Web/Commands`, run from `Program.cs` before the web server starts |
 
 ## Automated tests

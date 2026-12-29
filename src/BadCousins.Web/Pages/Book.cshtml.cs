@@ -1,6 +1,7 @@
 using System.Globalization;
 using BadCousins.Application.Booking;
 using BadCousins.Web.Display;
+using BadCousins.Web.Limits;
 using BadCousins.Web.Links;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
@@ -12,9 +13,14 @@ public sealed class BookModel(
     IBookingCalendarService bookingCalendar,
     IBookingAvailabilityService bookingAvailability,
     IBookingService bookings,
+    BookingLimit limit,
     LinkTokens links) : PageModel
 {
     private static readonly string[] _choiceFields = [nameof(PhotographerId), nameof(Date), nameof(From), nameof(To)];
+
+    // About no field, so it is only in the page's list of errors and does not open the popup over it.
+    private static readonly BookingError _limitReached = new(
+        "", "Too many bookings have been made from your network in the last 24 hours. Please try again tomorrow.");
 
     [BindProperty(SupportsGet = true)]
     public int? Year { get; set; }
@@ -106,9 +112,7 @@ public sealed class BookModel(
     {
         await LoadAsync(cancellationToken);
 
-        var result = await bookings.BookAsync(
-            new BookingRequest(Date, From, To, PhotographerId, FirstName, LastName, Email, Phone, EventTypeId),
-            cancellationToken);
+        var result = await BookWithinLimitAsync(cancellationToken);
 
         var errors = result.Errors;
 
@@ -126,7 +130,7 @@ public sealed class BookModel(
         }
 
         ChoiceErrors = [.. errors.Where(error => _choiceFields.Contains(error.Field)).Select(error => error.Message)];
-        HasDetailsError = errors.Count > ChoiceErrors.Count;
+        HasDetailsError = errors.Any(error => error != _limitReached && !_choiceFields.Contains(error.Field));
 
         if (Date is { } date && !IsShown(date))
         {
@@ -138,6 +142,34 @@ public sealed class BookModel(
         await ShowEventTypesAsync(cancellationToken);
 
         return Page();
+    }
+
+    private async Task<BookingResult> BookWithinLimitAsync(CancellationToken cancellationToken)
+    {
+        var address = HttpContext.Connection.RemoteIpAddress;
+
+        if (!limit.TryTake(address))
+        {
+            return new([_limitReached], IsCustomerEmailed: false);
+        }
+
+        var isSaved = false;
+
+        try
+        {
+            var result = await bookings.BookAsync(
+                new BookingRequest(Date, From, To, PhotographerId, FirstName, LastName, Email, Phone, EventTypeId),
+                cancellationToken);
+            isSaved = result.Errors.Count == 0;
+            return result;
+        }
+        finally
+        {
+            if (!isSaved)
+            {
+                limit.GiveBack(address);
+            }
+        }
     }
 
     private async Task ShowMonthsAsync(CancellationToken cancellationToken)

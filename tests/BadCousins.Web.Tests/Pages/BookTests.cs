@@ -1,3 +1,4 @@
+using BadCousins.Web.Limits;
 using BadCousins.Web.Links;
 using BadCousins.Web.Tests.Fakes;
 using BadCousins.Web.Tests.Links;
@@ -158,6 +159,25 @@ public sealed class BookTests : IDisposable
             ["second@example.com", "visitor@example.com"], _site.Emails.Sent.Select(email => email.To).Order());
         Assert.Contains(message, await _visitor.GetPageAsync("/BookingConfirmed"));
         Assert.Contains(message, await _visitor.GetPageAsync("/BookingConfirmed"));
+    }
+
+    [Fact]
+    public async Task Booking_is_refused_when_the_network_has_reached_the_limit()
+    {
+        for (var i = 0; i < BookingLimit.Bookings; i++)
+        {
+            // Refused ones between do not count.
+            await Visitor.ReadPageAsync(await BookAsync(FakePhotographer.Second));
+            Visitor.AssertRedirect("/BookingConfirmed", await BookAsync(FakePhotographer.WithTemporaryPassword));
+        }
+
+        var refused = await Visitor.ReadPageAsync(await BookAsync(FakePhotographer.WithTemporaryPassword));
+
+        Assert.Contains("Too many bookings have been made from your network", refused);
+        Assert.Contains("value=\"visitor@example.com\"", refused);
+        Assert.DoesNotMatch("<dialog id=\"details\"[^>]* open=\"open\"", refused);
+        Assert.Equal(BookingLimit.Bookings, _site.NewBookings.Saved.Count);
+        Assert.Equal(BookingLimit.Bookings * 2, _site.Emails.Sent.Count);
     }
 
     [Fact]

@@ -6,6 +6,7 @@ using BadCousins.Infrastructure;
 using BadCousins.Web.Authentication;
 using BadCousins.Web.Commands;
 using BadCousins.Web.Endpoints;
+using BadCousins.Web.Limits;
 using BadCousins.Web.Links;
 using Microsoft.AspNetCore.Localization;
 
@@ -38,6 +39,7 @@ builder.Services.AddApplication();
 builder.Services.AddInfrastructure(connectionString);
 builder.Services.AddPhotographerSignIn();
 builder.Services.AddSingleton<LinkTokens>();
+builder.Services.AddSingleton<BookingLimit>();
 
 if (isSetPassword)
 {
