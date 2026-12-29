@@ -11,11 +11,11 @@ public sealed class BookingCalendarServiceTests
     public BookingCalendarServiceTests() => _service = new BookingCalendarService(_time);
 
     [Fact]
-    public void GetCalendar_shows_three_months_from_the_current_one_when_nothing_is_requested()
+    public void GetCalendar_shows_two_months_from_the_current_one_when_nothing_is_requested()
     {
         var calendar = _service.GetCalendar(null, null);
 
-        Assert.Equal(["2026-06", "2026-07", "2026-08"], MonthsIn(calendar));
+        Assert.Equal(["2026-06", "2026-07"], MonthsIn(calendar));
         Assert.Equal([2026, 2027, 2028], calendar.Years);
         Assert.True(calendar.IsRequestedMonthAvailable);
     }
@@ -25,7 +25,7 @@ public sealed class BookingCalendarServiceTests
     {
         var calendar = _service.GetCalendar(2027, 3);
 
-        Assert.Equal(["2027-03", "2027-04", "2027-05"], MonthsIn(calendar));
+        Assert.Equal(["2027-03", "2027-04"], MonthsIn(calendar));
         Assert.True(calendar.IsRequestedMonthAvailable);
     }
 
@@ -38,13 +38,11 @@ public sealed class BookingCalendarServiceTests
 
     [Fact]
     public void GetCalendar_continues_into_the_next_year_when_starting_in_december() =>
-        Assert.Equal(["2026-12", "2027-01", "2027-02"], MonthsIn(_service.GetCalendar(2026, 12)));
+        Assert.Equal(["2026-12", "2027-01"], MonthsIn(_service.GetCalendar(2026, 12)));
 
-    [Theory]
-    [InlineData(11, new[] { "2028-11", "2028-12" })]
-    [InlineData(12, new[] { "2028-12" })]
-    public void GetCalendar_shows_fewer_months_when_the_last_year_ends(int month, string[] expected) =>
-        Assert.Equal(expected, MonthsIn(_service.GetCalendar(2028, month)));
+    [Fact]
+    public void GetCalendar_shows_fewer_months_when_the_last_year_ends() =>
+        Assert.Equal(["2028-12"], MonthsIn(_service.GetCalendar(2028, 12)));
 
     [Theory]
     [InlineData(2026, 5)]
@@ -59,7 +57,7 @@ public sealed class BookingCalendarServiceTests
     {
         var calendar = _service.GetCalendar(year, month);
 
-        Assert.Equal(["2026-06", "2026-07", "2026-08"], MonthsIn(calendar));
+        Assert.Equal(["2026-06", "2026-07"], MonthsIn(calendar));
         Assert.False(calendar.IsRequestedMonthAvailable);
     }
 
