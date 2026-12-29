@@ -1,5 +1,6 @@
 using BadCousins.Application.Booking;
 using BadCousins.Application.Tests.Emails;
+using Microsoft.Extensions.Options;
 
 namespace BadCousins.Application.Tests.Booking;
 
@@ -12,7 +13,12 @@ public sealed class PhotographerBookingServiceTests
 
     public PhotographerBookingServiceTests() =>
         _service = new(
-            _repository, new FakePhotographerContactRepository(), new FakeEmailSender(), new FakeTimeProvider());
+            _repository,
+            new FakePhotographerContactRepository(),
+            new FakePaymentCodeRepository(),
+            new FakeEmailSender(),
+            Options.Create(new BookingOptions { ReservationFee = 500 }),
+            new FakeTimeProvider());
 
     [Fact]
     public async Task GetUpcoming_asks_only_for_the_given_photographer_from_today()

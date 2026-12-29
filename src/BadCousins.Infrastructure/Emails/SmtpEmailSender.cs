@@ -32,6 +32,11 @@ internal sealed class SmtpEmailSender(IOptions<EmailOptions> options, ILogger<Sm
             };
             mail.ReplyToList.Add(new MailAddress(message.ReplyTo));
 
+            foreach (var file in message.Attachments)
+            {
+                mail.Attachments.Add(new Attachment(new MemoryStream(file.Content), file.FileName, file.ContentType));
+            }
+
             using var client = new SmtpClient(settings.Host, settings.Port)
             {
                 // The email is refused rather than sent unencrypted when the server has no TLS.

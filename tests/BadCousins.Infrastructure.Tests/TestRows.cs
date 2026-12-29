@@ -77,6 +77,14 @@ internal sealed class TestRows(TestDatabase database)
             """);
     }
 
+    public Task<int> AddQRCodeAsync(int photographerId, string paymentType, string accountName, byte[] imageData) =>
+        ReadOneAsync<int>(
+            $"""
+            INSERT INTO dbo.QRCodes (PhotographerID, PaymentType, AccountName, ImageData)
+            OUTPUT INSERTED.QRCodeID AS Value
+            VALUES ({photographerId}, {paymentType}, {accountName}, {imageData})
+            """);
+
     public async Task<SavedBooking> GetBookingAsync(int bookingId) =>
         (await ReadAsync<SavedBooking>(
             $"""

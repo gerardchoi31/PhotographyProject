@@ -25,8 +25,8 @@ Clean architecture. Dependencies point inward: Web and Infrastructure → Applic
 
 | Project | Contents |
 |---|---|
-| `src/BadCousins.Domain` | Entities (`Photographer`, `Picture`, `Customer`, `Schedule`, `EventType`, `Rate`), no dependencies |
-| `src/BadCousins.Application` | `IGalleryService`, `IPictureRepository`, `IFaqService`, `IFaqRepository`, `IBookingCalendarService`, `IBookingTimeService`, `IBookingAvailabilityService`, `IBookingService`, `IBookingRepository`, `IPhotographerContactRepository`, `IAccountService`, `IPhotographerBookingService`, `IEmailSender`, gallery, booking, frequently asked questions, email, sign-in and password logic, options, image type detection |
+| `src/BadCousins.Domain` | Entities (`Photographer`, `Picture`, `Customer`, `Schedule`, `EventType`, `Rate`, `QRCode`), no dependencies |
+| `src/BadCousins.Application` | `IGalleryService`, `IPictureRepository`, `IFaqService`, `IFaqRepository`, `IBookingCalendarService`, `IBookingTimeService`, `IBookingAvailabilityService`, `IBookingService`, `IBookingRepository`, `IPhotographerContactRepository`, `IPaymentCodeRepository`, `IAccountService`, `IPhotographerBookingService`, `IEmailSender`, gallery, booking, frequently asked questions, email, sign-in and password logic, options, image type detection |
 | `src/BadCousins.Infrastructure` | `PhotographyDbContext`, entity configurations, repositories, password hasher, SMTP email sender |
 | `src/BadCousins.Web` | Razor Pages, picture and sign-out endpoints, encrypted link tokens, sign-in cookie, `set-password` command, settings, static files |
 | `tests/BadCousins.Application.Tests` | xUnit tests using hand-written fake repositories |
@@ -66,7 +66,7 @@ Database `Photography_Project` on the local default SQL Server instance, using W
 | `EventType` | `PhotographerID` |
 | `Rates` | `PhotographerID`, `EventTypeID` |
 
-All except `QRCodes`, `Portfolio` and `Questions` are mapped in EF.
+All except `Portfolio` and `Questions` are mapped in EF.
 
 ## Behaviour to know about
 
@@ -79,6 +79,7 @@ All except `QRCodes`, `Portfolio` and `Questions` are mapped in EF.
 - The main logo is the static file `wwwroot/images/bad-cousins-logo.jpg`, not a database record. `logos/` holds the original image files.
 - The connection string `PhotographyProject` is only in `appsettings.Development.json`. Other environments must supply it, for example through `ConnectionStrings__PhotographyProject`; the app won't start without it.
 - Each network address can save 5 bookings in 24 hours (`BookingLimit`); restarting the site resets it. Behind a reverse proxy every visitor would share that limit, so configure forwarded headers before hosting the site there.
+- Approval emails give the reservation fee, `Booking:ReservationFee` in `appsettings.json` (currently 500 pesos, required), and attach the photographer's images from `QRCodes`.
 - The photographer and the customer are emailed when a booking is made, and the customer again when it is approved or cancelled. Without `Email` settings nothing is sent, and the page says so. See Email settings.
 
 ## Email settings

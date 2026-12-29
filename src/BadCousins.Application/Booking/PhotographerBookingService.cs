@@ -1,11 +1,14 @@
 using BadCousins.Application.Emails;
+using Microsoft.Extensions.Options;
 
 namespace BadCousins.Application.Booking;
 
 internal sealed class PhotographerBookingService(
     IPhotographerBookingRepository bookings,
     IPhotographerContactRepository contacts,
+    IPaymentCodeRepository paymentCodes,
     IEmailSender emails,
+    IOptions<BookingOptions> options,
     TimeProvider timeProvider) : IPhotographerBookingService
 {
     private DateTime Now => timeProvider.GetLocalNow().DateTime;
@@ -72,9 +75,12 @@ internal sealed class PhotographerBookingService(
 
         var photographer = await contacts.GetPhotographerAsync(photographerId, cancellationToken);
 
+        var codes = await paymentCodes.ListAsync(photographerId, cancellationToken);
+
         // From here a browser that disconnects must not stop the email about a booking that has changed.
         return await bookings.ApproveAsync(photographerId, bookingId, Now, CancellationToken.None)
-            ? await SendAsync(booking.CustomerEmail, to => BookingEmail.CreateApproval(to, booking, photographer))
+            ? await SendAsync(booking.CustomerEmail, to => BookingEmail.CreateApproval(
+                to, booking, photographer, options.Value.ReservationFee, codes))
             : BookingEmailResult.NothingChanged;
     }
 

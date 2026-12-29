@@ -39,7 +39,11 @@ public sealed class BookingsTests : IAsyncLifetime
         Visitor.AssertRedirect("/Bookings", await _photographer.SubmitAsync(page, approve));
 
         Assert.Equal(FakeTimeProvider.Now, _site.Bookings[OwnBookingId].ApprovedAt);
-        Assert.Equal("visitor-two@example.com", Assert.Single(_site.Emails.Sent).To);
+        var email = Assert.Single(_site.Emails.Sent);
+        Assert.Equal("visitor-two@example.com", email.To);
+        Assert.Contains("Reservation fee: ₱1,500\r\n", email.Body);
+        Assert.Contains($"Account name: Account {FakePhotographer.Second.Id}\r\n", email.Body);
+        Assert.Single(email.Attachments);
         var approved = await _photographer.GetPageAsync("/Bookings");
         Assert.Contains("Approved: Visitor Two", approved);
         Assert.Contains("<span>Approved 15 June 2026</span>", approved);

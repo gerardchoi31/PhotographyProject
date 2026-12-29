@@ -1,5 +1,6 @@
 using BadCousins.Application.Booking;
 using BadCousins.Application.Tests.Emails;
+using Microsoft.Extensions.Options;
 
 namespace BadCousins.Application.Tests.Booking;
 
@@ -12,15 +13,26 @@ public sealed class PhotographerBookingEmailTests
 
     private readonly FakePhotographerBookingRepository _repository = new();
     private readonly FakePhotographerContactRepository _contacts = new();
+    private readonly FakePaymentCodeRepository _codes = new();
     private readonly FakeEmailSender _emails = new();
     private readonly PhotographerBookingService _service;
 
     public PhotographerBookingEmailTests() =>
-        _service = new(_repository, _contacts, _emails, new FakeTimeProvider());
+        _service = new(
+            _repository,
+            _contacts,
+            _codes,
+            _emails,
+            Options.Create(new BookingOptions { ReservationFee = 1500.50m }),
+            new FakeTimeProvider());
 
     [Fact]
     public async Task Approve_sends_one_approval_email_when_the_booking_changes()
     {
+        byte[] image = [0xFF, 0xD8, 0xFF, 1, 2, 3];
+        _codes.Saved.Add((PhotographerId, new("Example Pay", "Zoë Account", image)));
+        _codes.Saved.Add((3, new("Other Pay", "Someone Else", image)));
+
         Assert.Equal(BookingEmailResult.Sent, await ApproveAsync());
 
         var email = Assert.Single(_emails.Sent);
@@ -37,6 +49,12 @@ public sealed class PhotographerBookingEmailTests
             Time: 2:00 PM to 4:30 PM
             Photographer: Test Photographer
 
+            Reservation fee: ₱1,500.50
+
+            Pay with: Example Pay
+            Account name: Zoë Account
+            QR code: attached (qr-code-1.jpeg)
+
             If you have any questions, reply to this email or contact your photographer:
 
             Test Photographer
@@ -47,17 +65,59 @@ public sealed class PhotographerBookingEmailTests
             Bad Cousins Photography
             """.ReplaceLineEndings("\r\n"),
             email.Body);
+        var attachment = Assert.Single(email.Attachments);
+        Assert.Equal("qr-code-1.jpeg", attachment.FileName);
+        Assert.Equal("image/jpeg", attachment.ContentType);
+        Assert.Equal(image, attachment.Content);
+    }
+
+    [Fact]
+    public async Task Approve_attaches_every_code_that_is_an_image()
+    {
+        _codes.Saved.Add((PhotographerId, new("First Pay", "First Account", [0xFF, 0xD8, 0xFF])));
+        _codes.Saved.Add((PhotographerId, new("Broken Pay", "Broken Account", [1, 2, 3])));
+        _codes.Saved.Add((PhotographerId, new("Second Pay", "Second Account", [.. "GIF89a"u8])));
+
+        Assert.Equal(BookingEmailResult.Sent, await ApproveAsync());
+
+        var email = Assert.Single(_emails.Sent);
+        Assert.Equal(["qr-code-1.jpeg", "qr-code-2.gif"], email.Attachments.Select(file => file.FileName));
+        Assert.Contains("Account name: First Account\r\nQR code: attached (qr-code-1.jpeg)\r\n", email.Body);
+        Assert.Contains("Account name: Second Account\r\nQR code: attached (qr-code-2.gif)\r\n", email.Body);
+        Assert.DoesNotContain("Broken", email.Body);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Approve_says_to_ask_how_to_pay_when_there_is_no_usable_code(bool hasBrokenCode)
+    {
+        if (hasBrokenCode)
+        {
+            _codes.Saved.Add((PhotographerId, new("Broken Pay", "Broken Account", [])));
+        }
+
+        Assert.Equal(BookingEmailResult.Sent, await ApproveAsync());
+
+        var email = Assert.Single(_emails.Sent);
+        Assert.Empty(email.Attachments);
+        Assert.Contains(
+            "\r\nReservation fee: ₱1,500.50\r\nTo find out how to pay it, reply to this email.\r\n\r\n", email.Body);
+        Assert.DoesNotContain("QR code", email.Body);
     }
 
     [Fact]
     public async Task Cancel_sends_one_cancellation_email_when_the_booking_changes()
     {
+        _codes.Saved.Add((PhotographerId, new("Example Pay", "Test Account", [0xFF, 0xD8, 0xFF])));
+
         Assert.Equal(BookingEmailResult.Sent, await CancelAsync());
 
         var email = Assert.Single(_emails.Sent);
         Assert.Equal("visitor@example.com", email.To);
         Assert.Equal("photographer@example.com", email.ReplyTo);
         Assert.Equal("Your booking on Saturday 20 June 2026 is cancelled", email.Subject);
+        Assert.Empty(email.Attachments);
         Assert.Equal(
             """
             Hello Zoë Visitor,

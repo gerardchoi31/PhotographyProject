@@ -1,6 +1,7 @@
 using System.Globalization;
 using BadCousins.Application.Booking;
 using BadCousins.Application.Tests.Emails;
+using Microsoft.Extensions.Options;
 
 namespace BadCousins.Application.Tests.Booking;
 
@@ -16,7 +17,12 @@ public sealed class PhotographerBookingApprovalTests
 
     public PhotographerBookingApprovalTests() =>
         _service = new(
-            _repository, new FakePhotographerContactRepository(), new FakeEmailSender(), new FakeTimeProvider());
+            _repository,
+            new FakePhotographerContactRepository(),
+            new FakePaymentCodeRepository(),
+            new FakeEmailSender(),
+            Options.Create(new BookingOptions { ReservationFee = 500 }),
+            new FakeTimeProvider());
 
     [Fact]
     public async Task Approve_marks_the_booking_with_the_local_time_when_it_is_the_photographers_own()

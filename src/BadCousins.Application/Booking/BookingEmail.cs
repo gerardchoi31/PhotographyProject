@@ -1,5 +1,6 @@
 using System.Globalization;
 using BadCousins.Application.Emails;
+using BadCousins.Application.Gallery;
 
 namespace BadCousins.Application.Booking;
 
@@ -81,15 +82,55 @@ internal static class BookingEmail
             booking.Email, photographer.Email, $"We received your booking for {date}", string.Join("\r\n", lines));
     }
 
+    /// <summary>Tells the customer how to pay the reservation fee, with the photographer's QR codes attached.</summary>
     public static EmailMessage CreateApproval(
-        string to, PhotographerBooking booking, PhotographerContact photographer) =>
-        Create(
+        string to,
+        PhotographerBooking booking,
+        PhotographerContact photographer,
+        decimal reservationFee,
+        IReadOnlyList<PaymentCode> codes)
+    {
+        List<string> payment = [$"Reservation fee: {Price.Describe(reservationFee)}"];
+        List<EmailAttachment> attachments = [];
+
+        foreach (var code in codes)
+        {
+            // Nobody could scan a file that is not an image, so its account is left out too.
+            if (ImageContentType.Detect(code.Image) is not { } contentType)
+            {
+                continue;
+            }
+
+            var fileName = $"qr-code-{attachments.Count + 1}.{contentType["image/".Length..]}";
+            attachments.Add(new EmailAttachment(fileName, contentType, code.Image));
+            payment.AddRange(
+            [
+                "",
+                $"Pay with: {ToOneLine(code.PaymentType)}",
+                $"Account name: {ToOneLine(code.AccountName)}",
+                $"QR code: attached ({fileName})"
+            ]);
+        }
+
+        if (attachments.Count == 0)
+        {
+            payment.Add("To find out how to pay it, reply to this email.");
+        }
+
+        payment.Add("");
+
+        return Create(
             to,
             booking,
             photographer,
             "approved",
             "Good news! Your booking is approved.",
-            "If you have any questions, reply to this email or contact your photographer:");
+            payment,
+            "If you have any questions, reply to this email or contact your photographer:") with
+        {
+            Attachments = attachments
+        };
+    }
 
     public static EmailMessage CreateCancellation(
         string to, PhotographerBooking booking, PhotographerContact photographer) =>
@@ -99,6 +140,7 @@ internal static class BookingEmail
             photographer,
             "cancelled",
             "We’re sorry, but your booking is cancelled.",
+            [],
             "If you have any questions or would like to book again, reply to this email or contact your photographer:");
 
     private static EmailMessage Create(
@@ -107,6 +149,7 @@ internal static class BookingEmail
         PhotographerContact photographer,
         string outcome,
         string opening,
+        IReadOnlyList<string> payment,
         string invitation)
     {
         var date = DescribeDate(booking.Date);
@@ -121,6 +164,7 @@ internal static class BookingEmail
             $"Time: {DescribeTimes(booking.From, booking.To)}",
             $"Photographer: {ToOneLine(photographer.Name)}",
             "",
+            .. payment,
             invitation,
             ""
         ];

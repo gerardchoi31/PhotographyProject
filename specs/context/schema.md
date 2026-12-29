@@ -50,7 +50,8 @@ Defined in `create_tables.sql`. How to change it is in `CLAUDE.md`. All primary 
 - `Schedule`: every column except `Location` and `Notes`.
 - `EventType`: every column, with its `Rate`. The site only reads it.
 - `Rate` (`Rates`): every column. Its foreign key covers both the event type and the photographer, as in the database. The site only reads it.
-- `QRCodes`, `Portfolio` and `Questions` have no entity, and the site does not use them yet.
+- `QRCode` (`QRCodes`): every column except `Title`. The site only reads it, for approval emails.
+- `Portfolio` and `Questions` have no entity, and the site does not use them yet.
 
 ## Known gaps
 
@@ -64,6 +65,5 @@ Defined in `create_tables.sql`. How to change it is in `CLAUDE.md`. All primary 
 
 ## Open questions
 
-- Where should the site show the QR codes?
 - May a schedule added outside the booking form use a different photographer from the customer's own?
 - How should pictures relate to portfolios?
