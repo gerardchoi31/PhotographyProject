@@ -15,7 +15,8 @@ public sealed class PhotographerBookingApprovalTests
     private readonly PhotographerBookingService _service;
 
     public PhotographerBookingApprovalTests() =>
-        _service = new(_repository, new FakeEmailSender(), new FakeTimeProvider());
+        _service = new(
+            _repository, new FakePhotographerContactRepository(), new FakeEmailSender(), new FakeTimeProvider());
 
     [Fact]
     public async Task Approve_marks_the_booking_with_the_local_time_when_it_is_the_photographers_own()
@@ -131,10 +132,6 @@ public sealed class PhotographerBookingApprovalTests
                 .Where(saved => saved.PhotographerId == photographerId && saved.Booking.Id == bookingId)
                 .Select(saved => saved.Booking)
                 .SingleOrDefault());
-
-        public Task<PhotographerContact> GetPhotographerAsync(
-            int photographerId, CancellationToken cancellationToken) =>
-            Task.FromResult(new PhotographerContact("Test Photographer", "photographer@example.com", null));
 
         public Task<bool> CancelAsync(
             int photographerId, int bookingId, DateTime cancelledAt, CancellationToken cancellationToken) =>

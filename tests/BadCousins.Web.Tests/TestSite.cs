@@ -88,6 +88,7 @@ internal sealed class TestSite : WebApplicationFactory<Program>
             .AddSingleton<IBookingRepository>(NewBookings)
             .AddSingleton<IFaqRepository>(Faq)
             .AddSingleton<IPhotographerBookingRepository>(Bookings)
+            .AddSingleton<IPhotographerContactRepository, FakePhotographerContactRepository>()
             .AddSingleton<IPictureRepository>(Pictures)
             .Configure<KeyManagementOptions>(options => options.XmlRepository = new InMemoryKeyRepository());
     }

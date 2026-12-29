@@ -36,12 +36,6 @@ internal sealed class FakePhotographerBookingRepository : IPhotographerBookingRe
         int photographerId, int bookingId, CancellationToken cancellationToken) =>
         Task.FromResult(Find(photographerId, bookingId));
 
-    public Task<PhotographerContact> GetPhotographerAsync(int photographerId, CancellationToken cancellationToken)
-    {
-        var photographer = FakePhotographer.All.Single(p => p.Id == photographerId);
-        return Task.FromResult(new PhotographerContact(photographer.Name, photographer.Email, null));
-    }
-
     public Task<bool> CancelAsync(
         int photographerId, int bookingId, DateTime cancelledAt, CancellationToken cancellationToken) =>
         ChangeAsync(photographerId, bookingId, booking => booking with { CancelledAt = cancelledAt });

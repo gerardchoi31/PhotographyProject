@@ -17,8 +17,6 @@ public interface IPhotographerBookingRepository
     /// <summary>Returns null when this photographer has no such booking, even if another one does.</summary>
     Task<PhotographerBooking?> FindAsync(int photographerId, int bookingId, CancellationToken cancellationToken);
 
-    Task<PhotographerContact> GetPhotographerAsync(int photographerId, CancellationToken cancellationToken);
-
     /// <summary>
     /// Marks this photographer's booking as cancelled in a single update. One that is already cancelled
     /// keeps its first time, including when both are cancelled at the same moment. Returns whether this call

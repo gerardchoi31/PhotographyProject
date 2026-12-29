@@ -11,10 +11,12 @@ public sealed class PhotographerBookingEmailTests
     private static readonly DateTime _now = new(2026, 6, 15, 14, 0, 0);
 
     private readonly FakePhotographerBookingRepository _repository = new();
+    private readonly FakePhotographerContactRepository _contacts = new();
     private readonly FakeEmailSender _emails = new();
     private readonly PhotographerBookingService _service;
 
-    public PhotographerBookingEmailTests() => _service = new(_repository, _emails, new FakeTimeProvider());
+    public PhotographerBookingEmailTests() =>
+        _service = new(_repository, _contacts, _emails, new FakeTimeProvider());
 
     [Fact]
     public async Task Approve_sends_one_approval_email_when_the_booking_changes()
@@ -83,7 +85,7 @@ public sealed class PhotographerBookingEmailTests
     [InlineData(" ")]
     public async Task Emails_leave_out_the_phone_when_the_photographer_has_none(string? phone)
     {
-        _repository.Photographer = _repository.Photographer with { Phone = phone };
+        _contacts.Photographer = _contacts.Photographer with { Phone = phone };
 
         await ApproveAsync();
 
@@ -225,9 +227,6 @@ public sealed class PhotographerBookingEmailTests
             null,
             null);
 
-        public PhotographerContact Photographer { get; set; } =
-            new("Test Photographer", "photographer@example.com", "555 0100");
-
         public bool IsLosingRace { get; set; }
 
         public Action OnUpdate { get; set; } = () => { };
@@ -247,10 +246,6 @@ public sealed class PhotographerBookingEmailTests
         public Task<PhotographerBooking?> FindAsync(
             int photographerId, int bookingId, CancellationToken cancellationToken) =>
             Task.FromResult(photographerId == PhotographerId && bookingId == BookingId ? Booking : null);
-
-        public Task<PhotographerContact> GetPhotographerAsync(
-            int photographerId, CancellationToken cancellationToken) =>
-            Task.FromResult(Photographer);
 
         public Task<bool> CancelAsync(
             int photographerId, int bookingId, DateTime cancelledAt, CancellationToken cancellationToken) =>
