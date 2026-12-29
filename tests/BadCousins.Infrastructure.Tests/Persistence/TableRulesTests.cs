@@ -1,0 +1,73 @@
+using Microsoft.Data.SqlClient;
+
+namespace BadCousins.Infrastructure.Tests.Persistence;
+
+/// <summary>Checks the rules in create_tables.sql, which also hold for rows added without the site.</summary>
+[Collection(DatabaseCollection.Name)]
+public sealed class TableRulesTests(DatabaseFixture fixture) : IAsyncLifetime
+{
+    private readonly TestDatabase _database = fixture.Database;
+    private readonly TestRows _rows = new(fixture.Database);
+    private int _photographer;
+    private int _other;
+
+    public async Task InitializeAsync()
+    {
+        await _database.EmptyAsync();
+        _photographer = await _rows.AddPhotographerAsync(email: "first@example.com");
+        _other = await _rows.AddPhotographerAsync();
+    }
+
+    public Task DisposeAsync() => Task.CompletedTask;
+
+    [Fact]
+    public Task Email_is_refused_when_another_photographer_has_it() =>
+        AssertRefusedAsync("UQ_Photographers_Email", () => _rows.AddPhotographerAsync(email: "first@example.com"));
+
+    [Fact]
+    public async Task Event_type_is_refused_only_when_the_same_photographer_has_the_name()
+    {
+        await _rows.AddEventTypeAsync(_photographer, "Wedding");
+
+        await AssertRefusedAsync(
+            "UQ_EventType_PhotographerID_Name", () => _rows.AddEventTypeAsync(_photographer, "Wedding"));
+        await _rows.AddEventTypeAsync(_other, "Wedding");
+    }
+
+    [Fact]
+    public async Task Rate_is_refused_when_the_event_type_has_one()
+    {
+        var eventType = await _rows.AddEventTypeAsync(_photographer, "Wedding");
+        await _rows.AddRateAsync(_photographer, eventType, 100m);
+
+        await AssertRefusedAsync("UQ_Rates_EventTypeID", () => _rows.AddRateAsync(_photographer, eventType, 200m));
+    }
+
+    [Fact]
+    public async Task Rate_is_refused_only_when_the_price_is_negative()
+    {
+        var eventType = await _rows.AddEventTypeAsync(_photographer, "Wedding");
+
+        await AssertRefusedAsync("CK_Rates_Price", () => _rows.AddRateAsync(_photographer, eventType, -0.01m));
+        await _rows.AddRateAsync(_photographer, eventType, 0m);
+    }
+
+    [Fact]
+    public async Task Rate_is_refused_when_the_event_type_is_another_photographers()
+    {
+        var eventType = await _rows.AddEventTypeAsync(_other, "Wedding");
+
+        await AssertRefusedAsync("FK_Rates_EventType", () => _rows.AddRateAsync(_photographer, eventType, 100m));
+    }
+
+    [Theory]
+    [InlineData(10)]
+    [InlineData(9)]
+    public Task Schedule_is_refused_when_it_does_not_end_after_it_starts(int endHour) =>
+        AssertRefusedAsync(
+            "CK_Schedules_ScheduleEndTime",
+            () => _rows.AddBookingAsync(_photographer, new(2031, 5, 10), new(10, 0), new(endHour, 0)));
+
+    private static async Task AssertRefusedAsync(string rule, Func<Task> add) =>
+        Assert.Contains($"\"{rule}\"", (await Assert.ThrowsAsync<SqlException>(add)).Message.Replace('\'', '"'));
+}

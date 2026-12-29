@@ -13,7 +13,9 @@ dotnet run --project src/BadCousins.Web      # http://localhost:5251
 dotnet run --project src/BadCousins.Web -- set-password      # set or reset a photographer's temporary password
 ```
 
-Run a single test with `dotnet test tests/BadCousins.Application.Tests --filter "FullyQualifiedName~<name>"`, or `tests/BadCousins.Web.Tests` for a Web test.
+Run a single test with `dotnet test tests/BadCousins.Application.Tests --filter "FullyQualifiedName~<name>"`, or `tests/BadCousins.Web.Tests` for a Web test and `tests/BadCousins.Infrastructure.Tests` for a database test.
+
+The database tests need a SQL Server: the local default instance, or the one in the environment variable `BADCOUSINS_TEST_SERVER` (a connection string). They create temporary databases, named `BadCousinsTests_` and a random value, and drop them afterwards. They never open `Photography_Project`.
 
 `Directory.Build.props` treats warnings as errors in every project, including NuGet warnings.
 
@@ -28,6 +30,7 @@ Clean architecture. Dependencies point inward: Web and Infrastructure → Applic
 | `src/BadCousins.Infrastructure` | `PhotographyDbContext`, entity configurations, repositories, password hasher, SMTP email sender |
 | `src/BadCousins.Web` | Razor Pages, picture and sign-out endpoints, encrypted link tokens, sign-in cookie, `set-password` command, settings, static files |
 | `tests/BadCousins.Application.Tests` | xUnit tests using hand-written fake repositories |
+| `tests/BadCousins.Infrastructure.Tests` | xUnit tests of the repositories and EF mapping, on a temporary SQL Server database made from `create_tables.sql` |
 | `tests/BadCousins.Web.Tests` | xUnit tests that run the site in memory through HTTP, with fakes for the database and email |
 
 - Web references Infrastructure only to call `AddInfrastructure` in `Program.cs`. Pages and endpoints use Application interfaces, never the DbContext.
