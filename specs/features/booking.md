@@ -85,6 +85,13 @@ The page behind the Book now links. A visitor chooses a photographer, unless the
 - Errors keep the visitor's entries, except a date or time that is no longer free, and appear beside their fields. The hours are loaded again after a refusal. Not tested.
 - After the browser's Back button, the photographer, date and times are chosen again, because browsers would restore them by position and could select different ones. A page the browser kept as it was refreshes its free times instead. Not tested.
 
+### Limit on bookings
+
+- Each network address can save 5 bookings in 24 hours, so nobody can fill a calendar or send many emails through the form (Owner request; the number and the period were not specified). After that the page says to try again tomorrow and keeps the entries. Test: `Booking_is_refused_when_the_network_has_reached_the_limit`.
+- Refused bookings do not count, and requests at the same moment cannot pass the limit together. `BookingLimit` in `src/BadCousins.Web/Limits` takes a place before saving and gives it back when nothing is saved. Tests: `GiveBack_frees_one_place`, `Take_never_passes_the_limit_when_requests_come_together`.
+- IPv6 addresses count by their /64 network, because one customer usually has all of it. Test: `Take_counts_addresses_of_one_customer_together`.
+- The count is kept in memory, by address only, and forgotten after 24 hours. Test: `Take_is_allowed_again_as_each_place_expires`.
+
 ### Emails about a new booking
 
 - Once a booking is saved, the photographer and the customer are each emailed (Owner request). Tests: `Book_emails_the_photographer_the_customers_details_when_it_is_saved`, `Book_emails_the_customer_that_it_is_not_confirmed_yet_when_it_is_saved`, `Book_sends_the_emails_only_after_the_booking_is_saved`, `Book_sends_nothing_when_the_booking_is_refused`.
@@ -107,7 +114,8 @@ Reads `Photographers`, `Schedules`, `EventType` and `Rates`; adds to `Customers`
 - A time can be taken after the page is loaded; the visitor then finds out after submitting.
 - If the photographer’s email about a new booking fails, nobody is told. The photographer still sees the booking on `/Bookings` after signing in.
 - Visitors cannot change or cancel a booking on the site. The photographer can approve or cancel it; see `photographer-bookings.md`.
-- Nothing limits how many bookings one visitor can submit, and each one sends two emails, one of them to whatever address was entered.
+- The limit on bookings is by network address. Someone with many addresses can pass it, restarting the site resets it, and customers who share an address, such as on some mobile networks, share the 5 bookings.
+- Behind a reverse proxy, all visitors would share the 5 bookings until forwarded headers are configured.
 - Submitting twice can show the overlap message although the first booking was saved: without JavaScript, or when saving takes more than 15 seconds.
 - Choosing months that leave out the chosen date clears it, with a notice.
 - "Today" is the server's local date, which can differ from the visitor's.
