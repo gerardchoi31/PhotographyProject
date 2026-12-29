@@ -1,5 +1,6 @@
 using BadCousins.Application.Accounts;
 using BadCousins.Application.Booking;
+using BadCousins.Application.Faq;
 using BadCousins.Application.Gallery;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -16,5 +17,6 @@ public static class DependencyInjection
             .AddScoped<IBookingAvailabilityService, BookingAvailabilityService>()
             .AddScoped<IBookingService, BookingService>()
             .AddScoped<IPhotographerBookingService, PhotographerBookingService>()
+            .AddScoped<IFaqService, FaqService>()
             .AddScoped<IGalleryService, GalleryService>();
 }

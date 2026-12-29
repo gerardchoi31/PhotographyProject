@@ -1,6 +1,7 @@
 using BadCousins.Application.Accounts;
 using BadCousins.Application.Booking;
 using BadCousins.Application.Emails;
+using BadCousins.Application.Faq;
 using BadCousins.Application.Gallery;
 using BadCousins.Infrastructure.Emails;
 using BadCousins.Infrastructure.Persistence;
@@ -22,6 +23,7 @@ public static class DependencyInjection
             .AddSingleton<IEmailSender, SmtpEmailSender>()
             .AddScoped<IAccountRepository, AccountRepository>()
             .AddScoped<IBookingRepository, BookingRepository>()
+            .AddScoped<IFaqRepository, FaqRepository>()
             .AddScoped<IPhotographerBookingRepository, PhotographerBookingRepository>()
             .AddScoped<IPictureRepository, PictureRepository>();
     }

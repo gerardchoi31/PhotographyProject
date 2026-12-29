@@ -1,5 +1,6 @@
 using System.Globalization;
 using BadCousins.Application.Booking;
+using BadCousins.Web.Display;
 using BadCousins.Web.Links;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
@@ -93,7 +94,7 @@ public sealed class BookModel(
     /// <summary>The name and the price in pesos, such as "Wedding (₱30,000)", or only the name when there is no price.</summary>
     public static string DescribeEventType(BookingEventType eventType) =>
         eventType.Price is { } price
-            ? $"{eventType.Name} (₱{price.ToString(price % 1 == 0 ? "N0" : "N2", CultureInfo.InvariantCulture)})"
+            ? $"{eventType.Name} ({Price.Describe(price)})"
             : eventType.Name;
 
     public Task OnGetAsync(CancellationToken cancellationToken) => ShowMonthsAsync(cancellationToken);

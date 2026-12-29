@@ -26,10 +26,10 @@ internal sealed class BookingService(
     {
         var entered = request with
         {
-            FirstName = Clean(request.FirstName),
-            LastName = Clean(request.LastName),
-            Email = Clean(request.Email),
-            Phone = Clean(request.Phone)
+            FirstName = OptionalText.Clean(request.FirstName),
+            LastName = OptionalText.Clean(request.LastName),
+            Email = OptionalText.Clean(request.Email),
+            Phone = OptionalText.Clean(request.Phone)
         };
 
         var errors = new List<BookingError>();
@@ -166,6 +166,4 @@ internal sealed class BookingService(
             errors.Add(new(field, $"Your {label} must be {maxLength} characters or fewer."));
         }
     }
-
-    private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 }
