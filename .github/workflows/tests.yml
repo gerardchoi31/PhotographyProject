@@ -33,7 +33,7 @@ jobs:
           export MSSQL_SA_PASSWORD="Aa1-$(openssl rand -hex 16)"
           echo "::add-mask::$MSSQL_SA_PASSWORD"
           docker run --detach --name sql --publish 127.0.0.1:1433:1433 --env ACCEPT_EULA=Y --env MSSQL_SA_PASSWORD \
-            mcr.microsoft.com/mssql/server:2025-latest@sha256:aae5822b8217fb1d232c961528e30bdde30e08bc486995d90448b437db830450
+            mcr.microsoft.com/mssql/server:2025-CU9-GDR1-ubuntu-24.04@sha256:742481d1b1186cccc81220a1eaacef244ca8d0f7d19c8e5c70df8ae541ffbab2
           until docker exec --env SQLCMDPASSWORD="$MSSQL_SA_PASSWORD" sql \
             /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -Q "SELECT 1" > /dev/null 2>&1; do
             if [ "$(docker inspect --format '{{.State.Running}}' sql)" != true ]; then docker logs sql; exit 1; fi
