@@ -1,6 +1,6 @@
 # Gallery
 
-The "Our photographers" section of the dashboard. It shows each photographer's stored pictures and name, with their own Book now link.
+The "Our photographers" section of the dashboard. It shows each photographer's stored pictures, name and location, with their own Book now link.
 
 | Entry point | Result | Code |
 |---|---|---|
@@ -13,8 +13,11 @@ The "Our photographers" section of the dashboard. It shows each photographer's s
 - Only pictures with `ImageData` are listed. Enforced in `PictureRepository`; not tested.
 - Pictures are ordered by photographer ID, then picture ID. Enforced in `PictureRepository`; not tested.
 - A photographer has one card with all their pictures. Test: `GetPhotographers_lists_each_photographer_once_with_all_their_pictures`. A photographer without a picture has no card but can be chosen on `/Book`.
-- The caption is the photographer's name. `Title` is used only as alt text, with "Picture by {name}" when it is empty.
+- The caption is the photographer's name, with their location below it. `Title` is used only as alt text, with "Picture by {name}" when it is empty.
 - The name links to the photographer's Facebook page, from `Photographers.FacebookAccount` (Owner request). Only an https address on facebook.com becomes a link; with anything else, or nothing, the name is plain text. The rule is `FacebookAddress`. Test: `GetPhotographers_links_only_to_facebook_when_an_address_is_stored`.
+- The photographer's location, from `Photographers.Location`, is plain text below the name, outside the Facebook link (Owner request). Hidden text before it says "Location:" for screen readers. Tests: `Location_is_shown_when_the_photographer_has_one`, `Location_is_encoded_when_it_holds_html`.
+- The location is trimmed, and nothing is shown when it is missing or only spaces. The rule is in `GalleryService`. Tests: `GetPhotographers_gives_the_trimmed_location_when_one_is_stored`, `Location_is_left_out_when_the_photographer_has_none`.
+- A long location wraps, and the Book now links in a row line up even when only some photographers have a location. Set in `site.css`; not tested.
 - Each photographer has a Book now link tied to their photographer ID (Owner request). It goes to `/Book?photographerId={token}`, and hidden text names the photographer for screen readers. Test: `Picture_and_booking_links_work`. The hidden text is not tested.
 - With no pictures, "No pictures to show yet." and one general link to `/Book` appear instead. Not tested.
 - The token is the encrypted picture ID; see "IDs in addresses" in `architecture.md`. Anything else in its place returns 404. Test: `Picture_is_not_found_when_the_token_is_bad`.
@@ -33,6 +36,7 @@ The "Our photographers" section of the dashboard. It shows each photographer's s
 - The exclusion applies only to the list. The site never links to the excluded photographer's images, but `/pictures/{token}` does not refuse them, for example from a link made before the setting changed.
 - Each image request reads the whole image from the database and hashes it, even when the answer is 304.
 - An address that cannot be used is ignored without a message, and no page edits it: it is entered in the database.
+- No page edits the location: it is entered in the database.
 - There is no paging or limit on the number of pictures.
 - The picture endpoint's `X-Content-Type-Options` header has no automated test.
 

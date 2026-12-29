@@ -17,6 +17,7 @@ internal sealed class GalleryService(IPictureRepository pictures, IOptions<Galle
                 group.Key,
                 group.First().PhotographerName,
                 FacebookAddress.Parse(group.First().PhotographerFacebook),
+                Clean(group.First().PhotographerLocation),
                 group.ToList()))
             .ToList();
     }
@@ -28,4 +29,6 @@ internal sealed class GalleryService(IPictureRepository pictures, IOptions<Galle
 
         return contentType is null ? null : new PictureImage(content!, contentType);
     }
+
+    private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 }

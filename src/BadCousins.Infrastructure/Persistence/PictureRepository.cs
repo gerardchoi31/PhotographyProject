@@ -17,7 +17,8 @@ internal sealed class PictureRepository(PhotographyDbContext db) : IPictureRepos
                 p.Title,
                 p.PhotographerId,
                 p.Photographer!.FirstName + " " + p.Photographer.LastName,
-                p.Photographer.FacebookAccount))
+                p.Photographer.FacebookAccount,
+                p.Photographer.Location))
             .ToListAsync(cancellationToken);
 
     public Task<byte[]?> FindImageDataAsync(int pictureId, CancellationToken cancellationToken) =>
