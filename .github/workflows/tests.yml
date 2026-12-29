@@ -26,4 +26,18 @@ jobs:
           dotnet-version: 11.0.x
       - run: dotnet restore BadCousins.slnx
       - run: dotnet build BadCousins.slnx --no-restore
+      # For the database tests. The password is made for this run only and the server is gone when it ends.
+      - name: Start SQL Server
+        timeout-minutes: 5
+        run: |
+          export MSSQL_SA_PASSWORD="Aa1-$(openssl rand -hex 16)"
+          echo "::add-mask::$MSSQL_SA_PASSWORD"
+          docker run --detach --name sql --publish 127.0.0.1:1433:1433 --env ACCEPT_EULA=Y --env MSSQL_SA_PASSWORD \
+            mcr.microsoft.com/mssql/server:2025-CU9-GDR1-ubuntu-24.04@sha256:742481d1b1186cccc81220a1eaacef244ca8d0f7d19c8e5c70df8ae541ffbab2
+          until docker exec --env SQLCMDPASSWORD="$MSSQL_SA_PASSWORD" sql \
+            /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -Q "SELECT 1" > /dev/null 2>&1; do
+            if [ "$(docker inspect --format '{{.State.Running}}' sql)" != true ]; then docker logs sql; exit 1; fi
+            sleep 2
+          done
+          echo "BADCOUSINS_TEST_SERVER=Server=127.0.0.1;User ID=sa;Password=$MSSQL_SA_PASSWORD;TrustServerCertificate=True" >> "$GITHUB_ENV"
       - run: dotnet test BadCousins.slnx --no-build

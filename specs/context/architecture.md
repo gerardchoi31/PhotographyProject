@@ -115,8 +115,11 @@ The site is in English whatever the server's culture is. `Program.cs` gives ever
 - `BadCousins.Application.Tests` tests the services with fake repositories. `BadCousins.Web.Tests` runs the real site in memory and uses it through HTTP, including the sign-in form, cookies and antiforgery tokens.
 - `TestSite` in the Web tests removes every service that Infrastructure registers, except the password hasher, and adds the ones in `Fakes`. A new repository or sender needs a fake there: without one, the site does not start and the tests fail.
 - The Web tests cannot reach the real database, email settings or encryption keys. They use their own environment instead of Development, a connection string SQL Server's client refuses, and keys in memory. Test: `TestSiteTests`.
-- Nothing tests the repositories, `SmtpEmailSender`, `wwwroot/js/booking.js` or the styles.
-- `.github/workflows/tests.yml` builds the solution and runs all the tests on Ubuntu, for every pull request and every push to `main`. It has read-only access and uses no secrets.
+- `BadCousins.Infrastructure.Tests` runs the repositories on SQL Server, in a temporary database made from `create_tables.sql` and dropped afterwards. It uses the local default instance, or the connection string in `BADCOUSINS_TEST_SERVER`.
+- The database tests can create and drop only databases named `BadCousinsTests_` and 32 hexadecimal characters. The script is not run if it still names a real database or has the word USE after its first batch. Tests: `TestDatabaseTests`, `TestDatabaseNameTests`, `SchemaScriptTests`, `TestServerTests`.
+- A new table must be added to `TestDatabase.EmptyAsync`. Test: `Empty_removes_the_rows_of_every_table`.
+- Nothing tests `SmtpEmailSender`, `wwwroot/js/booking.js` or the styles.
+- `.github/workflows/tests.yml` builds the solution and runs all the tests on Ubuntu, for every pull request and every push to `main`. It has read-only access and uses no secrets. It starts SQL Server in a container for the database tests, with a password made for that run.
 
 ## Startup checks
 
