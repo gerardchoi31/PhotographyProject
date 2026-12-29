@@ -23,7 +23,7 @@ public sealed partial class DashboardFaqTests : IDisposable
         var page = await _visitor.GetPageAsync("/");
 
         Assert.Equal(
-            ["About us", "Our photographers", "Frequently asked questions"],
+            ["About us", "Our photographers", "FAQ"],
             HeadingPattern().Matches(page).Select(match => match.Groups[1].Value));
         Assert.Equal(
             [

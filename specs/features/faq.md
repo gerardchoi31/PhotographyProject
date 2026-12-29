@@ -1,6 +1,6 @@
 # Frequently asked questions
 
-The last section of the home page. Five questions, closed at first, answered from the database (Owner request).
+The last section of the home page, headed "FAQ" (Owner request). Five questions, closed at first, answered from the database (Owner request).
 
 | Entry point | Result | Code |
 |---|---|---|
