@@ -84,7 +84,10 @@ public sealed class TestDatabaseTests(DatabaseFixture fixture) : IAsyncLifetime
     {
         // A new table must be added to EmptyAsync and here.
         Assert.Equal(
-            ["Customers", "EventType", "Photographers", "Pictures", "Portfolio", "Questions", "Rates", "Schedules"],
+            [
+                "Customers", "EventType", "Photographers", "Pictures", "Portfolio", "QRCodes", "Questions", "Rates",
+                "Schedules"
+            ],
             await ListTablesAsync());
         var photographer = await _rows.AddPhotographerAsync();
         await _rows.AddBookingAsync(photographer, new(2031, 5, 10), new(9, 0), new(10, 0));
@@ -95,11 +98,12 @@ public sealed class TestDatabaseTests(DatabaseFixture fixture) : IAsyncLifetime
             await db.Database.ExecuteSqlAsync(
                 $"""
                 INSERT INTO dbo.Portfolio (PhotographerID, Title) VALUES ({photographer}, N'Example');
+                INSERT INTO dbo.QRCodes (PhotographerID, ImageData) VALUES ({photographer}, 0x01);
                 INSERT INTO dbo.Questions (QuestionText) VALUES (N'Example?');
                 """);
         }
 
-        Assert.Equal(8, (await ListTablesWithRowsAsync()).Count);
+        Assert.Equal(9, (await ListTablesWithRowsAsync()).Count);
 
         await _database.EmptyAsync();
 

@@ -1,4 +1,5 @@
 using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
 
 namespace BadCousins.Infrastructure.Tests.Persistence;
 
@@ -58,6 +59,17 @@ public sealed class TableRulesTests(DatabaseFixture fixture) : IAsyncLifetime
         var eventType = await _rows.AddEventTypeAsync(_other, "Wedding");
 
         await AssertRefusedAsync("FK_Rates_EventType", () => _rows.AddRateAsync(_photographer, eventType, 100m));
+    }
+
+    [Fact]
+    public async Task QR_code_is_refused_only_when_the_photographer_does_not_exist()
+    {
+        await using var db = _database.CreatePlainContext();
+        Task<int> AddAsync(int photographer) => db.Database.ExecuteSqlAsync(
+            $"INSERT INTO dbo.QRCodes (PhotographerID, ImageData) VALUES ({photographer}, 0x01)");
+
+        await AssertRefusedAsync("FK_QRCodes_Photographers", () => AddAsync(-1));
+        await AddAsync(_photographer);
     }
 
     [Theory]
