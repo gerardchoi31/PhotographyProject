@@ -79,13 +79,13 @@ public sealed class BookingsTests : IAsyncLifetime
             Html.GetRows(page),
             row =>
             {
-                Assert.Contains("<span>Email: visitor-two@example.com</span>", row);
+                Assert.Contains("<span><b>Email:</b> visitor-two@example.com</span>", row);
                 Assert.Contains("<span>No phone</span>", row);
             },
             row =>
             {
                 Assert.Contains("<span>No email</span>", row);
-                Assert.Contains("<span>Phone: 0900 000 0000</span>", row);
+                Assert.Contains("<span><b>Phone:</b> 0900 000 0000</span>", row);
             });
     }
 

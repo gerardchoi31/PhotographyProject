@@ -315,7 +315,7 @@ p { margin: 0 0 0.75rem; }
 
 .bookings-table strong, .bookings-table span { display: block; }
 
-.bookings-table strong { font-weight: 600; }
+.bookings-table strong, .bookings-table b { font-weight: 600; }
 
 /* Three layers to scan in the customer cell: the name, the event type, then the quieter contact details. */
 .bookings-table td:nth-child(2) { font-size: 0.875rem; line-height: 1.4; }
