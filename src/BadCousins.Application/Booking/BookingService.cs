@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using BadCousins.Application.Emails;
 using BadCousins.Application.Gallery;
 using Microsoft.Extensions.Options;
 
@@ -8,6 +9,8 @@ internal sealed class BookingService(
     IBookingRepository bookings,
     IBookingCalendarService bookingCalendar,
     IBookingTimeService bookingTimes,
+    IPhotographerBookingRepository photographerBookings,
+    IEmailSender emails,
     IOptions<GalleryOptions> options) : IBookingService
 {
     private static readonly EmailAddressAttribute _emailFormat = new();
@@ -21,7 +24,7 @@ internal sealed class BookingService(
             ? []
             : await bookings.ListEventTypesAsync(photographerId, cancellationToken);
 
-    public async Task<IReadOnlyList<BookingError>> BookAsync(
+    public async Task<BookingResult> BookAsync(
         BookingRequest request, CancellationToken cancellationToken)
     {
         var entered = request with
@@ -44,18 +47,35 @@ internal sealed class BookingService(
 
         if (errors.Count > 0)
         {
-            return errors;
+            return new(errors, IsCustomerEmailed: false);
         }
 
         var booking = new NewBooking(
             entered.Date!.Value, entered.From!.Value, entered.To!.Value, entered.PhotographerId!.Value,
             entered.FirstName!, entered.LastName!, entered.Email!, entered.Phone, eventType?.Name);
 
-        return await bookings.TryAddAsync(booking, cancellationToken)
-            ? []
-            : [new(nameof(BookingRequest.From),
-                "This photographer is already booked during that time. Please choose another time or date.")];
+        // Read before saving, so a failure here cannot look like a booking that was not saved.
+        var photographer = await photographerBookings.GetPhotographerAsync(booking.PhotographerId, cancellationToken);
+
+        // From here a browser that disconnects must not stop the emails about a booking that is saved.
+        if (!await bookings.TryAddAsync(booking, CancellationToken.None))
+        {
+            return new(
+                [new(nameof(BookingRequest.From),
+                    "This photographer is already booked during that time. Please choose another time or date.")],
+                IsCustomerEmailed: false);
+        }
+
+        // Sent together, so a slow mail server keeps the visitor waiting once and not twice.
+        var toPhotographer = SendAsync(BookingEmail.CreateNotice(booking, photographer));
+        var toCustomer = SendAsync(BookingEmail.CreateReceipt(booking, photographer));
+        await Task.WhenAll(toPhotographer, toCustomer);
+
+        return new([], await toCustomer);
     }
+
+    private async Task<bool> SendAsync(EmailMessage email) =>
+        EmailAddress.IsValid(email.To) && await emails.SendAsync(email, CancellationToken.None);
 
     private void CheckDate(BookingRequest entered, List<BookingError> errors)
     {

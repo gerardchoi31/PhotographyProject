@@ -1,6 +1,8 @@
 using System.Globalization;
 using BadCousins.Application.Booking;
+using BadCousins.Application.Emails;
 using BadCousins.Application.Gallery;
+using BadCousins.Application.Tests.Emails;
 using BadCousins.Domain.Entities;
 using Microsoft.Extensions.Options;
 
@@ -17,6 +19,8 @@ public sealed class BookingServiceTests
 
     private readonly FakeTimeProvider _time = new();
     private readonly FakeBookingRepository _repository = new();
+    private readonly FakePhotographerBookingRepository _contacts = new();
+    private readonly FakeEmailSender _emails = new();
     private readonly BookingService _service;
 
     public BookingServiceTests() =>
@@ -24,6 +28,8 @@ public sealed class BookingServiceTests
             _repository,
             new BookingCalendarService(_time),
             new BookingTimeService(_time),
+            _contacts,
+            _emails,
             Options.Create(new GalleryOptions { ExcludedPhotographerId = ExcludedPhotographerId }));
 
     [Fact]
@@ -277,8 +283,165 @@ public sealed class BookingServiceTests
         Assert.Empty(await BookAsync(_valid));
     }
 
-    private Task<IReadOnlyList<BookingError>> BookAsync(BookingRequest request) =>
-        _service.BookAsync(request, CancellationToken.None);
+    [Fact]
+    public async Task Book_emails_the_photographer_the_customers_details_when_it_is_saved()
+    {
+        await BookAsync(_valid);
+
+        var email = GetEmailTo("photographer@example.com");
+        Assert.Equal("visitor@example.com", email.ReplyTo);
+        Assert.Equal("New booking on Tuesday 16 June 2026", email.Subject);
+        Assert.Equal(
+            """
+            Hello Second Tester,
+
+            You have a new booking. Its time is now taken on the site.
+
+            Date: Tuesday 16 June 2026
+            Time: 2:00 PM to 4:00 PM
+            Event type: Wedding
+
+            Customer: Test Visitor
+            Email: visitor@example.com
+            Phone: 555-0100
+
+            To approve or cancel it, sign in on the website and open Your bookings. To ask the customer something, reply to this email.
+
+            Bad Cousins Photography
+            """.ReplaceLineEndings("\r\n"),
+            email.Body);
+    }
+
+    [Fact]
+    public async Task Book_emails_the_customer_that_it_is_not_confirmed_yet_when_it_is_saved()
+    {
+        Assert.True((await _service.BookAsync(_valid, CancellationToken.None)).IsCustomerEmailed);
+
+        Assert.Equal(2, _emails.Sent.Count);
+        var email = GetEmailTo("visitor@example.com");
+        Assert.Equal("photographer@example.com", email.ReplyTo);
+        Assert.Equal("We received your booking for Tuesday 16 June 2026", email.Subject);
+        Assert.Equal(
+            """
+            Hello,
+
+            Thank you for your booking. It isn’t confirmed yet: your photographer will check it, and we’ll email you when it is approved or cancelled.
+
+            Date: Tuesday 16 June 2026
+            Time: 2:00 PM to 4:00 PM
+            Photographer: Second Tester
+            Event type: Wedding
+
+            If you have any questions, or didn’t make this booking, reply to this email or contact your photographer:
+
+            Second Tester
+            Email: photographer@example.com
+            Phone: 555-0199
+
+            Thank you,
+            Bad Cousins Photography
+            """.ReplaceLineEndings("\r\n"),
+            email.Body);
+    }
+
+    [Fact]
+    public async Task Book_repeats_nothing_typed_to_the_customer_because_the_address_may_be_someone_elses()
+    {
+        await BookAsync(_valid with { FirstName = "Typed-first", LastName = "Typed-last", Phone = "Typed-phone" });
+
+        var email = GetEmailTo("visitor@example.com");
+        Assert.DoesNotContain("Typed", email.Subject + email.Body);
+    }
+
+    [Fact]
+    public async Task Book_keeps_typed_text_on_one_line_when_it_contains_line_breaks()
+    {
+        await BookAsync(_valid with { FirstName = "Test\r\nBcc: other@example.com", Phone = "1\u2028Time: now" });
+
+        var email = GetEmailTo("photographer@example.com");
+        Assert.Contains("\r\nCustomer: Test  Bcc: other@example.com Visitor\r\n", email.Body);
+        Assert.Contains("\r\nPhone: 1 Time: now\r\n", email.Body);
+        Assert.Equal("New booking on Tuesday 16 June 2026", email.Subject);
+    }
+
+    [Fact]
+    public async Task Book_leaves_out_of_the_emails_what_there_is_none_of()
+    {
+        await BookAsync(_valid with { PhotographerId = 4, EventTypeId = null, Phone = null });
+
+        Assert.Equal(2, _emails.Sent.Count);
+        Assert.All(_emails.Sent, email => Assert.DoesNotContain("Event type:", email.Body));
+        Assert.DoesNotContain("Phone:", GetEmailTo("photographer@example.com").Body);
+    }
+
+    [Fact]
+    public async Task Book_sends_nothing_when_the_booking_is_refused()
+    {
+        await BookAsync(_valid);
+        _emails.Sent.Clear();
+
+        var taken = await _service.BookAsync(_valid, CancellationToken.None);
+        var incomplete = await _service.BookAsync(_valid with { Email = null }, CancellationToken.None);
+
+        Assert.False(taken.IsCustomerEmailed);
+        Assert.False(incomplete.IsCustomerEmailed);
+        Assert.Empty(_emails.Sent);
+    }
+
+    [Fact]
+    public async Task Book_sends_the_emails_only_after_the_booking_is_saved()
+    {
+        var savedAtEachEmail = new List<int>();
+        _emails.OnSend = _ => savedAtEachEmail.Add(_repository.Saved.Count);
+
+        await BookAsync(_valid);
+
+        Assert.Equal([1, 1], savedAtEachEmail);
+    }
+
+    [Fact]
+    public async Task Book_keeps_the_booking_when_the_emails_fail()
+    {
+        _emails.IsAccepting = false;
+
+        var result = await _service.BookAsync(_valid, CancellationToken.None);
+
+        Assert.Empty(result.Errors);
+        Assert.False(result.IsCustomerEmailed);
+        Assert.Single(_repository.Saved);
+    }
+
+    [Fact]
+    public async Task Book_still_emails_the_customer_when_the_photographers_address_is_invalid()
+    {
+        _contacts.Email = "photographer";
+
+        Assert.True((await _service.BookAsync(_valid, CancellationToken.None)).IsCustomerEmailed);
+
+        Assert.Equal("visitor@example.com", Assert.Single(_emails.Sent).To);
+    }
+
+    [Fact]
+    public async Task Book_still_saves_and_emails_when_the_browser_disconnects_during_the_save()
+    {
+        using var browser = new CancellationTokenSource();
+        _repository.OnAdd = token =>
+        {
+            browser.Cancel();
+            token.ThrowIfCancellationRequested();
+        };
+        _emails.OnSend = token => token.ThrowIfCancellationRequested();
+
+        Assert.True((await _service.BookAsync(_valid, browser.Token)).IsCustomerEmailed);
+
+        Assert.Single(_repository.Saved);
+        Assert.Equal(2, _emails.Sent.Count);
+    }
+
+    private EmailMessage GetEmailTo(string address) => Assert.Single(_emails.Sent, email => email.To == address);
+
+    private async Task<IReadOnlyList<BookingError>> BookAsync(BookingRequest request) =>
+        (await _service.BookAsync(request, CancellationToken.None)).Errors;
 
     private async Task AssertRefusedAsync(BookingRequest request, string expectedField)
     {
@@ -308,6 +471,8 @@ public sealed class BookingServiceTests
 
         public DateTime? CancelledAt { get; set; }
 
+        public Action<CancellationToken> OnAdd { get; set; } = _ => { };
+
         public Task<IReadOnlyList<BookingPhotographer>> ListPhotographersExceptAsync(
             int photographerId, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<BookingPhotographer>>(
@@ -324,6 +489,8 @@ public sealed class BookingServiceTests
 
         public Task<bool> TryAddAsync(NewBooking booking, CancellationToken cancellationToken)
         {
+            OnAdd(cancellationToken);
+
             if (Saved.Select(CreateSchedule).AsQueryable().OverlappingWith(booking).Any())
             {
                 return Task.FromResult(false);
@@ -341,6 +508,39 @@ public sealed class BookingServiceTests
             EndTime = booking.To,
             CancelledAt = CancelledAt
         };
+    }
+
+    /// <summary>Only gives the photographer to contact.</summary>
+    private sealed class FakePhotographerBookingRepository : IPhotographerBookingRepository
+    {
+        public string Email { get; set; } = "photographer@example.com";
+
+        public Task<PhotographerContact> GetPhotographerAsync(int photographerId, CancellationToken cancellationToken) =>
+            Task.FromResult(new PhotographerContact("Second Tester", Email, "555-0199"));
+
+        public Task<IReadOnlyList<PhotographerBooking>> ListFromAsync(
+            int photographerId, DateOnly date, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task<IReadOnlyList<PhotographerBooking>> ListBeforeAsync(
+            int photographerId, DateOnly date, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task<IReadOnlyList<PhotographerBooking>> ListCancelledAsync(
+            int photographerId, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task<PhotographerBooking?> FindAsync(
+            int photographerId, int bookingId, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task<bool> CancelAsync(
+            int photographerId, int bookingId, DateTime cancelledAt, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task<bool> ApproveAsync(
+            int photographerId, int bookingId, DateTime approvedAt, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
     }
 
     private sealed class FakeTimeProvider : TimeProvider

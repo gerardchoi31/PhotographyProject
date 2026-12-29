@@ -9,7 +9,7 @@ The page behind the Book now links. A visitor chooses a photographer, unless the
 | `/Book?photographerId={token}` | The same page, locked to the photographer in the token | `src/BadCousins.Web/Pages/Book.cshtml.cs` |
 | POST `/Book` | Saves the booking and redirects to `/BookingConfirmed`, or shows the form with errors | `BookModel.OnPostAsync` |
 | POST `/Book?handler=Months` | Show months and Show times: shows other months and the free hours, keeping what was entered; saves nothing | `BookModel.OnPostMonthsAsync` |
-| `/BookingConfirmed` | Date, times and photographer of the booking just made; otherwise redirects to `/Book` | `src/BadCousins.Web/Pages/BookingConfirmed.cshtml` |
+| `/BookingConfirmed` | Date, times and photographer of the booking just made, and whether the customer was emailed; otherwise redirects to `/Book` | `src/BadCousins.Web/Pages/BookingConfirmed.cshtml` |
 
 ## Rules
 
@@ -50,7 +50,7 @@ The page behind the Book now links. A visitor chooses a photographer, unless the
 
 - Book opens a popup that asks for the visitor's details, with Save and Cancel (Owner request). It is a modal `<dialog>` in the booking form, opened by `wwwroot/js/booking.js`, and it shows the date, times and photographer being booked. Nothing in this section has an automated test.
 - With a photographer, date or time missing, Book opens nothing. It shows a message beside each missing choice and moves focus to the first. The messages repeat those in `BookingService`.
-- Save checks the fields in the browser, then posts to `/Book`. A repeated press is ignored until the page changes, for up to 10 seconds, so a stopped request doesn't leave Save disabled.
+- Save checks the fields in the browser, then posts to `/Book`. A repeated press is ignored until the page changes, for up to 15 seconds, so a stopped request doesn't leave Save disabled.
 - Cancel and Escape close the popup, save nothing and keep the choices and typed details. While a booking is being saved they do nothing. Pressing outside the popup never closes it.
 - After a refusal, the popup opens again only if a details field has an error (`BookModel.HasDetailsError`). It then also lists any errors about the photographer, date or times (`BookModel.ChoiceErrors`). Otherwise it stays closed. The page lists every error in both cases.
 - If a choice is cleared while the popup is open, Save closes it and points to the missing choice.
@@ -85,19 +85,30 @@ The page behind the Book now links. A visitor chooses a photographer, unless the
 - Errors keep the visitor's entries, except a date or time that is no longer free, and appear beside their fields. The hours are loaded again after a refusal. Not tested.
 - After the browser's Back button, the photographer, date and times are chosen again, because browsers would restore them by position and could select different ones. A page the browser kept as it was refreshes its free times instead. Not tested.
 
+### Emails about a new booking
+
+- Once a booking is saved, the photographer and the customer are each emailed (Owner request). Tests: `Book_emails_the_photographer_the_customers_details_when_it_is_saved`, `Book_emails_the_customer_that_it_is_not_confirmed_yet_when_it_is_saved`, `Book_sends_the_emails_only_after_the_booking_is_saved`, `Book_sends_nothing_when_the_booking_is_refused`.
+- The photographer’s email has the date, times, event type and the customer’s details, and a reply goes to the customer. Line breaks in what the customer typed become spaces. Test: `Book_keeps_typed_text_on_one_line_when_it_contains_line_breaks`.
+- The customer’s email says the booking is not confirmed yet, and a reply goes to the photographer. It repeats nothing the visitor typed, not even their name, because nobody has checked that the address is theirs. Test: `Book_repeats_nothing_typed_to_the_customer_because_the_address_may_be_someone_elses`.
+- A failed email does not undo the booking. The confirmation page says whether the mail server accepted the customer’s email. Tests: `Book_keeps_the_booking_when_the_emails_fail`, `Confirmation_says_whether_the_customer_was_emailed`.
+- An invalid photographer address does not stop the customer’s email. Test: `Book_still_emails_the_customer_when_the_photographers_address_is_invalid`.
+- A browser that disconnects during the save stops neither the save nor the emails. Test: `Book_still_saves_and_emails_when_the_browser_disconnects_during_the_save`.
+- Both are sent at the same time, so a mail server that does not answer delays the confirmation by up to 10 seconds, not 20. Save stays disabled for longer than that.
+- Settings and how emails are sent: see "Emails to customers" in `photographer-bookings.md`.
+
 ## Data
 
 Reads `Photographers`, `Schedules`, `EventType` and `Rates`; adds to `Customers` and `Schedules`. `Schedules.Location` and `Notes` are left empty. The confirmation is kept in TempData, an encrypted cookie, so its address shows nothing about the booking.
 
 ## Known gaps
 
-- The event type is saved but not shown on any page after booking.
+- The event type is saved and is in the emails about a new booking, but not shown on any page after booking.
 - The price is not saved, so nothing records what the customer saw. A price can also change between opening the page and saving, without a notice.
 - A time can be taken after the page is loaded; the visitor then finds out after submitting.
-- Nobody is told about a new booking: no email is sent until the photographer approves or cancels it. The photographer sees it on `/Bookings` after signing in.
+- If the photographer’s email about a new booking fails, nobody is told. The photographer still sees the booking on `/Bookings` after signing in.
 - Visitors cannot change or cancel a booking on the site. The photographer can approve or cancel it; see `photographer-bookings.md`.
-- Nothing limits how many bookings one visitor can submit.
-- Submitting twice can show the overlap message although the first booking was saved: without JavaScript, or when saving takes more than 10 seconds.
+- Nothing limits how many bookings one visitor can submit, and each one sends two emails, one of them to whatever address was entered.
+- Submitting twice can show the overlap message although the first booking was saved: without JavaScript, or when saving takes more than 15 seconds.
 - Choosing months that leave out the chosen date clears it, with a notice.
 - "Today" is the server's local date, which can differ from the visitor's.
 - Without JavaScript, the hours match the last date, photographer and From time only after Show times is pressed. The event types also appear only then, or after a refused booking, unless the page is locked to a photographer.

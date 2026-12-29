@@ -80,8 +80,9 @@ form.addEventListener("submit", event => {
         event.preventDefault();
     } else {
         // Released after a while, because a page whose request was stopped gets no event.
+        // Longer than the 10 seconds that saving can wait for the mail server.
         setSaving(true);
-        savingTimer = setTimeout(() => setSaving(false), 10000);
+        savingTimer = setTimeout(() => setSaving(false), 15000);
     }
 });
 

@@ -74,7 +74,7 @@ All except `Portfolio` and `Questions` are mapped in EF.
 - A cancelled booking stays in `Schedules` with `CancelledAt` set. Anything that treats a schedule as taking up time must leave cancelled ones out, by starting from `BookingOverlap.TakingUpTimeOf`.
 - The main logo is the static file `wwwroot/images/bad-cousins-logo.jpg`, not a database record. `logos/` holds the original image files.
 - The connection string `PhotographyProject` is only in `appsettings.Development.json`. Other environments must supply it, for example through `ConnectionStrings__PhotographyProject`; the app won't start without it.
-- Customers are emailed when a photographer approves or cancels their booking. Without `Email` settings nothing is sent and the photographer is told so. See Email settings.
+- The photographer and the customer are emailed when a booking is made, and the customer again when it is approved or cancelled. Without `Email` settings nothing is sent, and the page says so. See Email settings.
 
 ## Email settings
 

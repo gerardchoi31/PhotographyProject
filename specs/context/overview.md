@@ -1,6 +1,6 @@
 # Overview
 
-A public-facing website for Bad Cousins Photography. It introduces the business, shows its photographers' pictures from SQL Server and takes bookings. Photographers can sign in to see, approve and cancel their own bookings. The customer is emailed when their booking is approved or cancelled, if the `Email` settings are filled in. The site writes to the database only when a booking is made on `/Book`, a booking is approved on `/Bookings`, a booking is cancelled on `/CancelBooking/{token}` or a password is changed on `/ChangePassword`; the `set-password` command also writes a password.
+A public-facing website for Bad Cousins Photography. It introduces the business, shows its photographers' pictures from SQL Server and takes bookings. Photographers can sign in to see, approve and cancel their own bookings. The photographer and the customer are emailed when a booking is made, and the customer again when it is approved or cancelled, if the `Email` settings are filled in. The site writes to the database only when a booking is made on `/Book`, a booking is approved on `/Bookings`, a booking is cancelled on `/CancelBooking/{token}` or a password is changed on `/ChangePassword`; the `set-password` command also writes a password.
 
 | Entry point | Result | Code |
 |---|---|---|
@@ -28,6 +28,5 @@ A public-facing website for Bad Cousins Photography. It introduces the business,
 
 ## Known gaps
 
-- No email is sent about a new booking, only when one is approved or cancelled.
 - Bookings can be approved or cancelled, but not changed.
 - Automated tests cover only part of the pages and routes; see "Automated tests" in `architecture.md`.

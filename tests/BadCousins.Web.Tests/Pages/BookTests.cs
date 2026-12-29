@@ -144,6 +144,22 @@ public sealed class BookTests : IDisposable
         Assert.Null(Assert.Single(_site.NewBookings.Saved).EventType);
     }
 
+    [Theory]
+    [InlineData(true, "We’ve emailed you the details.")]
+    [InlineData(false, "We couldn’t email you the details")]
+    public async Task Confirmation_says_whether_the_customer_was_emailed(bool isAccepting, string message)
+    {
+        _site.Emails.IsAccepting = isAccepting;
+
+        var response = await BookAsync(FakePhotographer.Second, ("EventTypeId", $"{FakeEventType.Wedding.Id}"));
+
+        Visitor.AssertRedirect("/BookingConfirmed", response);
+        Assert.Equal(
+            ["second@example.com", "visitor@example.com"], _site.Emails.Sent.Select(email => email.To).Order());
+        Assert.Contains(message, await _visitor.GetPageAsync("/BookingConfirmed"));
+        Assert.Contains(message, await _visitor.GetPageAsync("/BookingConfirmed"));
+    }
+
     [Fact]
     public async Task Booking_saves_the_stored_name_when_the_form_sends_a_name_and_price()
     {

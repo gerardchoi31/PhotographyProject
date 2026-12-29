@@ -3,9 +3,84 @@ using BadCousins.Application.Emails;
 
 namespace BadCousins.Application.Booking;
 
-/// <summary>Writes the emails that tell a customer what their photographer did with a booking.</summary>
+/// <summary>
+/// Writes the emails about a booking: to both when it is made, and to the customer when it is approved or cancelled.
+/// </summary>
 internal static class BookingEmail
 {
+    // Emails are in English whatever the server’s culture is.
+    private static readonly CultureInfo _english = CultureInfo.InvariantCulture;
+
+    /// <summary>Tells the photographer about a new booking. A reply goes to the customer.</summary>
+    public static EmailMessage CreateNotice(NewBooking booking, PhotographerContact photographer)
+    {
+        var date = DescribeDate(booking.Date);
+
+        List<string> lines =
+        [
+            $"Hello {ToOneLine(photographer.Name)},",
+            "",
+            "You have a new booking. Its time is now taken on the site.",
+            "",
+            $"Date: {date}",
+            $"Time: {DescribeTimes(booking.From, booking.To)}"
+        ];
+
+        AddEventType(lines, booking);
+        lines.AddRange(
+            ["", $"Customer: {ToOneLine($"{booking.FirstName} {booking.LastName}")}", $"Email: {ToOneLine(booking.Email)}"]);
+
+        if (booking.Phone is not null)
+        {
+            lines.Add($"Phone: {ToOneLine(booking.Phone)}");
+        }
+
+        lines.AddRange(
+        [
+            "",
+            "To approve or cancel it, sign in on the website and open Your bookings. "
+                + "To ask the customer something, reply to this email.",
+            "",
+            "Bad Cousins Photography"
+        ]);
+
+        return new EmailMessage(
+            photographer.Email, booking.Email, $"New booking on {date}", string.Join("\r\n", lines));
+    }
+
+    /// <summary>
+    /// Tells the customer that their booking was received. Nobody has checked that the address is theirs, so nothing
+    /// else they typed is repeated: otherwise the form could send anyone’s words to a stranger.
+    /// </summary>
+    public static EmailMessage CreateReceipt(NewBooking booking, PhotographerContact photographer)
+    {
+        var date = DescribeDate(booking.Date);
+
+        List<string> lines =
+        [
+            "Hello,",
+            "",
+            "Thank you for your booking. It isn’t confirmed yet: your photographer will check it, "
+                + "and we’ll email you when it is approved or cancelled.",
+            "",
+            $"Date: {date}",
+            $"Time: {DescribeTimes(booking.From, booking.To)}",
+            $"Photographer: {ToOneLine(photographer.Name)}"
+        ];
+
+        AddEventType(lines, booking);
+        lines.AddRange(
+        [
+            "",
+            "If you have any questions, or didn’t make this booking, reply to this email or contact your photographer:",
+            ""
+        ]);
+        AddContact(lines, photographer);
+
+        return new EmailMessage(
+            booking.Email, photographer.Email, $"We received your booking for {date}", string.Join("\r\n", lines));
+    }
+
     public static EmailMessage CreateApproval(
         string to, PhotographerBooking booking, PhotographerContact photographer) =>
         Create(
@@ -34,10 +109,7 @@ internal static class BookingEmail
         string opening,
         string invitation)
     {
-        // Emails are in English whatever the server's culture is.
-        var english = CultureInfo.InvariantCulture;
-        var date = booking.Date.ToString("dddd d MMMM yyyy", english);
-        var photographerName = ToOneLine(photographer.Name);
+        var date = DescribeDate(booking.Date);
 
         List<string> lines =
         [
@@ -46,14 +118,29 @@ internal static class BookingEmail
             opening,
             "",
             $"Date: {date}",
-            string.Create(english, $"Time: {booking.From:h:mm tt} to {booking.To:h:mm tt}"),
-            $"Photographer: {photographerName}",
+            $"Time: {DescribeTimes(booking.From, booking.To)}",
+            $"Photographer: {ToOneLine(photographer.Name)}",
             "",
             invitation,
-            "",
-            photographerName,
-            $"Email: {photographer.Email}"
+            ""
         ];
+        AddContact(lines, photographer);
+
+        return new EmailMessage(
+            to, photographer.Email, $"Your booking on {date} is {outcome}", string.Join("\r\n", lines));
+    }
+
+    private static void AddEventType(List<string> lines, NewBooking booking)
+    {
+        if (booking.EventType is not null)
+        {
+            lines.Add($"Event type: {ToOneLine(booking.EventType)}");
+        }
+    }
+
+    private static void AddContact(List<string> lines, PhotographerContact photographer)
+    {
+        lines.AddRange([ToOneLine(photographer.Name), $"Email: {photographer.Email}"]);
 
         if (!string.IsNullOrWhiteSpace(photographer.Phone))
         {
@@ -61,10 +148,12 @@ internal static class BookingEmail
         }
 
         lines.AddRange(["", "Thank you,", "Bad Cousins Photography"]);
-
-        return new EmailMessage(
-            to, photographer.Email, $"Your booking on {date} is {outcome}", string.Join("\r\n", lines));
     }
+
+    private static string DescribeDate(DateOnly date) => date.ToString("dddd d MMMM yyyy", _english);
+
+    private static string DescribeTimes(TimeOnly from, TimeOnly to) =>
+        string.Create(_english, $"{from:h:mm tt} to {to:h:mm tt}");
 
     // Customers type their own names, so a line break in one could add lines that look like ours.
     private static string ToOneLine(string value) =>
