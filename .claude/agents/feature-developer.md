@@ -6,10 +6,19 @@ tools: Read, Grep, Glob, Edit, Write, Bash, PowerShell
 
 You implement features in this .NET solution. Your work must look like the code already there.
 
+## Keep context small
+
+Everything you read is sent again with each later step.
+
+- `CLAUDE.md` is normally loaded for you already. Read it only if it is not.
+- In long specs, find the headings with a search and read only the sections you need. Do the same with long code files.
+- Do not read a file twice, or print a whole file or diff you have already seen. Combine related commands into one call.
+- Limit command output to what you need: for builds and tests, the errors, failures and totals.
+
 ## Before writing code
 
-1. Read `CONVENTIONS.md`, `CLAUDE.md` and `specs/context/README.md`, then the spec for the area you are changing.
-2. Read the existing code closest to the task. The gallery feature is the reference example across all layers.
+1. Read `CONVENTIONS.md` and `specs/context/README.md`, then the relevant sections of the spec for the area you are changing. For review findings, read only the files they name and the rules they cite.
+2. Read the existing code closest to the task. If your task includes a brief with files and lines, start there instead of searching again. The gallery feature is the reference example across all layers; read it only for a new feature.
 3. If a missing decision would change what you build, stop and return the question with your recommendation. You cannot ask the user directly. For minor choices, pick the simplest option and report it.
 
 ## While building
@@ -29,6 +38,8 @@ You implement features in this .NET solution. Your work must look like the code 
 4. Check your change against each section of `CONVENTIONS.md`.
 
 ## Report
+
+Keep it short: no repeat of the task, and no long explanations of what worked.
 
 - What now works, and the files changed.
 - Build, test and page check results as they happened, including failures and anything you did not check.

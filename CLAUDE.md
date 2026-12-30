@@ -105,8 +105,8 @@ Follow `CONVENTIONS.md` when writing or reviewing code. Four agents are in `.cla
 
 Each time `feature-developer` finishes a change, before reporting it as done:
 
-1. Run `tester`, then `code-reviewer`, one after the other because both build the solution. The reviewer checks clean architecture, SOLID and best practices as well as bugs.
-2. If the tester reports failures or the reviewer reports findings in the change, of any severity, send them to `feature-developer` to fix right away, without asking the user first. Then repeat step 1.
+1. Run `tester`, then `code-reviewer`, one after the other because both build the solution. The reviewer checks clean architecture, SOLID and best practices as well as bugs. Give it the tester's build and test result, so it does not run them again.
+2. If the tester reports failures or the reviewer reports findings in the change, of any severity, send them to `feature-developer` to fix right away, without asking the user first. Then repeat step 1 for the fixes only, with new `tester` and `code-reviewer` agents given just the findings and the files the fixes changed.
 3. Stop after three rounds of fixes, or when the developer disputes a finding, and tell the user what is left.
 
 Findings listed as **Needs the owner** or **Already there** go to the user instead of the developer.
