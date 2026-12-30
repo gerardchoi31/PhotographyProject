@@ -108,6 +108,7 @@ Each time `feature-developer` finishes a change, before reporting it as done:
 1. Run `tester`, then `code-reviewer`, one after the other because both build the solution. The reviewer checks clean architecture, SOLID and best practices as well as bugs. Give it the tester's build and test result, so it does not run them again.
 2. If the tester reports failures or the reviewer reports findings in the change, of any severity, send them to `feature-developer` to fix right away, without asking the user first. Then repeat step 1 for the fixes only, with new `tester` and `code-reviewer` agents given just the findings and the files the fixes changed.
 3. Stop after three rounds of fixes, or when the developer disputes a finding, and tell the user what is left.
+4. Do the upkeep once the fixes are finished, before committing. Compare the whole change with the docs and correct what it made untrue: the affected specs, this file, `CONVENTIONS.md`, and `create_tables.sql` against the entities and `specs/context/schema.md`. Check that every file, type and test named in the parts you touched exists, and that a new or deleted spec is listed or removed in both places under Specs. A new spec is drafted and shown to the user before it is saved. Tell the user what was updated, or that nothing needed it.
 
 Findings listed as **Needs the owner** or **Already there** go to the user instead of the developer.
 
