@@ -15,7 +15,8 @@ public sealed class BookModel(
     BookingLimit limit,
     LinkTokens links) : PageModel
 {
-    private static readonly string[] _choiceFields = [nameof(PhotographerId), nameof(Date), nameof(From), nameof(To)];
+    private static readonly string[] _choiceFields =
+        [nameof(PhotographerId), nameof(EventTypeId), nameof(Date), nameof(From), nameof(To)];
 
     // About no field, so it is only in the page's list of errors and does not open the popup over it.
     private static readonly BookingError _limitReached = new(
@@ -88,7 +89,7 @@ public sealed class BookModel(
 
     public bool IsChosenDateFree { get; private set; } = true;
 
-    /// <summary>Messages about the photographer, date and times, which are chosen outside the details popup.</summary>
+    /// <summary>Messages about the photographer, event type, date and times, which are chosen outside the details popup.</summary>
     public IReadOnlyList<string> ChoiceErrors { get; private set; } = [];
 
     public bool HasDetailsError { get; private set; }

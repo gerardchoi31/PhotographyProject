@@ -102,7 +102,10 @@ CREATE TABLE dbo.EventType (
     EventTypeID    INT IDENTITY(1,1) NOT NULL,
     PhotographerID INT               NOT NULL,
     Name           NVARCHAR(100)     NOT NULL,
+    Hours          INT               NOT NULL
+        CONSTRAINT DF_EventType_Hours DEFAULT 2,
     CONSTRAINT PK_EventType PRIMARY KEY (EventTypeID),
+    CONSTRAINT CK_EventType_Hours CHECK (Hours BETWEEN 1 AND 12),
     CONSTRAINT UQ_EventType_PhotographerID_Name UNIQUE (PhotographerID, Name),
     -- Lets Rates check that an event type belongs to the same photographer.
     CONSTRAINT UQ_EventType_EventTypeID_PhotographerID UNIQUE (EventTypeID, PhotographerID),

@@ -36,6 +36,27 @@ public sealed class TableRulesTests(DatabaseFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Event_type_lasts_two_hours_when_none_are_given()
+    {
+        await _rows.AddEventTypeAsync(_photographer, "Wedding");
+
+        Assert.Equal([2], await _rows.ReadAsync<int>($"SELECT Hours AS Value FROM dbo.EventType"));
+    }
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(0)]
+    [InlineData(13)]
+    public Task Event_type_is_refused_when_the_hours_are_out_of_range(int hours) =>
+        AssertRefusedAsync("CK_EventType_Hours", () => _rows.AddEventTypeAsync(_photographer, "Wedding", hours));
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(12)]
+    public Task Event_type_is_accepted_when_the_hours_are_at_a_limit(int hours) =>
+        _rows.AddEventTypeAsync(_photographer, "Wedding", hours);
+
+    [Fact]
     public async Task Rate_is_refused_when_the_event_type_has_one()
     {
         var eventType = await _rows.AddEventTypeAsync(_photographer, "Wedding");

@@ -56,6 +56,14 @@ internal sealed class TestRows(TestDatabase database)
             VALUES ({photographerId}, {name})
             """);
 
+    public Task<int> AddEventTypeAsync(int photographerId, string name, int hours) =>
+        ReadOneAsync<int>(
+            $"""
+            INSERT INTO dbo.EventType (PhotographerID, Name, Hours)
+            OUTPUT INSERTED.EventTypeID AS Value
+            VALUES ({photographerId}, {name}, {hours})
+            """);
+
     public Task<int> AddRateAsync(int photographerId, int eventTypeId, decimal price) =>
         ReadOneAsync<int>(
             $"""

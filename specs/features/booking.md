@@ -1,10 +1,10 @@
 # Booking
 
-The page behind the Book now links. A visitor chooses a photographer, unless their link already named one, then a date and times that are free, presses Book, enters their details and chooses an event type in a popup, and the booking is saved.
+The page behind the Book now links. A visitor chooses a photographer, unless their link already named one, then an event type, a date and times that are free, presses Book, enters their details in a popup, and the booking is saved.
 
 | Entry point | Result | Code |
 |---|---|---|
-| `/Book` | Calendars from the current month, times, and a Book button that opens the details popup | `src/BadCousins.Web/Pages/Book.cshtml` |
+| `/Book` | Event types, calendars from the current month, times, and a Book button that opens the details popup | `src/BadCousins.Web/Pages/Book.cshtml` |
 | `/Book?month=3&year=2027&from=14:00&to=16:00` | Calendars from March 2027, 2:00 PM to 4:00 PM selected | `src/BadCousins.Web/Pages/Book.cshtml.cs` |
 | `/Book?photographerId={token}` | The same page, locked to the photographer in the token | `src/BadCousins.Web/Pages/Book.cshtml.cs` |
 | POST `/Book` | Saves the booking and redirects to `/BookingConfirmed`, or shows the form with errors | `BookModel.OnPostAsync` |
@@ -51,11 +51,11 @@ The page behind the Book now links. A visitor chooses a photographer, unless the
 
 ### Details popup
 
-- Book opens a popup that asks for the visitor's details, with Save and Cancel (Owner request). It is a modal `<dialog>` in the booking form, opened by `wwwroot/js/booking.js`, and it shows the date, times and photographer being booked. Nothing in this section has an automated test.
-- With a photographer, date or time missing, Book opens nothing. It shows a message beside each missing choice and moves focus to the first. The messages repeat those in `BookingRequestChecker`.
+- Book opens a popup that asks for the visitor's details, with Save and Cancel (Owner request). It is a modal `<dialog>` in the booking form, opened by `wwwroot/js/booking.js`, and it shows the date, times, photographer and event type being booked. Only when the server opens it is tested.
+- With a photographer, event type, date or time missing, Book opens nothing. An event type counts only when the photographer has any. It shows a message beside each missing choice and moves focus to the first. The messages repeat those in `BookingRequestChecker`.
 - Save checks the fields in the browser, then posts to `/Book`. A repeated press is ignored until the page changes, for up to 15 seconds, so a stopped request doesn't leave Save disabled.
 - Cancel and Escape close the popup, save nothing and keep the choices and typed details. While a booking is being saved they do nothing. Pressing outside the popup never closes it.
-- After a refusal, the popup opens again only if a details field has an error (`BookModel.HasDetailsError`). It then also lists any errors about the photographer, date or times (`BookModel.ChoiceErrors`). Otherwise it stays closed. The page lists every error in both cases.
+- After a refusal, the popup opens again only if a details field has an error (`BookModel.HasDetailsError`). It then also lists any errors about the photographer, event type, date or times (`BookModel.ChoiceErrors`). Otherwise it stays closed. The page lists every error in both cases. Tests: `Event_type_error_is_repeated_in_the_popup_when_a_detail_has_an_error_too`, `Booking_is_refused_when_no_event_type_is_chosen`.
 - If a choice is cleared while the popup is open, Save closes it and points to the missing choice.
 - Enter does the same as Book on a date or time, and the same as Save in a details field, through a hidden first button in the form.
 - Both Book buttons have `formnovalidate`. Without it, the empty fields in the closed popup would block them without a message.
@@ -63,6 +63,8 @@ The page behind the Book now links. A visitor chooses a photographer, unless the
 
 ### Event types and prices
 
+- The selector is on the page itself, after the photographer and before the calendars and times, not in the popup (Owner request). Test: `Event_types_are_between_the_photographer_and_the_times_outside_the_popup`.
+- Each event type has a length in hours, `EventType.Hours`. The page does not show it, because it could contradict the times the visitor chooses (Owner request), and a booking of another length is accepted.
 - The visitor chooses from the photographer's own event types instead of typing one, and sees the price before booking (Owner request). They are listed in the order they were added. Tests: `GetEventTypes_lists_the_photographers_own_with_a_price_when_there_is_a_rate`, `Event_types_are_the_locked_photographers_in_order_with_their_prices`.
 - Each option has the name and the fixed price in Philippine pesos, such as "Wedding (₱30,000)". Decimals appear only when there are any, and the format does not depend on the culture. The home page's price table uses the same format, from `Price` in `src/BadCousins.Application/Booking`. Test: `Prices_look_the_same_whatever_the_servers_culture_is`.
 - An event type without a rate is listed by name only, and can be booked. Test: `Book_saves_the_stored_name_when_the_event_type_has_no_price`.
@@ -123,7 +125,7 @@ Reads `Photographers`, `Schedules`, `EventType` and `Rates`; adds to `Customers`
 - "Today" is the server's local date, which can differ from the visitor's.
 - Without JavaScript, the hours match the last date, photographer and From time only after Show times is pressed. The event types also appear only then, or after a refused booking, unless the page is locked to a photographer.
 - Past months of the current year can be selected in the form; they lead to the notice.
-- The tests of the page itself cover the photographer from a Book now link, times that are not available, event types, and saved bookings and their confirmation. A fully booked date, most of its notices, the popup and the script have none.
+- The tests of the page itself cover the photographer from a Book now link, times that are not available, event types, and saved bookings and their confirmation. A fully booked date, most of its notices, the script and what it does with the popup have none.
 
 ## Open questions
 
