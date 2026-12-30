@@ -100,6 +100,8 @@ p { margin: 0 0 0.75rem; }
 
 .faq-prices th:first-child { padding-left: 0; text-align: left; }
 
+.faq-length { display: block; color: var(--muted); font-size: 0.875rem; white-space: nowrap; }
+
 .button {
     display: inline-block;
     padding: 0.625rem 1.5rem;

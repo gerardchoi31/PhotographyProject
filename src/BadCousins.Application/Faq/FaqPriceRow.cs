@@ -1,7 +1,9 @@
+using BadCousins.Application.Booking;
+
 namespace BadCousins.Application.Faq;
 
 /// <summary>
-/// Prices has one entry for each photographer, in the order of FaqAnswers.Photographers. It is null when the
-/// photographer does not offer the event type or has no price for it.
+/// Offers has one entry for each photographer, in the order of FaqAnswers.Photographers: their own event type, with its
+/// price and length, or null when they do not offer it.
 /// </summary>
-public sealed record FaqPriceRow(string EventType, IReadOnlyList<decimal?> Prices);
+public sealed record FaqPriceRow(string EventType, IReadOnlyList<BookingEventType?> Offers);

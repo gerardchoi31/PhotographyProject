@@ -54,8 +54,9 @@ public sealed class CultureTests : IDisposable
 
         var home = await visitor.GetPageAsync("/");
 
-        Assert.Contains("<td>₱30,000</td>", home);
-        Assert.Contains("<td>₱1,234.50</td>", home);
+        Assert.Matches(@"<td>\s*<span>₱30,000</span>\s*<span class=""faq-length"">2 hours</span>", home);
+        Assert.Matches(@"<td>\s*<span>₱1,234\.50</span>\s*<span class=""faq-length"">3 hours</span>", home);
+        Assert.Contains("<p>Yes, ₱1,500.</p>", home);
     }
 
     private async Task AssertBookingIsSavedAsync(Visitor visitor)
