@@ -115,7 +115,9 @@ public sealed class BookingRepositoryTests(DatabaseFixture fixture) : IAsyncLife
     [InlineData(9, 14)]
     [InlineData(9, 11)]
     [InlineData(12, 14)]
-    public async Task TryAdd_saves_nothing_when_the_booking_overlaps_another(int from, int to)
+    [InlineData(9, 10)]
+    [InlineData(13, 14)]
+    public async Task TryAdd_saves_nothing_when_the_booking_overlaps_another_or_leaves_no_rest(int from, int to)
     {
         var existing = await AddAsync(_photographer, _date, 10, 13);
 
@@ -126,10 +128,19 @@ public sealed class BookingRepositoryTests(DatabaseFixture fixture) : IAsyncLife
         Assert.Equal(1, await _rows.CountCustomersAsync());
     }
 
+    [Fact]
+    public async Task TryAdd_saves_nothing_when_the_other_ends_near_midnight()
+    {
+        await AddAsync(_photographer, _date, 19, 23);
+
+        Assert.False(
+            await Repository.TryAddAsync(CreateBooking(_photographer, _date, 20, 21), CancellationToken.None));
+    }
+
     [Theory]
-    [InlineData(9, 10)]
-    [InlineData(13, 14)]
-    public async Task TryAdd_saves_the_booking_when_it_only_touches_another(int from, int to)
+    [InlineData(8, 9)]
+    [InlineData(14, 15)]
+    public async Task TryAdd_saves_the_booking_when_it_leaves_an_hour_of_rest(int from, int to)
     {
         await AddAsync(_photographer, _date, 10, 13);
 
@@ -160,19 +171,22 @@ public sealed class BookingRepositoryTests(DatabaseFixture fixture) : IAsyncLife
         await AssertAddedAsync(CreateBooking(_photographer, _date, 10, 13));
     }
 
-    [Fact]
-    public async Task TryAdd_saves_only_one_booking_when_two_for_the_same_time_arrive_together()
+    [Theory]
+    [InlineData(11, 13)]
+    [InlineData(12, 14)]
+    public async Task TryAdd_saves_only_one_booking_when_two_without_rest_between_them_arrive_together(
+        int otherFrom, int otherTo)
     {
         await using var otherScope = _database.CreateScope();
 
         var added = await _database.RunTogetherAsync(
             () => Repository.TryAddAsync(CreateBooking(_photographer, _date, 10, 12), CancellationToken.None),
             () => GetRepository(otherScope).TryAddAsync(
-                CreateBooking(_photographer, _date, 11, 13), CancellationToken.None));
+                CreateBooking(_photographer, _date, otherFrom, otherTo), CancellationToken.None));
 
         Assert.Single(added, true);
         var saved = await _rows.GetBookingAsync(Assert.Single(await _rows.ListBookingIdsAsync()));
-        Assert.Equal(added[0] ? new TimeOnly(10, 0) : new TimeOnly(11, 0), saved.From);
+        Assert.Equal(added[0] ? new TimeOnly(10, 0) : new TimeOnly(otherFrom, 0), saved.From);
         Assert.Equal(1, await _rows.CountCustomersAsync());
     }
 

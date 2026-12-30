@@ -56,7 +56,7 @@ Defined in `create_tables.sql`. How to change it is in `CLAUDE.md`. All primary 
 ## Known gaps
 
 - The database allows a schedule's photographer to differ from its customer's. The booking form always saves the same one.
-- The database allows overlapping schedules. The booking form refuses them, ignoring cancelled ones; rows added another way are not checked.
+- The database allows schedules that overlap or have less than an hour between them. The booking form refuses them, ignoring cancelled ones; rows added another way are not checked.
 - A picture can have neither `FilePath` nor `ImageData`.
 - Pictures are not linked to a portfolio.
 - `Customers.EventType` is a copy of the name and is not linked to the `EventType` table, so renaming an event type does not change earlier bookings.

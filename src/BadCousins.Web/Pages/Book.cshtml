@@ -116,7 +116,7 @@
 
             @if (Model.ChosenPhotographer is null)
             {
-                <p>Choose a photographer to see which dates and times are taken.</p>
+                <p>Choose a photographer to see which dates and times are available.</p>
             }
         </div>
 
@@ -195,7 +195,7 @@
             <div id="booking-hours" tabindex="-1">
                 @if (Model.HoursDate is not { } hoursDate)
                 {
-                    <p>Choose a date to see which times are taken.</p>
+                    <p>Choose a date to see which times are available.</p>
                 }
                 else if (Model.ChosenPhotographer is { } chosen)
                 {
@@ -203,7 +203,7 @@
                 }
                 else
                 {
-                    <p>@hoursDate.ToString("dddd d MMMM yyyy", english). Choose a photographer to see which times are taken.</p>
+                    <p>@hoursDate.ToString("dddd d MMMM yyyy", english). Choose a photographer to see which times are available.</p>
                 }
 
                 <div class="hour-lists">
@@ -231,7 +231,7 @@
                                                 <s>@label</s><span class="visually-hidden"> has passed</span>
                                                 break;
                                             default:
-                                                <s>@label</s><span class="visually-hidden"> is taken</span>
+                                                <s>@label</s><span class="visually-hidden"> is not available</span>
                                                 break;
                                         }
                                     </li>
@@ -242,7 +242,7 @@
                 </div>
             </div>
 
-            <p class="calendar-key">Crossed-out times are taken or have passed. Times without a border don’t fit your from time.</p>
+            <p class="calendar-key">Crossed-out times aren’t available or have passed. Times without a border don’t fit your from time.</p>
         </section>
 
         @* A refused booking opens it here, so its messages show even if the script doesn't run.

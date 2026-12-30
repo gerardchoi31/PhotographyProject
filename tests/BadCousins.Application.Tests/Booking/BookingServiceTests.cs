@@ -244,32 +244,35 @@ public sealed class BookingServiceTests
     [InlineData(15, 17)]
     [InlineData(13, 17)]
     [InlineData(14, 15)]
-    public async Task Book_refuses_the_time_when_it_overlaps_another_booking(int from, int to)
+    public Task Book_refuses_the_time_when_it_overlaps_another_booking(int from, int to) =>
+        AssertRefusedAfterValidAsync(from, to);
+
+    [Theory]
+    [InlineData(16, 17)]
+    [InlineData(16, 18)]
+    [InlineData(12, 14)]
+    [InlineData(13, 14)]
+    public Task Book_refuses_the_time_when_it_leaves_no_rest_between_bookings(int from, int to) =>
+        AssertRefusedAfterValidAsync(from, to);
+
+    [Theory]
+    [InlineData(14, 16)]
+    [InlineData(16, 17)]
+    public async Task Book_suggests_only_another_time_or_date_when_the_time_is_taken(int from, int to)
     {
         await BookAsync(_valid);
 
         var errors = await BookAsync(_valid with { From = Hour(from), To = Hour(to) });
 
-        Assert.Equal("From", Assert.Single(errors).Field);
-        Assert.Single(_repository.Saved);
-    }
-
-    [Fact]
-    public async Task Book_suggests_only_another_time_or_date_when_the_time_is_taken()
-    {
-        await BookAsync(_valid);
-
-        var errors = await BookAsync(_valid);
-
         Assert.Equal(
-            "This photographer is already booked during that time. Please choose another time or date.",
+            "That time isn’t available with this photographer. Please choose another time or date.",
             Assert.Single(errors).Message);
     }
 
     [Theory]
-    [InlineData(12, 14)]
-    [InlineData(16, 18)]
-    public async Task Book_accepts_back_to_back_bookings(int from, int to)
+    [InlineData(12, 13)]
+    [InlineData(17, 18)]
+    public async Task Book_accepts_the_time_when_it_leaves_an_hour_of_rest(int from, int to)
     {
         await BookAsync(_valid);
 
@@ -465,6 +468,17 @@ public sealed class BookingServiceTests
 
         Assert.Equal(expectedField, Assert.Single(errors).Field);
         Assert.Empty(_repository.Saved);
+    }
+
+    /// <summary>Expects the time to be refused once the valid booking, 2 PM to 4 PM, is saved.</summary>
+    private async Task AssertRefusedAfterValidAsync(int from, int to)
+    {
+        await BookAsync(_valid);
+
+        var errors = await BookAsync(_valid with { From = Hour(from), To = Hour(to) });
+
+        Assert.Equal("From", Assert.Single(errors).Field);
+        Assert.Single(_repository.Saved);
     }
 
     private static TimeOnly Hour(int hour) => new(hour, 0);

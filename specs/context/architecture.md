@@ -26,7 +26,7 @@ Booking, POST `/Book`:
 
 1. `BookModel.OnPostAsync` uses the photographer from the token in the address if they are listed, otherwise the one in the form, and passes a `BookingRequest` to `IBookingService.BookAsync`.
 2. `BookingRequestChecker` checks every field, and takes the event type's name from the database. With errors `BookingService` returns them and saves nothing.
-3. `BookingRepository.TryAddAsync` checks for an overlap and adds the customer and schedule in one serializable transaction, run through the EF Core execution strategy.
+3. `BookingRepository.TryAddAsync` checks for an overlap, or less than an hour of rest, with `BookingOverlap` and adds the customer and schedule in one serializable transaction, run through the EF Core execution strategy.
 4. The page shows the errors with the availability loaded again, or redirects to `/BookingConfirmed`.
 
 Sign-in, POST `/SignIn`:
