@@ -4,9 +4,12 @@ namespace BadCousins.Web.Tests.Pages;
 
 public sealed partial class DashboardFaqTests : IDisposable
 {
-    private const string NoPrice = "<td><span class=\"visually-hidden\">No price listed</span></td>";
+    private const string NoPrice = "<span class=\"visually-hidden\">No price listed</span>";
+    private const string NotOffered = $"<td>{NoPrice}</td>";
+    private const string FeeQuestion = "Is there a reservation fee?";
     private const string Booking =
-        "<p>Choose Book now under a photographer, pick a date and time, then enter your details.</p>";
+        "<p>Choose Book now under a photographer, pick an event type, a date and a start time, "
+        + "then enter your details.</p>";
 
     private const string OtherEvent = "<p>For any other event, choose Other when you book.</p>";
 
@@ -27,8 +30,8 @@ public sealed partial class DashboardFaqTests : IDisposable
             HeadingPattern().Matches(page).Select(match => match.Groups[1].Value));
         Assert.Equal(
             [
-                "What events do you photograph?", "How much does a shoot cost?", "Who are your photographers?",
-                "Where are you based?", "How do I book?"
+                "What events do you photograph?", "How much does a shoot cost?", FeeQuestion,
+                "Who are your photographers?", "Where are you based?", "How do I book?"
             ],
             GetQuestions(page));
         Assert.DoesNotContain("<details open", page);
@@ -73,17 +76,18 @@ public sealed partial class DashboardFaqTests : IDisposable
         _site.Faq.Photographers = [new("Second Tester", null, [])];
 
         Assert.Equal(
-            ["Who are your photographers?", "How do I book?"], GetQuestions(await _visitor.GetPageAsync("/")));
+            [FeeQuestion, "Who are your photographers?", "How do I book?"],
+            GetQuestions(await _visitor.GetPageAsync("/")));
     }
 
     [Fact]
     public async Task Other_is_the_last_row_of_the_price_table()
     {
-        _site.Faq.Photographers = [new("Second Tester", null, [new(1, "Other", 100m, 2), new(2, "Wedding", 200m, 2)])];
+        _site.Faq.Photographers = [new("Second Tester", null, [new(1, "Other", 100m, 2), new(2, "Wedding", 200m, 1)])];
 
         Assert.Contains(
-            "<tr><th scope=\"row\">Wedding</th><td>₱200</td></tr>"
-            + "<tr><th scope=\"row\">Other</th><td>₱100</td></tr></tbody>",
+            $"<tr><th scope=\"row\">Wedding</th><td><span>₱200</span>{Length("1 hour")}</td></tr>"
+            + $"<tr><th scope=\"row\">Other</th><td><span>₱100</span>{Length("2 hours")}</td></tr></tbody>",
             WithoutIndents(GetSection(await _visitor.GetPageAsync("/"))));
     }
 
@@ -105,9 +109,29 @@ public sealed partial class DashboardFaqTests : IDisposable
             + "<th scope=\"col\">Third Tester</th><th scope=\"col\">Fourth Tester</th></tr>",
             table);
         Assert.Contains(
-            $"<tr><th scope=\"row\">Wedding</th><td>₱30,000</td><td>₱28,000</td>{NoPrice}</tr>", table);
-        Assert.Contains($"<tr><th scope=\"row\">Baptism</th><td>₱1,234.50</td>{NoPrice}{NoPrice}</tr>", table);
-        Assert.Contains($"<tr><th scope=\"row\">Other</th>{NoPrice}{NoPrice}{NoPrice}</tr>", table);
+            $"<tr><th scope=\"row\">Wedding</th><td><span>₱30,000</span>{Length("2 hours")}</td>"
+            + $"<td><span>₱28,000</span>{Length("1 hour")}</td>{NotOffered}</tr>",
+            table);
+        Assert.Contains(
+            $"<tr><th scope=\"row\">Baptism</th><td><span>₱1,234.50</span>{Length("3 hours")}</td>"
+            + $"{NotOffered}{NotOffered}</tr>",
+            table);
+    }
+
+    [Fact]
+    public async Task Length_is_shown_when_an_event_type_is_offered_without_a_price()
+    {
+        Assert.Contains(
+            $"<tr><th scope=\"row\">Other</th><td>{NoPrice}{Length("12 hours")}</td>{NotOffered}{NotOffered}</tr>",
+            WithoutIndents(GetSection(await _visitor.GetPageAsync("/"))));
+    }
+
+    [Fact]
+    public async Task Reservation_fee_comes_from_the_settings()
+    {
+        Assert.Contains(
+            $"<summary>{FeeQuestion}</summary><p>Yes, ₱1,500.</p></details>",
+            WithoutIndents(GetSection(await _visitor.GetPageAsync("/"))));
     }
 
     [Fact]
@@ -117,16 +141,17 @@ public sealed partial class DashboardFaqTests : IDisposable
 
         Assert.Contains("role=\"region\" aria-labelledby=\"faq-prices-caption\" tabindex=\"0\"", page);
         Assert.Contains("<caption id=\"faq-prices-caption\"", page);
+        Assert.Contains(">Price and length of each event type by photographer</caption>", page);
     }
 
     [Fact]
-    public async Task Only_the_booking_question_is_asked_when_there_are_no_photographers()
+    public async Task Only_the_fee_and_booking_questions_are_asked_when_there_are_no_photographers()
     {
         _site.Faq.Photographers = [];
 
         var page = await _visitor.GetPageAsync("/");
 
-        Assert.Equal(["How do I book?"], GetQuestions(page));
+        Assert.Equal([FeeQuestion, "How do I book?"], GetQuestions(page));
         Assert.DoesNotContain("<table", page);
     }
 
@@ -136,7 +161,7 @@ public sealed partial class DashboardFaqTests : IDisposable
         _site.Faq.Photographers = [new("Second Tester", " ", [new(1, "Wedding", null, 2)])];
 
         Assert.Equal(
-            ["What events do you photograph?", "Who are your photographers?", "How do I book?"],
+            ["What events do you photograph?", FeeQuestion, "Who are your photographers?", "How do I book?"],
             GetQuestions(await _visitor.GetPageAsync("/")));
     }
 
@@ -154,6 +179,8 @@ public sealed partial class DashboardFaqTests : IDisposable
         Assert.Contains("<p>&lt;u&gt;Event&lt;/u&gt;.</p>", section);
         Assert.Contains("<th scope=\"row\">&lt;u&gt;Event&lt;/u&gt;</th>", section);
     }
+
+    private static string Length(string words) => $"<span class=\"faq-length\">{words}</span>";
 
     private static string GetSection(string page) => page.Split("<section class=\"faq\"")[1].Split("</section>")[0];
 

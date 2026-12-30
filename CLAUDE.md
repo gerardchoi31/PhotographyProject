@@ -38,7 +38,7 @@ Clean architecture. Dependencies point inward: Web and Infrastructure → Applic
 
 ## Pages and routes
 
-- `/` (`Pages/Dashboard.cshtml`): logo, About us, photographers' pictures, each photographer with a Book now link and, when stored, a Facebook link, then frequently asked questions answered from the database.
+- `/` (`Pages/Dashboard.cshtml`): logo, About us, photographers' pictures, each photographer with a Book now link and, when stored, a Facebook link, then frequently asked questions answered from the database and, for the reservation fee, the settings.
 - `/Book` (`Pages/Book.cshtml`): booking form with photographer, one of the photographer's event types shown with its price and length, up to two month calendars and start times. The event type's hours decide when the booking ends. Book opens a popup for the customer details. Taken times and fully booked dates are crossed out; `wwwroot/js/booking.js` refreshes them and opens the popup, and the page works without it. Saves to `Customers` and `Schedules`.
 - `/BookingConfirmed` (`Pages/BookingConfirmed.cshtml`): shown after a booking is saved.
 - `/SignIn`, `/ChangePassword`, `/Bookings`: photographers sign in and see only their own bookings. POST `/SignOut` (`Endpoints/AccountEndpoints.cs`) signs out.
@@ -79,7 +79,7 @@ All except `Portfolio` and `Questions` are mapped in EF.
 - The main logo is the static file `wwwroot/images/bad-cousins-logo.jpg`, not a database record. `logos/` holds the original image files.
 - The connection string `PhotographyProject` is only in `appsettings.Development.json`. Other environments must supply it, for example through `ConnectionStrings__PhotographyProject`; the app won't start without it.
 - Each network address can save 5 bookings in 24 hours (`BookingLimit`); restarting the site resets it. Behind a reverse proxy every visitor would share that limit, so configure forwarded headers before hosting the site there.
-- Approval emails give the reservation fee, `Booking:ReservationFee` in `appsettings.json` (currently 500 pesos, required), and show the photographer's images from `QRCodes` in the email itself.
+- Approval emails and the frequently asked questions give the reservation fee, `Booking:ReservationFee` in `appsettings.json` (currently 500 pesos, required). The emails also show the photographer's images from `QRCodes` in the email itself.
 - The photographer and the customer are emailed when a booking is made, and the customer again when it is approved or cancelled. Without `Email` settings nothing is sent, and the page says so. See Email settings.
 
 ## Email settings

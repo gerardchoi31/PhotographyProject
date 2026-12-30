@@ -8,7 +8,7 @@ public sealed class DashboardModel(IGalleryService gallery, IFaqService faq) : P
 {
     public IReadOnlyList<GalleryPhotographer> Photographers { get; private set; } = [];
 
-    public FaqAnswers Answers { get; private set; } = new([], null, [], [], []);
+    public FaqAnswers Answers { get; private set; } = new([], null, [], 0, [], []);
 
     public async Task OnGetAsync(CancellationToken cancellationToken)
     {

@@ -1,3 +1,4 @@
+using BadCousins.Application.Booking;
 using BadCousins.Application.Faq;
 using BadCousins.Application.Gallery;
 using Microsoft.Extensions.Options;
@@ -11,7 +12,9 @@ public sealed class FaqServiceTests
 
     public FaqServiceTests() =>
         _service = new FaqService(
-            _repository, Options.Create(new GalleryOptions { ExcludedPhotographerId = 7 }));
+            _repository,
+            Options.Create(new GalleryOptions { ExcludedPhotographerId = 7 }),
+            Options.Create(new BookingOptions { ReservationFee = 1500.50m }));
 
     [Fact]
     public async Task GetAnswers_excludes_the_configured_photographer()
@@ -84,7 +87,7 @@ public sealed class FaqServiceTests
         var answers = await _service.GetAnswersAsync(CancellationToken.None);
 
         Assert.Equal(["Wedding", "Baptism", "Other"], answers.Prices.Select(row => row.EventType));
-        Assert.Equal([200m], answers.Prices[^1].Prices);
+        Assert.Equal([200m], GetPrices(answers.Prices[^1]));
     }
 
     [Fact]
@@ -99,8 +102,39 @@ public sealed class FaqServiceTests
         var answers = await _service.GetAnswersAsync(CancellationToken.None);
 
         Assert.Equal(["Wedding", "Baptism"], answers.Prices.Select(row => row.EventType));
-        Assert.Equal([30000m, 28000m], answers.Prices[0].Prices);
-        Assert.Equal([1234.50m, 0m], answers.Prices[1].Prices);
+        Assert.Equal([30000m, 28000m], GetPrices(answers.Prices[0]));
+        Assert.Equal([1234.50m, 0m], GetPrices(answers.Prices[1]));
+    }
+
+    [Fact]
+    public async Task GetAnswers_gives_each_photographers_own_length_for_each_event_type()
+    {
+        _repository.Photographers =
+        [
+            new("First", null, [new(1, "Wedding", 30000m, 8), new(2, "Baptism", 6000m, 1)]),
+            new("Second", null, [new(3, " wedding ", 28000m, 5)])
+        ];
+
+        var answers = await _service.GetAnswersAsync(CancellationToken.None);
+
+        Assert.Equal([8, 5], GetHours(answers.Prices[0]));
+        Assert.Equal([1, null], GetHours(answers.Prices[1]));
+    }
+
+    [Fact]
+    public async Task GetAnswers_gives_the_length_when_an_event_type_is_offered_without_a_price()
+    {
+        _repository.Photographers =
+        [
+            new("First", null, [new(1, "Wedding", null, 3)]),
+            new("Second", null, [new(2, "Wedding", 28000m, 5)])
+        ];
+
+        var answers = await _service.GetAnswersAsync(CancellationToken.None);
+
+        var row = Assert.Single(answers.Prices);
+        Assert.Equal([null, 28000m], GetPrices(row));
+        Assert.Equal([3, 5], GetHours(row));
     }
 
     [Fact]
@@ -115,8 +149,8 @@ public sealed class FaqServiceTests
 
         var answers = await _service.GetAnswersAsync(CancellationToken.None);
 
-        Assert.Equal([30000m, null, null], answers.Prices[0].Prices);
-        Assert.Equal([null, null, 6000m], answers.Prices[1].Prices);
+        Assert.Equal([30000m, null, null], GetPrices(answers.Prices[0]));
+        Assert.Equal([null, null, 6000m], GetPrices(answers.Prices[1]));
     }
 
     [Fact]
@@ -168,6 +202,18 @@ public sealed class FaqServiceTests
         Assert.Empty(answers.Photographers);
         Assert.Empty(answers.Locations);
     }
+
+    [Fact]
+    public async Task GetAnswers_gives_the_reservation_fee_from_the_settings_when_there_are_no_photographers()
+    {
+        var answers = await _service.GetAnswersAsync(CancellationToken.None);
+
+        Assert.Equal(1500.50m, answers.ReservationFee);
+    }
+
+    private static IEnumerable<decimal?> GetPrices(FaqPriceRow row) => row.Offers.Select(offer => offer?.Price);
+
+    private static IEnumerable<int?> GetHours(FaqPriceRow row) => row.Offers.Select(offer => offer?.Hours);
 
     private sealed class FakeFaqRepository : IFaqRepository
     {

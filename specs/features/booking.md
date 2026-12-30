@@ -67,7 +67,7 @@ The page behind the Book now links. A visitor chooses a photographer, unless the
 ### Event types and prices
 
 - The selector is on the page itself, after the photographer and before the calendars and times, not in the popup (Owner request). Test: `Event_types_are_between_the_photographer_and_the_times_outside_the_popup`.
-- Each event type has a length in hours, `EventType.Hours`, which decides when the booking ends. The selector shows it after the price (Owner request). The home page and the event type line in emails leave it out. Test: `Event_types_are_the_locked_photographers_in_order_with_their_prices`.
+- Each event type has a length in hours, `EventType.Hours`, which decides when the booking ends. The selector shows it after the price, and the home page's price table below it (Owner request). The event type line in emails leaves it out. Test: `Event_types_are_the_locked_photographers_in_order_with_their_prices`.
 - A saved booking keeps its end when the event type's hours change later, because the end is stored with it.
 - The visitor chooses from the photographer's own event types instead of typing one, and sees the price before booking (Owner request). They are listed in the order they were added. Tests: `GetEventTypes_lists_the_photographers_own_with_a_price_when_there_is_a_rate`, `Event_types_are_the_locked_photographers_in_order_with_their_prices`.
 - Each option has the name, the fixed price in Philippine pesos and the length, such as "Wedding (₱30,000), 2 hours". Decimals appear only when there are any, and the format does not depend on the culture. The home page's price table uses the same format, from `Price` in `src/BadCousins.Application/Booking`. Test: `Prices_look_the_same_whatever_the_servers_culture_is`.

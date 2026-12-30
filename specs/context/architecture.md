@@ -10,7 +10,7 @@ Dashboard, `/`:
 2. `GalleryService` adds the excluded photographer from `GalleryOptions` and calls `IPictureRepository.ListExceptPhotographerAsync`.
 3. `PictureRepository` queries `PhotographyDbContext` and returns `GalleryPicture` records, which `GalleryService` groups into a `GalleryPhotographer` for each photographer.
 4. `Dashboard.cshtml` renders a card for each photographer, with an `<img>` for each picture pointing to `/pictures/{token}` and a link to `/Book`. `LinkTokens` makes the tokens.
-5. `DashboardModel` then calls `IFaqService.GetAnswersAsync`. `FaqService` adds the same excluded photographer, gets the others with their locations, event types and prices in one query through `IFaqRepository`, and returns `FaqAnswers`. `Dashboard.cshtml` leaves out each question with no data.
+5. `DashboardModel` then calls `IFaqService.GetAnswersAsync`. `FaqService` adds the same excluded photographer, gets the others with their locations, event types, prices and hours in one query through `IFaqRepository`, adds the reservation fee from `BookingOptions`, and returns `FaqAnswers`. `Dashboard.cshtml` leaves out each question with no data.
 
 Calendar, `/Book`:
 
