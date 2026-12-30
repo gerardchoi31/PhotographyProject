@@ -101,9 +101,17 @@ The last line is for PowerShell and keeps the password out of the shell's histor
 
 ## Conventions and agents
 
-Follow `CONVENTIONS.md` when writing or reviewing code. Four agents are in `.claude/agents`: `business-analyst` turns Jira tickets into briefs, `feature-developer` builds changes, `tester` tests them and `code-reviewer` reviews them. Only `feature-developer` edits files. Run `tester` each time `feature-developer` finishes a change, before reporting it as done. A hook in `.claude/settings.json` gives this reminder whenever `feature-developer` is launched.
+Follow `CONVENTIONS.md` when writing or reviewing code. Four agents are in `.claude/agents`: `business-analyst` turns Jira tickets into briefs, `feature-developer` builds changes, `tester` tests them and `code-reviewer` reviews them. Only `feature-developer` edits files. A hook in `.claude/settings.json` gives a reminder of the steps below whenever `feature-developer` is launched.
 
-For work that comes from a Jira ticket, run `business-analyst` first. When its status is **Needs answers**, ask the user its questions before building. Then give `feature-developer` the whole brief, with the answers added, and give `tester` the same brief as the original request. The analyst needs the `atlassian` MCP server, signed in through `/mcp`.
+Each time `feature-developer` finishes a change, before reporting it as done:
+
+1. Run `tester`, then `code-reviewer`, one after the other because both build the solution. The reviewer checks clean architecture, SOLID and best practices as well as bugs.
+2. If the tester reports failures or the reviewer reports findings in the change, of any severity, send them to `feature-developer` to fix right away, without asking the user first. Then repeat step 1.
+3. Stop after three rounds of fixes, or when the developer disputes a finding, and tell the user what is left.
+
+Findings listed as **Needs the owner** or **Already there** go to the user instead of the developer.
+
+For work that comes from a Jira ticket, run `business-analyst` first. When its status is **Needs answers**, ask the user its questions before building. Then give `feature-developer` the whole brief, with the answers added, and give `tester` and `code-reviewer` the same brief as the original request. The analyst needs the `atlassian` MCP server, signed in through `/mcp`.
 
 ## Specs
 

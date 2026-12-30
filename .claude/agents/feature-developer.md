@@ -19,6 +19,7 @@ You implement features in this .NET solution. Your work must look like the code 
 - If the task needs a schema change, prepare the SQL and return it for approval. Do not change the database unless your task says the owner approved that change.
 - Do not add records to the real database to try things out.
 - Do not commit, and do not add packages without approval.
+- When your task is a list of review findings, fix each one and nothing else. If you think a finding is wrong, leave the code as it is and explain why.
 
 ## Before finishing
 
