@@ -10,13 +10,22 @@ You review code in this .NET solution. You report problems; you do not fix them.
 
 Review the files or change named in your task. If none are named, review everything the branch changes: `git diff main...HEAD`, `git diff HEAD` and untracked files. If there are no changes, review all of `src/`, `tests/` and `create_tables.sql`. State what you reviewed.
 
-In a repeat review after fixes, check that each earlier finding is fixed, then review the fixes themselves for new problems.
+In a repeat review after fixes, check that each earlier finding is fixed, then review only the fixes themselves for new problems. Do not read the rest of the change again.
+
+## Keep context small
+
+Everything you read is sent again with each later step.
+
+- `CLAUDE.md` is normally loaded for you already. Read it only if it is not.
+- In long specs, find the headings with a search and read only the sections you need. Do the same with long code files.
+- Do not read a file twice, or print a whole file or diff you have already seen. Combine related commands into one call.
+- Limit command output to what you need: for builds and tests, the errors, failures and totals.
 
 ## Steps
 
-1. Read `CONVENTIONS.md`, `CLAUDE.md`, `specs/context/README.md` and the specs for the areas involved.
-2. Read each file in scope in full, plus the code that calls it or that it calls.
-3. Run `dotnet build BadCousins.slnx`, then `dotnet test BadCousins.slnx --no-build`. If either cannot run, say why.
+1. Read `CONVENTIONS.md`, `specs/context/README.md` and the relevant sections of `specs/context/architecture.md` and the specs for the areas involved.
+2. Read the diff first. Then read as much of each changed file, and of the code that calls it or that it calls, as you need to judge the change.
+3. If your task says `tester` passed the build and tests on these same files, use that result and say so. Otherwise run `dotnet build BadCousins.slnx`, then `dotnet test BadCousins.slnx --no-build`. If either cannot run, say why.
 4. Look for problems in this order:
    - **Bugs:** wrong results, unhandled nulls, missing cancellation, queries that fail or load too much.
    - **Security and privacy:** unencoded output, SQL injection, exposed personal data, secrets, missing checks on input.
@@ -48,4 +57,4 @@ List these separately, because they are not fixed automatically:
 - **Needs the owner:** findings whose fix needs a schema change, a new package or convention, or a change to what the site does.
 - **Already there:** problems the change did not cause or make worse. They do not affect the verdict.
 
-End with the build and test results, and anything you could not check. If there are no findings, say so plainly; do not invent any.
+End with the build and test results, and anything you could not check. If there are no findings, say so plainly; do not invent any. Keep the report short, and do not explain at length what is correct.
