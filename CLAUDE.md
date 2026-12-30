@@ -101,7 +101,9 @@ The last line is for PowerShell and keeps the password out of the shell's histor
 
 ## Conventions and agents
 
-Follow `CONVENTIONS.md` when writing or reviewing code. Three agents are in `.claude/agents`: `feature-developer` builds changes, `tester` tests them and `code-reviewer` reviews them, the last two without editing. Run `tester` each time `feature-developer` finishes a change, before reporting it as done. A hook in `.claude/settings.json` gives this reminder whenever `feature-developer` is launched.
+Follow `CONVENTIONS.md` when writing or reviewing code. Four agents are in `.claude/agents`: `business-analyst` turns Jira tickets into briefs, `feature-developer` builds changes, `tester` tests them and `code-reviewer` reviews them. Only `feature-developer` edits files. Run `tester` each time `feature-developer` finishes a change, before reporting it as done. A hook in `.claude/settings.json` gives this reminder whenever `feature-developer` is launched.
+
+For work that comes from a Jira ticket, run `business-analyst` first. When its status is **Needs answers**, ask the user its questions before building. Then give `feature-developer` the whole brief, with the answers added, and give `tester` the same brief as the original request. The analyst needs the `atlassian` MCP server, signed in through `/mcp`.
 
 ## Specs
 
