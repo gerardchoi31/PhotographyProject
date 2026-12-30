@@ -4,7 +4,6 @@ namespace BadCousins.Application.Booking;
 public sealed record BookingRequest(
     DateOnly? Date,
     TimeOnly? From,
-    TimeOnly? To,
     int? PhotographerId,
     string? FirstName,
     string? LastName,

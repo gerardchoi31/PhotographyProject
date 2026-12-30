@@ -3,6 +3,8 @@ namespace BadCousins.Application.Booking;
 internal sealed class BookingAvailabilityService(IBookingRepository bookings, IBookingTimeService bookingTimes)
     : IBookingAvailabilityService
 {
+    private const int ShortestHours = 1;
+
     public async Task<BookingAvailability> GetAvailabilityAsync(
         BookingCalendar calendar, BookingChoice choice, CancellationToken cancellationToken)
     {
@@ -18,53 +20,53 @@ internal sealed class BookingAvailabilityService(IBookingRepository bookings, IB
             ? await bookings.ListTakenTimesAsync(photographerId, dates[0], dates[^1], cancellationToken)
             : [];
 
-        var times = bookingTimes.GetTimes(choice.From, choice.To);
+        var length = GetLength(choice);
         var takenByDate = takenTimes.ToLookup(taken => taken.Date);
         var hoursByDate = dates.ToDictionary(
-            date => date, date => GetFromHours(times, date, takenByDate[date].ToList()));
+            date => date, date => GetStartHours(date, length, takenByDate[date].ToList()));
 
         var hoursOnDate = choice.Date is { } date ? hoursByDate.GetValueOrDefault(date) : null;
-        var fromHours = hoursOnDate
-            ?? times.FromTimes.Select(time => new BookingHour(time, HourState.Free)).ToList();
-        var from = FreeOrNull(fromHours, times.From);
-        var toHours = GetToHours(times, fromHours, from);
+        var startHours = hoursOnDate ?? GetStartHours(null, length, []);
 
         return new BookingAvailability(
             hoursByDate.Where(day => IsFullyBooked(day.Value)).Select(day => day.Key).ToHashSet(),
             hoursByDate.Values.Any(HavePassed),
-            fromHours,
-            toHours,
+            startHours,
             hoursOnDate is not null && hoursOnDate.Any(IsFree) ? choice.Date : null,
-            from,
-            FreeOrNull(toHours, times.To));
+            startHours.Any(hour => hour.Time == choice.From && IsFree(hour)) ? choice.From : null);
     }
 
-    private List<BookingHour> GetFromHours(BookingTimes times, DateOnly date, List<TakenTime> takenTimes) =>
-        times.FromTimes
-            .Zip(times.ToTimes, (start, end) => new BookingHour(
-                start,
-                bookingTimes.HasPassedToday(date, start) ? HourState.Passed
-                : takenTimes.Any(taken => taken.Overlaps(start, end)) ? HourState.Taken
-                : HourState.Free))
+    // Until the length is known, only the hours that suit none of the possible ones are crossed out.
+    private static int GetLength(BookingChoice choice)
+    {
+        if (choice.PhotographerId is null)
+        {
+            return ShortestHours;
+        }
+
+        var chosen = choice.EventTypes.SingleOrDefault(eventType => eventType.Id == choice.EventTypeId);
+
+        return chosen is null && choice.EventTypes.Count > 0
+            ? choice.EventTypes.Min(eventType => eventType.Hours)
+            : BookingLength.GetHours(chosen);
+    }
+
+    private List<BookingHour> GetStartHours(DateOnly? date, int length, List<TakenTime> takenTimes) =>
+        bookingTimes.GetStartTimes()
+            .Select(start => new BookingHour(start, GetState(date, start, length, takenTimes)))
             .ToList();
 
-    // The two lists are an hour apart, so each end time closes the hour at the same position.
-    private static List<BookingHour> GetToHours(BookingTimes times, List<BookingHour> fromHours, TimeOnly? from) =>
-        times.ToTimes
-            .Zip(fromHours, (end, hour) => new BookingHour(
-                end, IsFree(hour) && !Fits(from, end, fromHours) ? HourState.DoesNotFit : hour.State))
-            .ToList();
-
-    private static bool Fits(TimeOnly? from, TimeOnly end, List<BookingHour> fromHours) =>
-        from is null
-        || (end > from && fromHours.Where(hour => hour.Time >= from && hour.Time < end).All(IsFree));
+    private HourState GetState(DateOnly? date, TimeOnly start, int length, List<TakenTime> takenTimes) =>
+        date is { } day && bookingTimes.HasPassedToday(day, start) ? HourState.Passed
+        : bookingTimes.GetEnd(start, length) is not { } end ? HourState.EndsTooLate
+        : takenTimes.Any(taken => taken.Overlaps(start, end)) ? HourState.Taken
+        : HourState.Free;
 
     private static bool IsFree(BookingHour hour) => hour.State is HourState.Free;
 
-    private static bool HavePassed(List<BookingHour> hours) => hours.All(hour => hour.State is HourState.Passed);
+    // Every length fits a whole day, so only today can have no hour left that is early enough.
+    private static bool HavePassed(List<BookingHour> hours) =>
+        hours.All(hour => hour.State is HourState.Passed or HourState.EndsTooLate);
 
     private static bool IsFullyBooked(List<BookingHour> hours) => !hours.Any(IsFree) && !HavePassed(hours);
-
-    private static TimeOnly? FreeOrNull(List<BookingHour> hours, TimeOnly? requested) =>
-        hours.Any(hour => hour.Time == requested && IsFree(hour)) ? requested : null;
 }

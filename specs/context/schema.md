@@ -49,7 +49,7 @@ Defined in `create_tables.sql`. How to change it is in `CLAUDE.md`. All primary 
 - `Picture`: ID, photographer, title and image data. `FilePath` and `UploadedAt` are not mapped.
 - `Customer`: every column.
 - `Schedule`: every column except `Location` and `Notes`.
-- `EventType`: every column, with its `Rate`. The site only reads it, and does not use `Hours` yet.
+- `EventType`: every column, with its `Rate`. The site only reads it. `Hours` decides when a new booking ends.
 - `Rate` (`Rates`): every column. Its foreign key covers both the event type and the photographer, as in the database. The site only reads it.
 - `QRCode` (`QRCodes`): every column except `Title`. The site only reads it, for approval emails.
 - `Portfolio` and `Questions` have no entity, and the site does not use them yet.

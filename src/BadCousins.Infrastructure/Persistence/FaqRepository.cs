@@ -17,7 +17,7 @@ internal sealed class FaqRepository(PhotographyDbContext db) : IFaqRepository
                 db.EventTypes
                     .Where(e => e.PhotographerId == p.Id)
                     .OrderBy(e => e.Id)
-                    .Select(e => new BookingEventType(e.Id, e.Name, e.Rate == null ? null : e.Rate.Price))
+                    .Select(e => new BookingEventType(e.Id, e.Name, e.Rate == null ? null : e.Rate.Price, e.Hours))
                     .ToList()))
             .ToListAsync(cancellationToken);
 }

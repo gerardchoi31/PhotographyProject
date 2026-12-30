@@ -20,13 +20,13 @@ internal sealed class BookingRequestChecker(
 
         var errors = new List<BookingError>();
         CheckDate(entered, errors);
-        CheckTimes(entered, errors);
         var isPhotographerListed = await CheckPhotographerAsync(entered, errors, cancellationToken);
-        CheckCustomer(entered, errors);
-        // Which event types can be chosen is known only once the photographer is.
-        var eventType = isPhotographerListed
+        // Which event types can be chosen is known only once the photographer is, and the end only once both are.
+        var (eventType, hours) = isPhotographerListed
             ? await CheckEventTypeAsync(entered, errors, cancellationToken)
-            : null;
+            : (null, null);
+        var to = CheckStart(entered, hours, errors);
+        CheckCustomer(entered, errors);
 
         if (errors.Count > 0)
         {
@@ -34,7 +34,7 @@ internal sealed class BookingRequestChecker(
         }
 
         var booking = new NewBooking(
-            entered.Date!.Value, entered.From!.Value, entered.To!.Value, entered.PhotographerId!.Value,
+            entered.Date!.Value, entered.From!.Value, to!.Value, entered.PhotographerId!.Value,
             entered.FirstName!, entered.LastName!, entered.Email!, entered.Phone, eventType?.Name, eventType?.Price);
 
         return new(booking, []);
@@ -52,35 +52,33 @@ internal sealed class BookingRequestChecker(
         }
     }
 
-    private void CheckTimes(BookingRequest entered, List<BookingError> errors)
+    /// <summary>Returns when the booking ends, or null when there is an error or its hours are not known.</summary>
+    private TimeOnly? CheckStart(BookingRequest entered, int? hours, List<BookingError> errors)
     {
-        var times = bookingTimes.GetTimes(entered.From, entered.To);
-
         if (entered.From is not { } from)
         {
-            errors.Add(new(nameof(BookingRequest.From), "Choose a from time."));
+            errors.Add(new(nameof(BookingRequest.From), "Choose a start time."));
         }
-        else if (!times.FromTimes.Contains(from))
+        else if (!bookingTimes.GetStartTimes().Contains(from))
         {
-            errors.Add(new(nameof(BookingRequest.From), "That from time isn’t available. Please choose another one."));
+            errors.Add(new(nameof(BookingRequest.From), "That start time isn’t available. Please choose another one."));
         }
         else if (entered.Date is { } date && bookingTimes.HasPassedToday(date, from))
         {
             errors.Add(new(nameof(BookingRequest.From), "That time has already passed today. Please choose a later one."));
         }
+        else if (hours is { } length)
+        {
+            if (bookingTimes.GetEnd(from, length) is { } to)
+            {
+                return to;
+            }
 
-        if (entered.To is not { } to)
-        {
-            errors.Add(new(nameof(BookingRequest.To), "Choose a to time."));
+            errors.Add(new(
+                nameof(BookingRequest.From), "That start time is too late for this booking. Please choose an earlier one."));
         }
-        else if (!times.ToTimes.Contains(to))
-        {
-            errors.Add(new(nameof(BookingRequest.To), "That to time isn’t available. Please choose another one."));
-        }
-        else if (to <= entered.From)
-        {
-            errors.Add(new(nameof(BookingRequest.To), "Choose a to time that is after the from time."));
-        }
+
+        return null;
     }
 
     private async Task<bool> CheckPhotographerAsync(
@@ -97,8 +95,11 @@ internal sealed class BookingRequestChecker(
         return false;
     }
 
-    /// <summary>Returns the stored event type that was chosen, or null when there is an error or none to choose.</summary>
-    private async Task<BookingEventType?> CheckEventTypeAsync(
+    /// <summary>
+    /// Returns the stored event type that was chosen, or null when there is an error or none to choose, and how many
+    /// hours the booking lasts, or null when there is an error.
+    /// </summary>
+    private async Task<(BookingEventType? EventType, int? Hours)> CheckEventTypeAsync(
         BookingRequest entered, List<BookingError> errors, CancellationToken cancellationToken)
     {
         var eventTypes = await catalog.ListEventTypesAsync(entered.PhotographerId!.Value, cancellationToken);
@@ -111,13 +112,16 @@ internal sealed class BookingRequestChecker(
                 eventTypes.Count > 0
                     ? "That event type isn’t available with this photographer. Please choose another one."
                     : "This photographer has no event types to choose from. Please save your booking again."));
-        }
-        else if (chosen is null && eventTypes.Count > 0)
-        {
-            errors.Add(new(nameof(BookingRequest.EventTypeId), "Choose an event type."));
+            return (null, null);
         }
 
-        return chosen;
+        if (chosen is null && eventTypes.Count > 0)
+        {
+            errors.Add(new(nameof(BookingRequest.EventTypeId), "Choose an event type."));
+            return (null, null);
+        }
+
+        return (chosen, BookingLength.GetHours(chosen));
     }
 
     private static void CheckCustomer(BookingRequest entered, List<BookingError> errors)

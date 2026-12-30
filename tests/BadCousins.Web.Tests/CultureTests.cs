@@ -49,8 +49,8 @@ public sealed class CultureTests : IDisposable
         var page = await visitor.GetPageAsync(
             $"/Book?photographerId={_site.Links.Create(LinkKind.Photographer, FakePhotographer.Second.Id)}");
 
-        Assert.Contains(">Wedding (₱30,000)</option>", page);
-        Assert.Contains(">Baptism (₱1,234.50)</option>", page);
+        Assert.Contains(">Wedding (₱30,000), 2 hours</option>", page);
+        Assert.Contains(">Baptism (₱1,234.50), 3 hours</option>", page);
 
         var home = await visitor.GetPageAsync("/");
 
@@ -68,7 +68,6 @@ public sealed class CultureTests : IDisposable
             ("PhotographerId", $"{FakePhotographer.Second.Id}"),
             ("date", "2026-06-16"),
             ("from", "10:00"),
-            ("to", "12:00"),
             ("FirstName", "Test"),
             ("LastName", "Visitor"),
             ("Email", "visitor@example.com"),

@@ -49,7 +49,7 @@ public sealed partial class DashboardFaqTests : IDisposable
     [Fact]
     public async Task Other_is_not_mentioned_when_no_photographer_offers_it()
     {
-        _site.Faq.Photographers = [new("Second Tester", null, [new(1, "Wedding", 100m)])];
+        _site.Faq.Photographers = [new("Second Tester", null, [new(1, "Wedding", 100m, 2)])];
 
         var section = GetSection(await _visitor.GetPageAsync("/"));
 
@@ -60,7 +60,7 @@ public sealed partial class DashboardFaqTests : IDisposable
     [Fact]
     public async Task Only_other_is_mentioned_when_it_is_the_only_event_type()
     {
-        _site.Faq.Photographers = [new("Second Tester", null, [new(1, "Other", null)])];
+        _site.Faq.Photographers = [new("Second Tester", null, [new(1, "Other", null, 2)])];
 
         var section = WithoutIndents(GetSection(await _visitor.GetPageAsync("/")));
 
@@ -79,7 +79,7 @@ public sealed partial class DashboardFaqTests : IDisposable
     [Fact]
     public async Task Other_is_the_last_row_of_the_price_table()
     {
-        _site.Faq.Photographers = [new("Second Tester", null, [new(1, "Other", 100m), new(2, "Wedding", 200m)])];
+        _site.Faq.Photographers = [new("Second Tester", null, [new(1, "Other", 100m, 2), new(2, "Wedding", 200m, 2)])];
 
         Assert.Contains(
             "<tr><th scope=\"row\">Wedding</th><td>₱200</td></tr>"
@@ -133,7 +133,7 @@ public sealed partial class DashboardFaqTests : IDisposable
     [Fact]
     public async Task Prices_and_locations_are_not_asked_about_when_none_are_stored()
     {
-        _site.Faq.Photographers = [new("Second Tester", " ", [new(1, "Wedding", null)])];
+        _site.Faq.Photographers = [new("Second Tester", " ", [new(1, "Wedding", null, 2)])];
 
         Assert.Equal(
             ["What events do you photograph?", "Who are your photographers?", "How do I book?"],
@@ -143,7 +143,7 @@ public sealed partial class DashboardFaqTests : IDisposable
     [Fact]
     public async Task Answers_are_encoded_when_they_hold_html()
     {
-        _site.Faq.Photographers = [new("<b>Name</b>", "<i>City</i>", [new(1, "<u>Event</u>", 5m)])];
+        _site.Faq.Photographers = [new("<b>Name</b>", "<i>City</i>", [new(1, "<u>Event</u>", 5m, 2)])];
 
         // Read as it was sent, because GetPageAsync undoes the encoding.
         var section = GetSection(await (await _visitor.GetAsync("/")).Content.ReadAsStringAsync());

@@ -21,7 +21,7 @@ internal sealed class FakeBookingRepository : IBookingRepository
         Task.FromResult<IReadOnlyList<BookingEventType>>(
             FakeEventType.All
                 .Where(eventType => eventType.Photographer.Id == photographerId)
-                .Select(eventType => new BookingEventType(eventType.Id, eventType.Name, eventType.Price))
+                .Select(eventType => new BookingEventType(eventType.Id, eventType.Name, eventType.Price, eventType.Hours))
                 .ToList());
 
     public Task<IReadOnlyList<TakenTime>> ListTakenTimesAsync(

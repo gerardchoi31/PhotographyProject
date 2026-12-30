@@ -18,6 +18,6 @@ internal sealed class FakeFaqRepository : IFaqRepository
     private static IReadOnlyList<BookingEventType> ListEventTypes(FakePhotographer photographer) =>
         FakeEventType.All
             .Where(eventType => eventType.Photographer == photographer)
-            .Select(eventType => new BookingEventType(eventType.Id, eventType.Name, eventType.Price))
+            .Select(eventType => new BookingEventType(eventType.Id, eventType.Name, eventType.Price, eventType.Hours))
             .ToList();
 }

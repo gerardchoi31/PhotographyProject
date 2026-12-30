@@ -16,7 +16,7 @@ public sealed class BookModel(
     LinkTokens links) : PageModel
 {
     private static readonly string[] _choiceFields =
-        [nameof(PhotographerId), nameof(EventTypeId), nameof(Date), nameof(From), nameof(To)];
+        [nameof(PhotographerId), nameof(EventTypeId), nameof(Date), nameof(From)];
 
     // About no field, so it is only in the page's list of errors and does not open the popup over it.
     private static readonly BookingError _limitReached = new(
@@ -30,9 +30,6 @@ public sealed class BookModel(
 
     [BindProperty(SupportsGet = true)]
     public TimeOnly? From { get; set; }
-
-    [BindProperty(SupportsGet = true)]
-    public TimeOnly? To { get; set; }
 
     [BindProperty]
     public DateOnly? Date { get; set; }
@@ -64,7 +61,7 @@ public sealed class BookModel(
     public BookingCalendar Calendar { get; private set; } = new([], [], true);
 
     public BookingAvailability Availability { get; private set; } =
-        new(new HashSet<DateOnly>(), false, [], [], null, null, null);
+        new(new HashSet<DateOnly>(), false, [], null, null);
 
     public IReadOnlyList<BookingPhotographer> Photographers { get; private set; } = [];
 
@@ -73,6 +70,10 @@ public sealed class BookModel(
 
     /// <summary>What the chosen photographer can be booked for.</summary>
     public IReadOnlyList<BookingEventType> EventTypes { get; private set; } = [];
+
+    /// <summary>Whether the visitor still has to choose one of the event types, which decides the free times.</summary>
+    public bool IsEventTypeMissing =>
+        EventTypes.Count > 0 && !EventTypes.Any(eventType => eventType.Id == EventTypeId);
 
     public BookingPhotographer? LockedPhotographer { get; private set; }
 
@@ -83,13 +84,13 @@ public sealed class BookModel(
 
     public bool IsRequestedMonthAvailable { get; private set; } = true;
 
-    public bool AreRequestedTimesAvailable { get; private set; } = true;
+    public bool IsRequestedTimeAvailable { get; private set; } = true;
 
     public bool IsChosenDateShown { get; private set; } = true;
 
     public bool IsChosenDateFree { get; private set; } = true;
 
-    /// <summary>Messages about the photographer, event type, date and times, which are chosen outside the details popup.</summary>
+    /// <summary>Messages about the photographer, event type, date and time, which are chosen outside the details popup.</summary>
     public IReadOnlyList<string> ChoiceErrors { get; private set; } = [];
 
     public bool HasDetailsError { get; private set; }
@@ -113,7 +114,7 @@ public sealed class BookModel(
         if (result.Booking is { } booking)
         {
             // Kept in TempData, an encrypted cookie, so the address shows nothing about the booking.
-            TempData[BookingConfirmedModel.SummaryKey] = DescribeBooking();
+            TempData[BookingConfirmedModel.SummaryKey] = DescribeBooking(booking);
             TempData[BookingConfirmedModel.EventTypeKey] = booking.EventType is { } eventType
                 ? EventTypeText.Describe(eventType, booking.Price)
                 : null;
@@ -135,8 +136,8 @@ public sealed class BookModel(
         }
 
         // Loaded after the attempt, so a time taken meanwhile is crossed out.
-        await ShowAvailabilityAsync(cancellationToken);
         await ShowEventTypesAsync(cancellationToken);
+        await ShowAvailabilityAsync(cancellationToken);
 
         return Page();
     }
@@ -155,7 +156,7 @@ public sealed class BookModel(
         try
         {
             var result = await bookings.BookAsync(
-                new BookingRequest(Date, From, To, PhotographerId, FirstName, LastName, Email, Phone, EventTypeId),
+                new BookingRequest(Date, From, PhotographerId, FirstName, LastName, Email, Phone, EventTypeId),
                 cancellationToken);
             isSaved = result.Booking is not null;
             return result;
@@ -171,7 +172,7 @@ public sealed class BookModel(
 
     private async Task ShowMonthsAsync(CancellationToken cancellationToken)
     {
-        var areTimesReadable = !HasError(nameof(From)) && !HasError(nameof(To));
+        var isTimeReadable = !HasError(nameof(From));
 
         await LoadAsync(cancellationToken);
 
@@ -181,9 +182,9 @@ public sealed class BookModel(
             Date = null;
         }
 
-        await ShowAvailabilityAsync(cancellationToken);
-        AreRequestedTimesAvailable &= areTimesReadable;
         await ShowEventTypesAsync(cancellationToken);
+        await ShowAvailabilityAsync(cancellationToken);
+        IsRequestedTimeAvailable &= isTimeReadable;
     }
 
     private async Task ShowEventTypesAsync(CancellationToken cancellationToken) =>
@@ -194,14 +195,14 @@ public sealed class BookModel(
     private async Task ShowAvailabilityAsync(CancellationToken cancellationToken)
     {
         Availability = await bookingAvailability.GetAvailabilityAsync(
-            Calendar, new BookingChoice(ChosenPhotographer?.Id, Date, From, To), cancellationToken);
+            Calendar,
+            new BookingChoice(ChosenPhotographer?.Id, EventTypes, EventTypeId, Date, From),
+            cancellationToken);
 
         // A field that already has an error needs no notice as well.
         IsChosenDateFree = Availability.Date == Date || HasError(nameof(Date));
-        AreRequestedTimesAvailable = (Availability.From == From && Availability.To == To)
-            || !IsChosenDateFree || HasError(nameof(From)) || HasError(nameof(To));
+        IsRequestedTimeAvailable = Availability.From == From || !IsChosenDateFree || HasError(nameof(From));
         From = Availability.From;
-        To = Availability.To;
     }
 
     private async Task LoadAsync(CancellationToken cancellationToken)
@@ -232,11 +233,12 @@ public sealed class BookModel(
     private bool IsShown(DateOnly date) =>
         Calendar.Months.Any(month => month.FirstDay.Year == date.Year && month.FirstDay.Month == date.Month);
 
-    private string DescribeBooking()
+    private string DescribeBooking(NewBooking booking)
     {
-        var photographer = Photographers.Single(p => p.Id == PhotographerId).Name;
+        var photographer = Photographers.Single(p => p.Id == booking.PhotographerId).Name;
 
         return string.Create(
-            CultureInfo.InvariantCulture, $"{Date:dddd d MMMM yyyy}, {From:h:mm tt} to {To:h:mm tt}, with {photographer}.");
+            CultureInfo.InvariantCulture,
+            $"{booking.Date:dddd d MMMM yyyy}, {booking.From:h:mm tt} to {booking.To:h:mm tt}, with {photographer}.");
     }
 }
