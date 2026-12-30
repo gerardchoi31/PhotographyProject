@@ -14,6 +14,8 @@ Read this file first, then the spec for the area you are changing. Setup, comman
 
 ## Upkeep
 
+Checked after each feature is built, as step 4 under Conventions and agents in `CLAUDE.md`.
+
 - A change to a feature or concern updates its spec in the same change.
 - A new feature gets a new spec, listed here and in the `## Specs` section of `CLAUDE.md`.
 - Deleting a feature deletes its spec and both entries.
