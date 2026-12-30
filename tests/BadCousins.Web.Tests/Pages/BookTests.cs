@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using BadCousins.Web.Limits;
 using BadCousins.Web.Links;
 using BadCousins.Web.Tests.Fakes;
@@ -100,6 +101,29 @@ public sealed class BookTests : IDisposable
         Assert.Contains(OpenHeading, page);
         Assert.Contains(Selector, page);
         Assert.DoesNotContain(Notice, page);
+    }
+
+    [Fact]
+    public async Task Times_taken_by_a_booking_and_its_rest_are_crossed_out_alike()
+    {
+        _site.NewBookings.TakenTimes.Add(
+            (FakePhotographer.Second.Id, new(new(2026, 6, 16), new(14, 0), new(16, 0))));
+
+        var page = await Visitor.ReadPageAsync(await _visitor.SubmitAsync(
+            await _visitor.GetPageAsync("/Book"),
+            "/Book?handler=Months",
+            ("PhotographerId", $"{FakePhotographer.Second.Id}"),
+            ("date", "2026-06-16")));
+
+        foreach (var time in new[] { "2:00 PM", "3:00 PM", "4:00 PM", "5:00 PM" })
+        {
+            Assert.Contains($"<s>{time}</s><span class=\"visually-hidden\"> is not available</span>", page);
+        }
+
+        Assert.Equal(
+            ["09:00", "10:00", "11:00", "12:00", "17:00", "18:00", "19:00", "20:00"], GetOfferedTimes(page, "from"));
+        Assert.Equal(
+            ["10:00", "11:00", "12:00", "13:00", "18:00", "19:00", "20:00", "21:00"], GetOfferedTimes(page, "to"));
     }
 
     [Fact]
@@ -235,6 +259,9 @@ public sealed class BookTests : IDisposable
         Assert.Contains("Your booking isn’t saved yet", refused);
         Assert.Contains(SelectedBaptism, refused);
     }
+
+    private static IEnumerable<string> GetOfferedTimes(string page, string name) =>
+        Regex.Matches(page, $"<input type=\"radio\" id=\"{name}-([^\"]+)\"").Select(match => match.Groups[1].Value);
 
     private async Task<string> ShowTimesAsync(FakePhotographer photographer, FakeEventType eventType) =>
         await Visitor.ReadPageAsync(await _visitor.SubmitAsync(

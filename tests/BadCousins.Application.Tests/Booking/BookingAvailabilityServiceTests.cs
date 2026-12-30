@@ -29,15 +29,18 @@ public sealed class BookingAvailabilityServiceTests
     }
 
     [Theory]
-    [InlineData("14:00", "16:00", new[] { 14, 15 })]
-    [InlineData("14:30", "15:30", new[] { 14, 15 })]
-    [InlineData("14:15", "14:45", new[] { 14 })]
-    [InlineData("09:00", "10:00", new[] { 9 })]
-    [InlineData("20:00", "21:00", new[] { 20 })]
-    [InlineData("07:00", "09:30", new[] { 9 })]
-    [InlineData("07:00", "09:00", new int[0])]
-    [InlineData("21:00", "23:00", new int[0])]
-    public async Task GetAvailability_takes_every_hour_that_a_booking_overlaps(string from, string to, int[] expected)
+    [InlineData("14:00", "16:00", new[] { 13, 14, 15, 16 })]
+    [InlineData("14:30", "15:30", new[] { 13, 14, 15, 16 })]
+    [InlineData("14:15", "14:45", new[] { 13, 14, 15 })]
+    [InlineData("09:00", "10:00", new[] { 9, 10 })]
+    [InlineData("20:00", "21:00", new[] { 19, 20 })]
+    [InlineData("19:00", "23:30", new[] { 18, 19, 20 })]
+    [InlineData("07:00", "09:30", new[] { 9, 10 })]
+    [InlineData("07:00", "09:00", new[] { 9 })]
+    [InlineData("06:00", "08:00", new int[0])]
+    [InlineData("21:00", "23:00", new[] { 20 })]
+    [InlineData("22:00", "23:00", new int[0])]
+    public async Task GetAvailability_takes_every_hour_that_a_booking_overlaps_or_needs_for_rest(string from, string to, int[] expected)
     {
         Add(2, _tomorrow, from, to);
 
@@ -48,16 +51,46 @@ public sealed class BookingAvailabilityServiceTests
     }
 
     [Fact]
-    public async Task GetAvailability_keeps_the_hour_free_between_two_bookings()
+    public async Task GetAvailability_keeps_the_hour_free_when_it_leaves_rest_between_two_bookings()
     {
         Add(2, _tomorrow, "10:00", "12:00");
         Add(2, _tomorrow, "12:00", "13:00");
-        Add(2, _tomorrow, "14:00", "15:00");
+        Add(2, _tomorrow, "16:00", "17:00");
 
-        var availability = await GetAsync(2, _tomorrow, 13, 14);
+        var availability = await GetAsync(2, _tomorrow, 14, 15);
 
-        Assert.Equal([10, 11, 12, 14], TakenIn(availability.FromHours));
-        Assert.Equal((Hour(13), Hour(14)), (availability.From, availability.To));
+        Assert.Equal([9, 10, 11, 12, 13, 15, 16, 17], TakenIn(availability.FromHours));
+        Assert.Equal((Hour(14), Hour(15)), (availability.From, availability.To));
+    }
+
+    [Fact]
+    public async Task GetAvailability_takes_nothing_the_next_day_when_a_booking_ends_at_closing_time()
+    {
+        Add(2, _tomorrow, "19:00", "21:00");
+
+        Assert.Empty(TakenIn((await GetAsync(2, _tomorrow.AddDays(1))).FromHours));
+    }
+
+    [Theory]
+    [InlineData("14:00", "16:00", "20:00", "21:00")]
+    [InlineData("09:00", "10:00", "13:00", "14:00")]
+    [InlineData("10:30", "11:15", "19:00", "23:30")]
+    public async Task GetAvailability_offers_a_time_only_when_saving_accepts_it(
+        string firstFrom, string firstTo, string secondFrom, string secondTo)
+    {
+        Add(2, _tomorrow, firstFrom, firstTo);
+        Add(2, _tomorrow, secondFrom, secondTo);
+
+        for (var from = 9; from <= 20; from++)
+        {
+            for (var to = from + 1; to <= 21; to++)
+            {
+                var availability = await GetAsync(2, _tomorrow, from, to);
+                var isOffered = availability.From == Hour(from) && availability.To == Hour(to);
+
+                Assert.Equal((from, to, IsAccepted(from, to)), (from, to, isOffered));
+            }
+        }
     }
 
     [Fact]
@@ -94,10 +127,13 @@ public sealed class BookingAvailabilityServiceTests
         Assert.Empty(availability.FullyBookedDates);
     }
 
-    [Fact]
-    public async Task GetAvailability_marks_a_date_fully_booked_when_one_booking_fills_it()
+    [Theory]
+    [InlineData("09:00", "21:00")]
+    [InlineData("09:00", "20:00")]
+    [InlineData("10:00", "20:00")]
+    public async Task GetAvailability_marks_a_date_fully_booked_when_one_booking_fills_it(string from, string to)
     {
-        Add(2, _tomorrow, "09:00", "21:00");
+        Add(2, _tomorrow, from, to);
 
         Assert.Equal([_tomorrow], (await GetAsync(2)).FullyBookedDates);
     }
@@ -105,8 +141,8 @@ public sealed class BookingAvailabilityServiceTests
     [Fact]
     public async Task GetAvailability_marks_a_date_fully_booked_only_when_several_bookings_fill_it()
     {
-        Add(2, _tomorrow, "09:00", "13:00");
-        Add(2, _tomorrow, "14:00", "21:00");
+        Add(2, _tomorrow, "09:00", "12:00");
+        Add(2, _tomorrow, "15:00", "20:00");
 
         Assert.Empty((await GetAsync(2)).FullyBookedDates);
 
@@ -176,15 +212,16 @@ public sealed class BookingAvailabilityServiceTests
 
         var availability = await GetAsync(2, _tomorrow, 12);
 
-        Assert.Equal([13, 14, 15], FreeIn(availability.ToHours));
-        Assert.Equal([16, 17], TakenIn(availability.ToHours));
-        Assert.Equal([10, 11, 12, 18, 19, 20, 21], HoursIn(availability.ToHours, HourState.DoesNotFit));
+        Assert.Equal([13, 14], FreeIn(availability.ToHours));
+        Assert.Equal([15, 16, 17, 18], TakenIn(availability.ToHours));
+        Assert.Equal([10, 11, 12, 19, 20, 21], HoursIn(availability.ToHours, HourState.DoesNotFit));
     }
 
     [Theory]
-    [InlineData(12, 15, 12, 15)]
-    [InlineData(12, 18, 12, null)]
-    [InlineData(15, 18, null, 18)]
+    [InlineData(12, 14, 12, 14)]
+    [InlineData(12, 15, 12, null)]
+    [InlineData(12, 19, 12, null)]
+    [InlineData(17, 19, null, 19)]
     [InlineData(12, 11, 12, null)]
     public async Task GetAvailability_keeps_only_requested_times_that_can_be_booked(
         int from, int to, int? expectedFrom, int? expectedTo)
@@ -231,6 +268,12 @@ public sealed class BookingAvailabilityServiceTests
             EndTime = TimeOnly.Parse(to),
             CancelledAt = cancelledAt
         });
+
+    private bool IsAccepted(int from, int to) =>
+        !_repository.Schedules.AsQueryable()
+            .OverlappingWith(new NewBooking(
+                _tomorrow, new(from, 0), new(to, 0), 2, "Test", "Visitor", "visitor@example.com", null, null, null))
+            .Any();
 
     private static List<int> FreeIn(IReadOnlyList<BookingHour> hours) => HoursIn(hours, HourState.Free);
 

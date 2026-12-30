@@ -6,6 +6,8 @@ internal sealed class FakeBookingRepository : IBookingRepository
 {
     public List<NewBooking> Saved { get; } = [];
 
+    public List<(int PhotographerId, TakenTime Time)> TakenTimes { get; } = [];
+
     public Task<IReadOnlyList<BookingPhotographer>> ListPhotographersExceptAsync(
         int photographerId, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<BookingPhotographer>>(
@@ -24,7 +26,14 @@ internal sealed class FakeBookingRepository : IBookingRepository
 
     public Task<IReadOnlyList<TakenTime>> ListTakenTimesAsync(
         int photographerId, DateOnly firstDate, DateOnly lastDate, CancellationToken cancellationToken) =>
-        Task.FromResult<IReadOnlyList<TakenTime>>([]);
+        Task.FromResult<IReadOnlyList<TakenTime>>(
+            TakenTimes
+                .Where(taken => taken.PhotographerId == photographerId
+                    && taken.Time.Date >= firstDate && taken.Time.Date <= lastDate)
+                .Select(taken => taken.Time)
+                .OrderBy(time => time.Date)
+                .ThenBy(time => time.From)
+                .ToList());
 
     public Task<bool> TryAddAsync(NewBooking booking, CancellationToken cancellationToken)
     {

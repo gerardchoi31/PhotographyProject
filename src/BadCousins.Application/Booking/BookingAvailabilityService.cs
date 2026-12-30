@@ -44,7 +44,7 @@ internal sealed class BookingAvailabilityService(IBookingRepository bookings, IB
             .Zip(times.ToTimes, (start, end) => new BookingHour(
                 start,
                 bookingTimes.HasPassedToday(date, start) ? HourState.Passed
-                : takenTimes.Any(taken => taken.From < end && taken.To > start) ? HourState.Taken
+                : takenTimes.Any(taken => taken.Overlaps(start, end)) ? HourState.Taken
                 : HourState.Free))
             .ToList();
 

@@ -32,7 +32,7 @@ internal sealed class BookingService(
             return new(
                 null,
                 [new(nameof(BookingRequest.From),
-                    "This photographer is already booked during that time. Please choose another time or date.")],
+                    "That time isn’t available with this photographer. Please choose another time or date.")],
                 IsCustomerEmailed: false);
         }
 
