@@ -47,7 +47,7 @@ public sealed class PhotographerBookingEmailTests
             Good news! Your booking is approved.
 
             Date: Saturday 20 June 2026
-            Time: 2:00 PM to 4:30 PM
+            Time: 2:00 PM to 4:30 PM (2 hours 30 minutes)
             Photographer: Test Photographer
 
             Reservation fee: ₱1,500.50
@@ -73,7 +73,7 @@ public sealed class PhotographerBookingEmailTests
             <p style="margin:0 0 16px">Hello Zo&#235; Visitor,</p>
             <p style="margin:0 0 16px">Good news! Your booking is approved.</p>
             <p style="margin:0 0 16px">Date: Saturday 20 June 2026<br>
-            Time: 2:00 PM to 4:30 PM<br>
+            Time: 2:00 PM to 4:30 PM (2 hours 30 minutes)<br>
             Photographer: Test Photographer</p>
             <p style="margin:0 0 16px">Reservation fee: ₱1,500.50</p>
             <p style="margin:0 0 16px">Pay with: Example Pay<br>
@@ -184,7 +184,7 @@ public sealed class PhotographerBookingEmailTests
             We’re sorry, but your booking is cancelled.
 
             Date: Saturday 20 June 2026
-            Time: 2:00 PM to 4:30 PM
+            Time: 2:00 PM to 4:30 PM (2 hours 30 minutes)
             Photographer: Test Photographer
 
             If you have any questions or would like to book again, reply to this email or contact your photographer:

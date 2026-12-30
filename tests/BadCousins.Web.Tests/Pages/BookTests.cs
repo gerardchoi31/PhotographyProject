@@ -14,10 +14,10 @@ public sealed class BookTests : IDisposable
     private const string Notice = "That photographer isn’t available.";
     private const string EventTypes = "event-type";
     private const string EventTypeSelector = "<select id=\"event-type\"";
-    private const string SelectedBaptism = "selected=\"selected\">Baptism (₱1,234.50)</option>";
+    private const string SelectedBaptism = "selected=\"selected\">Baptism (₱1,234.50), 3 hours</option>";
 
     private static readonly string[] _secondsOptions =
-        ["Choose an event type", "Wedding (₱30,000)", "Baptism (₱1,234.50)", "Other"];
+        ["Choose an event type", "Wedding (₱30,000), 2 hours", "Baptism (₱1,234.50), 3 hours", "Other, 12 hours"];
 
     private readonly TestSite _site = new();
     private readonly Visitor _visitor;
@@ -66,7 +66,6 @@ public sealed class BookTests : IDisposable
             ("PhotographerId", $"{FakePhotographer.Third.Id}"),
             ("date", "2026-06-16"),
             ("from", "10:00"),
-            ("to", "12:00"),
             ("FirstName", "Test"),
             ("LastName", "Visitor"),
             ("Email", "visitor@example.com"),
@@ -109,21 +108,96 @@ public sealed class BookTests : IDisposable
         _site.NewBookings.TakenTimes.Add(
             (FakePhotographer.Second.Id, new(new(2026, 6, 16), new(14, 0), new(16, 0))));
 
-        var page = await Visitor.ReadPageAsync(await _visitor.SubmitAsync(
-            await _visitor.GetPageAsync("/Book"),
-            "/Book?handler=Months",
-            ("PhotographerId", $"{FakePhotographer.Second.Id}"),
-            ("date", "2026-06-16")));
+        var page = await ShowTimesAsync(FakePhotographer.Second, FakeEventType.Wedding, ("date", "2026-06-16"));
 
-        foreach (var time in new[] { "2:00 PM", "3:00 PM", "4:00 PM", "5:00 PM" })
+        foreach (var time in new[] { "12:00 PM", "1:00 PM", "2:00 PM", "3:00 PM", "4:00 PM" })
         {
             Assert.Contains($"<s>{time}</s><span class=\"visually-hidden\"> is not available</span>", page);
         }
 
-        Assert.Equal(
-            ["09:00", "10:00", "11:00", "12:00", "17:00", "18:00", "19:00", "20:00"], GetOfferedTimes(page, "from"));
-        Assert.Equal(
-            ["10:00", "11:00", "12:00", "13:00", "18:00", "19:00", "20:00", "21:00"], GetOfferedTimes(page, "to"));
+        Assert.Contains("<s>8:00 PM</s><span class=\"visually-hidden\"> would end too late</span>", page);
+        Assert.Equal(["09:00", "10:00", "11:00", "17:00", "18:00", "19:00"], GetOfferedTimes(page));
+    }
+
+    [Fact]
+    public async Task Start_time_is_cleared_with_a_notice_when_the_event_type_no_longer_fits_it()
+    {
+        const string notice = "The start time you chose isn’t available.";
+        (string, string)[] choices = [("date", "2026-06-16"), ("from", "10:00")];
+
+        var fitting = await ShowTimesAsync(FakePhotographer.Second, FakeEventType.Wedding, choices);
+        var tooLong = await ShowTimesAsync(FakePhotographer.Second, FakeEventType.WithoutPrice, choices);
+
+        Assert.Matches("id=\"from-10:00\"[^>]* checked=\"checked\"", fitting);
+        Assert.DoesNotContain(notice, fitting);
+        Assert.Equal(["09:00"], GetOfferedTimes(tooLong));
+        Assert.DoesNotMatch("id=\"from-[^>]* checked=\"checked\"", tooLong);
+        Assert.Contains(notice, tooLong);
+    }
+
+    [Fact]
+    public async Task Date_is_crossed_out_when_no_start_fits_the_event_type()
+    {
+        const string crossedOut = "<s>16</s><span class=\"visually-hidden\"> has no free times</span>";
+        _site.NewBookings.TakenTimes.Add(
+            (FakePhotographer.Second.Id, new(new(2026, 6, 16), new(14, 0), new(16, 0))));
+
+        var fitting = await ShowTimesAsync(FakePhotographer.Second, FakeEventType.Wedding, ("date", "2026-06-16"));
+        var tooLong = await ShowTimesAsync(FakePhotographer.Second, FakeEventType.WithoutPrice, ("date", "2026-06-16"));
+
+        Assert.DoesNotContain(crossedOut, fitting);
+        Assert.Contains(crossedOut, tooLong);
+        Assert.Contains("The date you chose has no free times.", tooLong);
+    }
+
+    [Fact]
+    public async Task Page_asks_for_an_event_type_until_one_is_chosen()
+    {
+        const string request = "Choose an event type to see which dates and times are long enough for it.";
+
+        Assert.Contains(request, await GetLinkedPageAsync());
+        Assert.DoesNotContain(request, await ShowTimesAsync(FakePhotographer.Second, FakeEventType.Wedding));
+        Assert.DoesNotContain(
+            request, await ShowTimesAsync(FakePhotographer.WithTemporaryPassword, FakeEventType.Wedding));
+    }
+
+    [Fact]
+    public async Task End_time_is_ignored_when_the_address_or_the_form_has_one()
+    {
+        var page = await _visitor.GetPageAsync("/Book?from=10:00&to=11:00");
+
+        Assert.Matches("id=\"from-10:00\"[^>]* checked=\"checked\"", page);
+        Assert.DoesNotContain("name=\"to\"", page);
+        Assert.DoesNotContain("To time", page);
+
+        var response = await BookAsync(
+            FakePhotographer.Second, ("EventTypeId", $"{FakeEventType.Baptism.Id}"), ("to", "11:00"));
+
+        Visitor.AssertRedirect("/BookingConfirmed", response);
+        Assert.Equal(new TimeOnly(13, 0), Assert.Single(_site.NewBookings.Saved).To);
+        Assert.Contains("10:00 AM to 1:00 PM, with", await _visitor.GetPageAsync("/BookingConfirmed"));
+        Assert.All(
+            _site.Emails.Sent, email => Assert.Contains("\r\nTime: 10:00 AM to 1:00 PM (3 hours)\r\n", email.Body));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("not a time")]
+    public async Task Booking_is_refused_when_the_start_time_is_missing_or_unreadable(string from)
+    {
+        var refused = await Visitor.ReadPageAsync(await _visitor.SubmitAsync(
+            await _visitor.GetPageAsync("/Book"),
+            "/Book",
+            ("PhotographerId", $"{FakePhotographer.Second.Id}"),
+            ("EventTypeId", $"{FakeEventType.Wedding.Id}"),
+            ("date", "2026-06-16"),
+            ("from", from),
+            ("FirstName", "Test"),
+            ("LastName", "Visitor"),
+            ("Email", "visitor@example.com")));
+
+        Assert.Contains("Choose a start time.</span>", refused);
+        Assert.Empty(_site.NewBookings.Saved);
     }
 
     [Fact]
@@ -159,7 +233,7 @@ public sealed class BookTests : IDisposable
 
         Assert.Equal(_secondsOptions, Html.GetOptions(second, EventTypes));
         Assert.Contains(SelectedBaptism, second);
-        Assert.Equal(["Choose an event type", "Wedding (₱28,000)"], Html.GetOptions(third, EventTypes));
+        Assert.Equal(["Choose an event type", "Wedding (₱28,000), 1 hour"], Html.GetOptions(third, EventTypes));
         Assert.DoesNotContain("selected=\"selected\">", Html.GetSelector(third, EventTypes));
     }
 
@@ -283,15 +357,15 @@ public sealed class BookTests : IDisposable
         Assert.Matches("<div id=\"choice-errors\".*?<li>Choose an event type.</li>.*?</div>", refused.ReplaceLineEndings(""));
     }
 
-    private static IEnumerable<string> GetOfferedTimes(string page, string name) =>
-        Regex.Matches(page, $"<input type=\"radio\" id=\"{name}-([^\"]+)\"").Select(match => match.Groups[1].Value);
+    private static IEnumerable<string> GetOfferedTimes(string page) =>
+        Regex.Matches(page, "<input type=\"radio\" id=\"from-([^\"]+)\"").Select(match => match.Groups[1].Value);
 
-    private async Task<string> ShowTimesAsync(FakePhotographer photographer, FakeEventType eventType) =>
+    private async Task<string> ShowTimesAsync(
+        FakePhotographer photographer, FakeEventType eventType, params (string Name, string Value)[] choices) =>
         await Visitor.ReadPageAsync(await _visitor.SubmitAsync(
             await _visitor.GetPageAsync("/Book"),
             "/Book?handler=Months",
-            ("PhotographerId", $"{photographer.Id}"),
-            ("EventTypeId", $"{eventType.Id}")));
+            [("PhotographerId", $"{photographer.Id}"), ("EventTypeId", $"{eventType.Id}"), .. choices]));
 
     /// <summary>Submits a booking that is valid once it has the event type it needs.</summary>
     private async Task<HttpResponseMessage> BookAsync(
@@ -303,7 +377,6 @@ public sealed class BookTests : IDisposable
                 ("PhotographerId", $"{photographer.Id}"),
                 ("date", "2026-06-16"),
                 ("from", "10:00"),
-                ("to", "12:00"),
                 ("FirstName", "Test"),
                 ("LastName", "Visitor"),
                 ("Email", "visitor@example.com"),

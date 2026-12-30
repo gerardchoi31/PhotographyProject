@@ -5,20 +5,18 @@ internal sealed class BookingTimeService(TimeProvider timeProvider) : IBookingTi
     private const int OpeningHour = 9;
     private const int ClosingHour = 21;
 
-    public BookingTimes GetTimes(TimeOnly? from, TimeOnly? to)
-    {
-        var hours = Enumerable.Range(OpeningHour, ClosingHour - OpeningHour + 1)
+    // A booking lasts at least an hour, so it cannot start at closing time.
+    public IReadOnlyList<TimeOnly> GetStartTimes() =>
+        Enumerable.Range(OpeningHour, ClosingHour - OpeningHour)
             .Select(hour => new TimeOnly(hour, 0))
             .ToList();
 
-        // A booking lasts at least an hour, so it cannot start at closing time or end at opening time.
-        var fromTimes = hours.SkipLast(1).ToList();
-        var toTimes = hours.Skip(1).ToList();
+    public TimeOnly? GetEnd(TimeOnly start, int hours)
+    {
+        // Not added to the TimeOnly, which starts again from zero at midnight.
+        var end = start.ToTimeSpan() + TimeSpan.FromHours(hours);
 
-        var selectedFrom = Offered(fromTimes, from);
-        var selectedTo = Offered(toTimes, to);
-
-        return new BookingTimes(fromTimes, toTimes, selectedFrom, selectedTo <= selectedFrom ? null : selectedTo);
+        return end <= TimeSpan.FromHours(ClosingHour) ? TimeOnly.FromTimeSpan(end) : null;
     }
 
     public bool HasPassedToday(DateOnly date, TimeOnly time)
@@ -27,7 +25,4 @@ internal sealed class BookingTimeService(TimeProvider timeProvider) : IBookingTi
 
         return date == DateOnly.FromDateTime(now) && time < TimeOnly.FromDateTime(now);
     }
-
-    private static TimeOnly? Offered(List<TimeOnly> times, TimeOnly? requested) =>
-        requested is { } time && times.Contains(time) ? time : null;
 }

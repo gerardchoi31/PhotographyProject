@@ -21,7 +21,7 @@ internal sealed class BookingRepository(PhotographyDbContext db) : IBookingRepos
         await db.EventTypes
             .Where(e => e.PhotographerId == photographerId)
             .OrderBy(e => e.Id)
-            .Select(e => new BookingEventType(e.Id, e.Name, e.Rate == null ? null : e.Rate.Price))
+            .Select(e => new BookingEventType(e.Id, e.Name, e.Rate == null ? null : e.Rate.Price, e.Hours))
             .ToListAsync(cancellationToken);
 
     public async Task<IReadOnlyList<TakenTime>> ListTakenTimesAsync(

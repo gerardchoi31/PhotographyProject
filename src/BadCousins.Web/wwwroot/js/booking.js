@@ -1,8 +1,8 @@
 // Shows the hours that are free, and the photographer's event types, as soon as a choice changes. The Show times button does the same without it.
 // Opens the visitor's details in a popup from the Book button. Without it, the details are part of the page.
 
-// The choices that decide which hours are free. The event type does not.
-const choiceNames = ["PhotographerId", "date", "from", "to"];
+// The choices that decide which hours are free.
+const choiceNames = ["PhotographerId", "EventTypeId", "date", "from"];
 const regionIds = ["date-notices", "booking-dates", "time-notices", "booking-hours", "booking-event-types"];
 
 const form = document.getElementById("booking-form");
@@ -14,8 +14,7 @@ const missingMessages = {
     PhotographerId: ["photographer-error", "Choose a photographer from the list."],
     EventTypeId: ["event-type-error", "Choose an event type."],
     date: ["date-error", "Choose a date."],
-    from: ["from-error", "Choose a from time."],
-    to: ["to-error", "Choose a to time."]
+    from: ["from-error", "Choose a start time."]
 };
 const popup = document.getElementById("details");
 const book = document.getElementById("book");
@@ -29,9 +28,6 @@ form.addEventListener("change", event => {
 
     if (name in missingMessages && isMissingShown) {
         showMissing();
-    } else if (name === "EventTypeId") {
-        // Clears the server's message about the earlier choice. A refresh does that for the date and times.
-        showError(name, false);
     }
 
     if (choiceNames.includes(name)) {
@@ -200,9 +196,9 @@ function describeChoices() {
     document.getElementById("chosen").hidden = !isComplete;
 
     if (isComplete) {
-        const [date, from, to] = ["date", "from", "to"].map(name => form.querySelector(`[name="${name}"]:checked`));
+        const [date, from] = ["date", "from"].map(name => form.querySelector(`[name="${name}"]:checked`));
         document.getElementById("chosen-time").textContent =
-            `${date.getAttribute("aria-label")}, ${from.labels[0].textContent} to ${to.labels[0].textContent}`;
+            `${date.getAttribute("aria-label")}, ${from.labels[0].textContent} to ${describeEnd(from.value)}`;
 
         const photographer = document.getElementById("photographer");
 
@@ -215,6 +211,15 @@ function describeChoices() {
     }
 }
 
+// Worked out as the server does when it saves, from the choices as they are now: a refresh can still be on its way.
+function describeEnd(from) {
+    const eventType = document.getElementById("event-type")?.selectedOptions[0];
+    const { hours } = (eventType ?? document.getElementById("chosen")).dataset;
+    const end = Number(from.split(":")[0]) + Number(hours);
+
+    return `${end % 12 || 12}:00 ${end % 24 < 12 ? "AM" : "PM"}`;
+}
+
 async function refresh() {
     latestRequest?.abort();
     latestRequest = new AbortController();
@@ -225,9 +230,7 @@ async function refresh() {
 
         if (response.ok) {
             const page = new DOMParser().parseFromString(await response.text(), "text/html");
-            const eventTypeId = document.getElementById("event-type")?.value;
             regionIds.forEach(id => updateRegion(document.getElementById(id), page.getElementById(id)));
-            keepEventType(eventTypeId);
             describeChoices();
 
             if (isMissingShown) {
@@ -256,16 +259,6 @@ function readChoices() {
     }
 
     return choices;
-}
-
-// Chooses it again here, because it can change while a refresh is on its way. Another photographer's list doesn't have it.
-function keepEventType(eventTypeId) {
-    const options = document.getElementById("event-type")?.options ?? [];
-    const kept = [...options].find(option => option.value === eventTypeId);
-
-    if (kept) {
-        kept.selected = true;
-    }
 }
 
 function updateRegion(region, updated) {

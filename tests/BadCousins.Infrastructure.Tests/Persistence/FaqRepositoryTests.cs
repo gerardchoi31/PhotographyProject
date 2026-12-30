@@ -38,7 +38,7 @@ public sealed class FaqRepositoryTests(DatabaseFixture fixture) : IAsyncLifetime
         var second = await _rows.AddPhotographerAsync();
         var secondsWedding = await _rows.AddEventTypeAsync(second, "Wedding");
         var wedding = await _rows.AddEventTypeAsync(first, "Wedding");
-        var baptism = await _rows.AddEventTypeAsync(first, "Baptism");
+        var baptism = await _rows.AddEventTypeAsync(first, "Baptism", 3);
         await _rows.AddRateAsync(second, secondsWedding, 28000m);
         await _rows.AddRateAsync(first, wedding, 1234.50m);
 
@@ -46,7 +46,7 @@ public sealed class FaqRepositoryTests(DatabaseFixture fixture) : IAsyncLifetime
 
         Assert.Equal(2, photographers.Count);
         Assert.Equal(
-            [new(wedding, "Wedding", 1234.50m), new(baptism, "Baptism", null)], photographers[0].EventTypes);
-        Assert.Equal([new(secondsWedding, "Wedding", 28000m)], photographers[1].EventTypes);
+            [new(wedding, "Wedding", 1234.50m, 2), new(baptism, "Baptism", null, 3)], photographers[0].EventTypes);
+        Assert.Equal([new(secondsWedding, "Wedding", 28000m, 2)], photographers[1].EventTypes);
     }
 }

@@ -204,7 +204,7 @@ internal static class BookingEmail
     private static string DescribeDate(DateOnly date) => date.ToString("dddd d MMMM yyyy", _english);
 
     private static string DescribeTimes(TimeOnly from, TimeOnly to) =>
-        string.Create(_english, $"{from:h:mm tt} to {to:h:mm tt}");
+        string.Create(_english, $"{from:h:mm tt} to {to:h:mm tt} ({BookingLength.Describe(to - from)})");
 
     // Customers type their own names, so a line break in one could add lines that look like ours.
     private static string ToOneLine(string value) =>

@@ -14,18 +14,18 @@ Dashboard, `/`:
 
 Calendar, `/Book`:
 
-1. `BookModel.OnGetAsync` reads `year`, `month`, `from`, `to` and `photographerId` from the query string and calls `IBookingCalendarService.GetCalendar`.
+1. `BookModel.OnGetAsync` reads `year`, `month`, `from` and `photographerId` from the query string and calls `IBookingCalendarService.GetCalendar`.
 2. `BookingCalendarService` gets today from `TimeProvider` (the server's local date) and returns a `BookingCalendar`. It does not use the database.
 3. `IBookingService.GetPhotographersAsync` lists the photographers, without the excluded one, through `IBookingRepository`. `BookModel` reads the token in the query string with `LinkTokens` and locks the page to that photographer if they are listed.
-4. `IBookingAvailabilityService.GetAvailabilityAsync` loads the photographer's `TakenTime` records for all the months in one query, through `IBookingRepository`, and returns the fully booked dates and the state of each hour. The hourly times come from `IBookingTimeService`.
-5. `IBookingService.GetEventTypesAsync` lists the chosen photographer's event types and prices, through `IBookingRepository`.
-6. `Book.cshtml` renders one form with the selectors, including the event types, a table for each month, the From and To hours and a `<dialog>` with the customer fields.
-7. When a photographer, date or time is picked, `wwwroot/js/booking.js` posts the choices to `?handler=Months` and replaces the calendars, hours and event types with those in the response. It also opens the dialog when Book is pressed.
+4. `IBookingService.GetEventTypesAsync` lists the chosen photographer's event types with their prices and hours, through `IBookingRepository`.
+5. `IBookingAvailabilityService.GetAvailabilityAsync` loads the photographer's `TakenTime` records for all the months in one query, through `IBookingRepository`, and returns the fully booked dates and the state of each start hour, for the length of the chosen event type. The hourly times and the end of a booking come from `IBookingTimeService`.
+6. `Book.cshtml` renders one form with the selectors, including the event types, a table for each month, the start times and a `<dialog>` with the customer fields.
+7. When a photographer, event type, date or time is picked, `wwwroot/js/booking.js` posts the choices to `?handler=Months` and replaces the calendars, hours and event types with those in the response. It also opens the dialog when Book is pressed.
 
 Booking, POST `/Book`:
 
 1. `BookModel.OnPostAsync` uses the photographer from the token in the address if they are listed, otherwise the one in the form, and passes a `BookingRequest` to `IBookingService.BookAsync`.
-2. `BookingRequestChecker` checks every field, and takes the event type's name from the database. With errors `BookingService` returns them and saves nothing.
+2. `BookingRequestChecker` checks every field, takes the event type's name, price and hours from the database, and works out the end. With errors `BookingService` returns them and saves nothing.
 3. `BookingRepository.TryAddAsync` checks for an overlap, or less than an hour of rest, with `BookingOverlap` and adds the customer and schedule in one serializable transaction, run through the EF Core execution strategy.
 4. The page shows the errors with the availability loaded again, or redirects to `/BookingConfirmed`.
 
@@ -105,6 +105,7 @@ The site is in English whatever the server's culture is. `Program.cs` gives ever
 | Page | `src/BadCousins.Web/Pages` |
 | Text format shared by pages | `src/BadCousins.Web/Display` |
 | Text format of a price or event type, shared by pages and emails | `Price` and `EventTypeText` in `src/BadCousins.Application/Booking` |
+| Length of a booking, in hours and in words | `BookingLength` in `src/BadCousins.Application/Booking` |
 | Script for a page | `src/BadCousins.Web/wwwroot/js`, loaded by that page; the page must work without it |
 | Non-page route | `src/BadCousins.Web/Endpoints`, mapped in `Program.cs` |
 | Another kind of ID in an address | `LinkKind` in `src/BadCousins.Web/Links` |

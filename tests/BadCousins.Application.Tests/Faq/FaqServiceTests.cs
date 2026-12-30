@@ -26,8 +26,8 @@ public sealed class FaqServiceTests
     {
         _repository.Photographers =
         [
-            new("First", null, [new(2, "Wedding", 100m), new(5, "Baptism", 100m)]),
-            new("Second", null, [new(1, "Pre-nup", 100m), new(3, " wedding ", 100m), new(4, "Party", null)])
+            new("First", null, [new(2, "Wedding", 100m, 2), new(5, "Baptism", 100m, 2)]),
+            new("Second", null, [new(1, "Pre-nup", 100m, 2), new(3, " wedding ", 100m, 2), new(4, "Party", null, 2)])
         ];
 
         var answers = await _service.GetAnswersAsync(CancellationToken.None);
@@ -40,8 +40,8 @@ public sealed class FaqServiceTests
     {
         _repository.Photographers =
         [
-            new("First", null, [new(1, "Wedding", 100m), new(2, " OTHER ", null), new(3, "Other party", 100m)]),
-            new("Second", null, [new(4, "other", 100m)])
+            new("First", null, [new(1, "Wedding", 100m, 2), new(2, " OTHER ", null, 2), new(3, "Other party", 100m, 2)]),
+            new("Second", null, [new(4, "other", 100m, 2)])
         ];
 
         var answers = await _service.GetAnswersAsync(CancellationToken.None);
@@ -53,7 +53,7 @@ public sealed class FaqServiceTests
     [Fact]
     public async Task GetAnswers_gives_no_other_when_no_photographer_offers_it()
     {
-        _repository.Photographers = [new("First", null, [new(1, "Wedding", 100m)])];
+        _repository.Photographers = [new("First", null, [new(1, "Wedding", 100m, 2)])];
 
         var answers = await _service.GetAnswersAsync(CancellationToken.None);
 
@@ -64,7 +64,7 @@ public sealed class FaqServiceTests
     [Fact]
     public async Task GetAnswers_lists_no_event_types_when_other_is_the_only_one()
     {
-        _repository.Photographers = [new("First", null, [new(1, "Other", 100m)])];
+        _repository.Photographers = [new("First", null, [new(1, "Other", 100m, 2)])];
 
         var answers = await _service.GetAnswersAsync(CancellationToken.None);
 
@@ -78,7 +78,7 @@ public sealed class FaqServiceTests
     {
         _repository.Photographers =
         [
-            new("First", null, [new(1, "Wedding", 100m), new(2, "Other", 200m), new(3, "Baptism", 300m)])
+            new("First", null, [new(1, "Wedding", 100m, 2), new(2, "Other", 200m, 2), new(3, "Baptism", 300m, 2)])
         ];
 
         var answers = await _service.GetAnswersAsync(CancellationToken.None);
@@ -92,8 +92,8 @@ public sealed class FaqServiceTests
     {
         _repository.Photographers =
         [
-            new("First", null, [new(1, "Wedding", 30000m), new(2, "Baptism", 1234.50m)]),
-            new("Second", null, [new(3, "Baptism", 0m), new(4, " wedding ", 28000m)])
+            new("First", null, [new(1, "Wedding", 30000m, 2), new(2, "Baptism", 1234.50m, 2)]),
+            new("Second", null, [new(3, "Baptism", 0m, 2), new(4, " wedding ", 28000m, 2)])
         ];
 
         var answers = await _service.GetAnswersAsync(CancellationToken.None);
@@ -108,9 +108,9 @@ public sealed class FaqServiceTests
     {
         _repository.Photographers =
         [
-            new("First", null, [new(1, "Wedding", 30000m), new(2, "Baptism", null)]),
+            new("First", null, [new(1, "Wedding", 30000m, 2), new(2, "Baptism", null, 2)]),
             new("Second", null, []),
-            new("Third", null, [new(3, "Baptism", 6000m)])
+            new("Third", null, [new(3, "Baptism", 6000m, 2)])
         ];
 
         var answers = await _service.GetAnswersAsync(CancellationToken.None);
@@ -122,7 +122,7 @@ public sealed class FaqServiceTests
     [Fact]
     public async Task GetAnswers_lists_no_prices_when_no_event_type_has_one()
     {
-        _repository.Photographers = [new("First", null, [new(1, "Wedding", null)])];
+        _repository.Photographers = [new("First", null, [new(1, "Wedding", null, 2)])];
 
         var answers = await _service.GetAnswersAsync(CancellationToken.None);
 

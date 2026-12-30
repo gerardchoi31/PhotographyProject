@@ -21,8 +21,7 @@ public sealed class BookingAvailabilityServiceTests
     {
         var availability = await GetAsync(2, _tomorrow);
 
-        Assert.Equal(Enumerable.Range(9, 12), FreeIn(availability.FromHours));
-        Assert.Equal(Enumerable.Range(10, 12), FreeIn(availability.ToHours));
+        Assert.Equal(Enumerable.Range(9, 12), FreeIn(availability.StartHours));
         Assert.Empty(availability.FullyBookedDates);
         Assert.False(availability.HasTodayPassed);
         Assert.Equal(_tomorrow, availability.Date);
@@ -46,8 +45,54 @@ public sealed class BookingAvailabilityServiceTests
 
         var availability = await GetAsync(2, _tomorrow);
 
-        Assert.Equal(expected, TakenIn(availability.FromHours));
-        Assert.Equal(expected.Select(hour => hour + 1), TakenIn(availability.ToHours));
+        Assert.Equal(expected, TakenIn(availability.StartHours));
+    }
+
+    [Theory]
+    [InlineData(1, new[] { 13, 14, 15, 16 }, new int[0])]
+    [InlineData(2, new[] { 12, 13, 14, 15, 16 }, new[] { 20 })]
+    [InlineData(4, new[] { 10, 11, 12, 13, 14, 15, 16 }, new[] { 18, 19, 20 })]
+    public async Task GetAvailability_crosses_out_each_start_that_the_whole_event_does_not_fit(
+        int hours, int[] taken, int[] tooLate)
+    {
+        Add(2, _tomorrow, "14:00", "16:00");
+
+        var availability = await GetAsync(2, _tomorrow, hours: hours);
+
+        Assert.Equal(taken, TakenIn(availability.StartHours));
+        Assert.Equal(tooLate, HoursIn(availability.StartHours, HourState.EndsTooLate));
+    }
+
+    [Fact]
+    public async Task GetAvailability_offers_only_nine_am_when_the_event_lasts_twelve_hours()
+    {
+        Add(2, _tomorrow.AddDays(1), "20:00", "21:00");
+
+        var availability = await GetAsync(2, _tomorrow, 9, 12);
+
+        Assert.Equal([9], FreeIn(availability.StartHours));
+        Assert.Equal(Hour(9), availability.From);
+        Assert.Equal([_tomorrow.AddDays(1)], availability.FullyBookedDates);
+    }
+
+    [Fact]
+    public async Task GetAvailability_uses_two_hours_when_the_photographer_has_no_event_types()
+    {
+        var availability = await GetAsync(new BookingChoice(2, [], null, _tomorrow, null));
+
+        Assert.Equal(Enumerable.Range(9, 11), FreeIn(availability.StartHours));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(99)]
+    public async Task GetAvailability_uses_the_shortest_event_type_until_one_of_the_photographers_is_chosen(int? eventTypeId)
+    {
+        BookingEventType[] eventTypes = [new(1, "Wedding", null, 5), new(2, "Baptism", null, 3)];
+
+        var availability = await GetAsync(new BookingChoice(2, eventTypes, eventTypeId, _tomorrow, null));
+
+        Assert.Equal(Enumerable.Range(9, 10), FreeIn(availability.StartHours));
     }
 
     [Fact]
@@ -57,10 +102,10 @@ public sealed class BookingAvailabilityServiceTests
         Add(2, _tomorrow, "12:00", "13:00");
         Add(2, _tomorrow, "16:00", "17:00");
 
-        var availability = await GetAsync(2, _tomorrow, 14, 15);
+        var availability = await GetAsync(2, _tomorrow, 14);
 
-        Assert.Equal([9, 10, 11, 12, 13, 15, 16, 17], TakenIn(availability.FromHours));
-        Assert.Equal((Hour(14), Hour(15)), (availability.From, availability.To));
+        Assert.Equal([9, 10, 11, 12, 13, 15, 16, 17], TakenIn(availability.StartHours));
+        Assert.Equal(Hour(14), availability.From);
     }
 
     [Fact]
@@ -68,7 +113,7 @@ public sealed class BookingAvailabilityServiceTests
     {
         Add(2, _tomorrow, "19:00", "21:00");
 
-        Assert.Empty(TakenIn((await GetAsync(2, _tomorrow.AddDays(1))).FromHours));
+        Assert.Empty(TakenIn((await GetAsync(2, _tomorrow.AddDays(1))).StartHours));
     }
 
     [Theory]
@@ -85,10 +130,9 @@ public sealed class BookingAvailabilityServiceTests
         {
             for (var to = from + 1; to <= 21; to++)
             {
-                var availability = await GetAsync(2, _tomorrow, from, to);
-                var isOffered = availability.From == Hour(from) && availability.To == Hour(to);
+                var availability = await GetAsync(2, _tomorrow, from, to - from);
 
-                Assert.Equal((from, to, IsAccepted(from, to)), (from, to, isOffered));
+                Assert.Equal((from, to, IsAccepted(from, to)), (from, to, availability.From == Hour(from)));
             }
         }
     }
@@ -101,7 +145,7 @@ public sealed class BookingAvailabilityServiceTests
 
         var availability = await GetAsync(2, _tomorrow);
 
-        Assert.Empty(TakenIn(availability.FromHours));
+        Assert.Empty(TakenIn(availability.StartHours));
         Assert.Empty(availability.FullyBookedDates);
     }
 
@@ -112,7 +156,7 @@ public sealed class BookingAvailabilityServiceTests
 
         var availability = await GetAsync(2, _tomorrow);
 
-        Assert.Empty(TakenIn(availability.FromHours));
+        Assert.Empty(TakenIn(availability.StartHours));
         Assert.Empty(availability.FullyBookedDates);
     }
 
@@ -123,7 +167,7 @@ public sealed class BookingAvailabilityServiceTests
 
         var availability = await GetAsync(null, _tomorrow);
 
-        Assert.Empty(TakenIn(availability.FromHours));
+        Assert.Empty(TakenIn(availability.StartHours));
         Assert.Empty(availability.FullyBookedDates);
     }
 
@@ -156,12 +200,11 @@ public sealed class BookingAvailabilityServiceTests
     {
         Add(2, _tomorrow, "09:00", "21:00");
 
-        var availability = await GetAsync(2, _tomorrow, 14, 16);
+        var availability = await GetAsync(2, _tomorrow, 14);
 
         Assert.Null(availability.Date);
         Assert.Null(availability.From);
-        Assert.Null(availability.To);
-        Assert.Equal(12, TakenIn(availability.FromHours).Count);
+        Assert.Equal(12, TakenIn(availability.StartHours).Count);
     }
 
     [Theory]
@@ -175,8 +218,8 @@ public sealed class BookingAvailabilityServiceTests
 
         var availability = await GetAsync(null, _today);
 
-        Assert.Equal(Enumerable.Range(firstPassed, passedCount), HoursIn(availability.FromHours, HourState.Passed));
-        Assert.Empty(HoursIn((await GetAsync(null, _tomorrow)).FromHours, HourState.Passed));
+        Assert.Equal(Enumerable.Range(firstPassed, passedCount), HoursIn(availability.StartHours, HourState.Passed));
+        Assert.Empty(HoursIn((await GetAsync(null, _tomorrow)).StartHours, HourState.Passed));
     }
 
     [Fact]
@@ -206,31 +249,29 @@ public sealed class BookingAvailabilityServiceTests
     }
 
     [Fact]
-    public async Task GetAvailability_offers_only_end_times_reachable_from_the_start_time()
+    public async Task GetAvailability_says_today_has_passed_when_the_hours_left_are_too_late_for_the_event()
     {
-        Add(2, _tomorrow, "15:00", "17:00");
+        _time.UtcNow = At(18, 1);
 
-        var availability = await GetAsync(2, _tomorrow, 12);
+        var availability = await GetAsync(2, _today, hours: 3);
 
-        Assert.Equal([13, 14], FreeIn(availability.ToHours));
-        Assert.Equal([15, 16, 17, 18], TakenIn(availability.ToHours));
-        Assert.Equal([10, 11, 12, 19, 20, 21], HoursIn(availability.ToHours, HourState.DoesNotFit));
+        Assert.True(availability.HasTodayPassed);
+        Assert.Empty(availability.FullyBookedDates);
+        Assert.Null(availability.Date);
     }
 
     [Theory]
-    [InlineData(12, 14, 12, 14)]
-    [InlineData(12, 15, 12, null)]
-    [InlineData(12, 19, 12, null)]
-    [InlineData(17, 19, null, 19)]
-    [InlineData(12, 11, 12, null)]
-    public async Task GetAvailability_keeps_only_requested_times_that_can_be_booked(
-        int from, int to, int? expectedFrom, int? expectedTo)
+    [InlineData(12, 2, 12)]
+    [InlineData(12, 3, null)]
+    [InlineData(17, 1, null)]
+    [InlineData(18, 3, 18)]
+    [InlineData(18, 4, null)]
+    [InlineData(8, 1, null)]
+    public async Task GetAvailability_keeps_the_requested_start_only_when_the_event_fits(int from, int hours, int? expected)
     {
         Add(2, _tomorrow, "15:00", "17:00");
 
-        var availability = await GetAsync(2, _tomorrow, from, to);
-
-        Assert.Equal((expectedFrom, expectedTo), (availability.From?.Hour, availability.To?.Hour));
+        Assert.Equal(expected, (await GetAsync(2, _tomorrow, from, hours)).From?.Hour);
     }
 
     [Theory]
@@ -241,7 +282,7 @@ public sealed class BookingAvailabilityServiceTests
         var availability = await GetAsync(2, DateOnly.Parse(date, CultureInfo.InvariantCulture));
 
         Assert.Null(availability.Date);
-        Assert.Equal(12, FreeIn(availability.FromHours).Count);
+        Assert.Equal(12, FreeIn(availability.StartHours).Count);
     }
 
     [Fact]
@@ -253,11 +294,12 @@ public sealed class BookingAvailabilityServiceTests
     }
 
     private Task<BookingAvailability> GetAsync(
-        int? photographerId, DateOnly? date = null, int? from = null, int? to = null) =>
+        int? photographerId, DateOnly? date = null, int? from = null, int hours = 1) =>
+        GetAsync(new BookingChoice(photographerId, [new(1, "Wedding", null, hours)], 1, date, Hour(from)));
+
+    private Task<BookingAvailability> GetAsync(BookingChoice choice) =>
         _service.GetAvailabilityAsync(
-            new BookingCalendarService(_time).GetCalendar(null, null),
-            new BookingChoice(photographerId, date, Hour(from), Hour(to)),
-            CancellationToken.None);
+            new BookingCalendarService(_time).GetCalendar(null, null), choice, CancellationToken.None);
 
     private void Add(int photographerId, DateOnly date, string from, string to, DateTime? cancelledAt = null) =>
         _repository.Schedules.Add(new Schedule

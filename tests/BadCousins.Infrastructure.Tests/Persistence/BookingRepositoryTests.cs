@@ -41,14 +41,14 @@ public sealed class BookingRepositoryTests(DatabaseFixture fixture) : IAsyncLife
     {
         var wedding = await _rows.AddEventTypeAsync(_photographer, "Wedding");
         var othersBaptism = await _rows.AddEventTypeAsync(_other, "Baptism");
-        var baptism = await _rows.AddEventTypeAsync(_photographer, "Baptism");
+        var baptism = await _rows.AddEventTypeAsync(_photographer, "Baptism", 3);
         var birthday = await _rows.AddEventTypeAsync(_photographer, "Birthday");
         await _rows.AddRateAsync(_photographer, birthday, 0m);
         await _rows.AddRateAsync(_other, othersBaptism, 5000m);
         await _rows.AddRateAsync(_photographer, wedding, 1234.50m);
 
         Assert.Equal(
-            [new(wedding, "Wedding", 1234.50m), new(baptism, "Baptism", null), new(birthday, "Birthday", 0m)],
+            [new(wedding, "Wedding", 1234.50m, 2), new(baptism, "Baptism", null, 3), new(birthday, "Birthday", 0m, 2)],
             await Repository.ListEventTypesAsync(_photographer, CancellationToken.None));
     }
 

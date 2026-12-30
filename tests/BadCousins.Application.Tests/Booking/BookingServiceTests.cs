@@ -12,10 +12,16 @@ public sealed class BookingServiceTests
 {
     private const int ExcludedPhotographerId = 7;
 
+    // The second photographer’s event types, by how long they last.
+    private const int TwoHours = 21;
+    private const int OneHour = 22;
+    private const int FourHours = 24;
+    private const int TwelveHours = 25;
+
     private static readonly DateOnly _today = new(2026, 6, 15);
 
     private static readonly BookingRequest _valid = new(
-        _today.AddDays(1), Hour(14), Hour(16), 2, "Test", "Visitor", "visitor@example.com", "555-0100", 21);
+        _today.AddDays(1), Hour(14), 2, "Test", "Visitor", "visitor@example.com", "555-0100", 21);
 
     private readonly FakeTimeProvider _time = new();
     private readonly FakeBookingRepository _repository = new();
@@ -50,7 +56,10 @@ public sealed class BookingServiceTests
     [Fact]
     public async Task GetEventTypes_lists_the_photographers_own_with_a_price_when_there_is_a_rate() =>
         Assert.Equal(
-            [new(21, "Wedding", 30000m), new(22, "Baptism", 1234.50m), new(24, "Other", null)],
+            [
+                new(21, "Wedding", 30000m, 2), new(22, "Baptism", 1234.50m, 1), new(24, "Other", null, 4),
+                new(25, "Festival", null, 12)
+            ],
             await _service.GetEventTypesAsync(2, CancellationToken.None));
 
     [Theory]
@@ -124,7 +133,9 @@ public sealed class BookingServiceTests
     {
         Assert.Empty(await BookAsync(_valid with { PhotographerId = 4, EventTypeId = null }));
 
-        Assert.Null(Assert.Single(_repository.Saved).EventType);
+        var saved = Assert.Single(_repository.Saved);
+        Assert.Null(saved.EventType);
+        Assert.Equal((Hour(14), Hour(16)), (saved.From, saved.To));
     }
 
     [Fact]
@@ -142,10 +153,10 @@ public sealed class BookingServiceTests
     [Fact]
     public async Task Book_returns_an_error_for_each_required_field_when_nothing_is_entered()
     {
-        var errors = await BookAsync(new BookingRequest(null, null, null, null, null, " ", null, null, null));
+        var errors = await BookAsync(new BookingRequest(null, null, null, null, " ", null, null, null));
 
         Assert.Equal(
-            ["Date", "From", "To", "PhotographerId", "FirstName", "LastName", "Email"],
+            ["Date", "PhotographerId", "From", "FirstName", "LastName", "Email"],
             errors.Select(error => error.Field));
         Assert.Empty(_repository.Saved);
     }
@@ -165,22 +176,34 @@ public sealed class BookingServiceTests
         AssertRefusedAsync(_valid with { Date = DateOnly.Parse(date, CultureInfo.InvariantCulture) }, "Date");
 
     [Theory]
-    [InlineData(9, 10)]
-    [InlineData(20, 21)]
-    [InlineData(9, 21)]
-    public async Task Book_accepts_times_up_to_opening_and_closing_time(int from, int to) =>
-        Assert.Empty(await BookAsync(_valid with { From = Hour(from), To = Hour(to) }));
+    [InlineData(9, OneHour, 10)]
+    [InlineData(20, OneHour, 21)]
+    [InlineData(19, TwoHours, 21)]
+    [InlineData(9, TwelveHours, 21)]
+    public async Task Book_saves_the_end_from_the_event_types_hours(int from, int eventTypeId, int expectedTo)
+    {
+        Assert.Empty(await BookAsync(_valid with { From = Hour(from), EventTypeId = eventTypeId }));
+
+        var saved = Assert.Single(_repository.Saved);
+        Assert.Equal((Hour(from), Hour(expectedTo)), (saved.From, saved.To));
+    }
 
     [Theory]
-    [InlineData("08:00", "10:00", "From")]
-    [InlineData("14:30", "16:00", "From")]
-    [InlineData("20:00", "22:00", "To")]
-    [InlineData("14:00", "15:30", "To")]
-    [InlineData("14:00", "14:00", "To")]
-    [InlineData("14:00", "11:00", "To")]
-    public Task Book_refuses_times_when_they_are_not_offered_or_end_before_they_start(
-        string from, string to, string expectedField) =>
-        AssertRefusedAsync(_valid with { From = TimeOnly.Parse(from), To = TimeOnly.Parse(to) }, expectedField);
+    [InlineData("08:00")]
+    [InlineData("14:30")]
+    [InlineData("21:00")]
+    public Task Book_refuses_the_start_time_when_it_is_not_offered(string from) =>
+        AssertRefusedAsync(_valid with { From = TimeOnly.Parse(from) }, "From");
+
+    [Theory]
+    [InlineData(20, TwoHours)]
+    [InlineData(10, TwelveHours)]
+    public Task Book_refuses_the_start_time_when_the_event_would_end_after_closing(int from, int eventTypeId) =>
+        AssertRefusedAsync(_valid with { From = Hour(from), EventTypeId = eventTypeId }, "From");
+
+    [Fact]
+    public Task Book_refuses_a_late_start_when_the_photographer_has_no_event_types() =>
+        AssertRefusedAsync(_valid with { PhotographerId = 4, EventTypeId = null, From = Hour(20) }, "From");
 
     [Fact]
     public Task Book_refuses_the_start_time_when_it_has_passed_today()
@@ -239,30 +262,30 @@ public sealed class BookingServiceTests
         AssertRefusedAsync(_valid with { Email = email }, "Email");
 
     [Theory]
-    [InlineData(14, 16)]
-    [InlineData(13, 15)]
-    [InlineData(15, 17)]
-    [InlineData(13, 17)]
-    [InlineData(14, 15)]
-    public Task Book_refuses_the_time_when_it_overlaps_another_booking(int from, int to) =>
-        AssertRefusedAfterValidAsync(from, to);
+    [InlineData(14, TwoHours)]
+    [InlineData(13, TwoHours)]
+    [InlineData(15, TwoHours)]
+    [InlineData(13, FourHours)]
+    [InlineData(14, OneHour)]
+    public Task Book_refuses_the_time_when_it_overlaps_another_booking(int from, int eventTypeId) =>
+        AssertRefusedAfterValidAsync(from, eventTypeId);
 
     [Theory]
-    [InlineData(16, 17)]
-    [InlineData(16, 18)]
-    [InlineData(12, 14)]
-    [InlineData(13, 14)]
-    public Task Book_refuses_the_time_when_it_leaves_no_rest_between_bookings(int from, int to) =>
-        AssertRefusedAfterValidAsync(from, to);
+    [InlineData(16, OneHour)]
+    [InlineData(16, TwoHours)]
+    [InlineData(12, TwoHours)]
+    [InlineData(13, OneHour)]
+    public Task Book_refuses_the_time_when_it_leaves_no_rest_between_bookings(int from, int eventTypeId) =>
+        AssertRefusedAfterValidAsync(from, eventTypeId);
 
     [Theory]
-    [InlineData(14, 16)]
-    [InlineData(16, 17)]
-    public async Task Book_suggests_only_another_time_or_date_when_the_time_is_taken(int from, int to)
+    [InlineData(14, TwoHours)]
+    [InlineData(16, OneHour)]
+    public async Task Book_suggests_only_another_time_or_date_when_the_time_is_taken(int from, int eventTypeId)
     {
         await BookAsync(_valid);
 
-        var errors = await BookAsync(_valid with { From = Hour(from), To = Hour(to) });
+        var errors = await BookAsync(_valid with { From = Hour(from), EventTypeId = eventTypeId });
 
         Assert.Equal(
             "That time isn’t available with this photographer. Please choose another time or date.",
@@ -270,13 +293,14 @@ public sealed class BookingServiceTests
     }
 
     [Theory]
-    [InlineData(12, 13)]
-    [InlineData(17, 18)]
-    public async Task Book_accepts_the_time_when_it_leaves_an_hour_of_rest(int from, int to)
+    [InlineData(12, OneHour)]
+    [InlineData(11, TwoHours)]
+    [InlineData(17, TwoHours)]
+    public async Task Book_accepts_the_time_when_it_leaves_an_hour_of_rest(int from, int eventTypeId)
     {
         await BookAsync(_valid);
 
-        Assert.Empty(await BookAsync(_valid with { From = Hour(from), To = Hour(to) }));
+        Assert.Empty(await BookAsync(_valid with { From = Hour(from), EventTypeId = eventTypeId }));
     }
 
     [Fact]
@@ -312,7 +336,7 @@ public sealed class BookingServiceTests
             You have a new booking. Its time is now taken on the site.
 
             Date: Tuesday 16 June 2026
-            Time: 2:00 PM to 4:00 PM
+            Time: 2:00 PM to 4:00 PM (2 hours)
             Event type: Wedding (₱30,000)
 
             Customer: Test Visitor
@@ -345,7 +369,7 @@ public sealed class BookingServiceTests
             Thank you for your booking. It isn’t confirmed yet: your photographer will check it, and we’ll email you when it is approved or cancelled.
 
             Date: Tuesday 16 June 2026
-            Time: 2:00 PM to 4:00 PM
+            Time: 2:00 PM to 4:00 PM (2 hours)
             Photographer: Second Tester
             Event type: Wedding (₱30,000)
 
@@ -471,11 +495,11 @@ public sealed class BookingServiceTests
     }
 
     /// <summary>Expects the time to be refused once the valid booking, 2 PM to 4 PM, is saved.</summary>
-    private async Task AssertRefusedAfterValidAsync(int from, int to)
+    private async Task AssertRefusedAfterValidAsync(int from, int eventTypeId)
     {
         await BookAsync(_valid);
 
-        var errors = await BookAsync(_valid with { From = Hour(from), To = Hour(to) });
+        var errors = await BookAsync(_valid with { From = Hour(from), EventTypeId = eventTypeId });
 
         Assert.Equal("From", Assert.Single(errors).Field);
         Assert.Single(_repository.Saved);
@@ -493,8 +517,10 @@ public sealed class BookingServiceTests
 
         private readonly (int PhotographerId, BookingEventType EventType)[] _eventTypes =
             [
-                (2, new(21, "Wedding", 30000m)), (2, new(22, "Baptism", 1234.50m)), (3, new(23, "Wedding", 28000m)),
-                (2, new(24, "Other", null)), (ExcludedPhotographerId, new(71, "Wedding", 50000m))
+                (2, new(TwoHours, "Wedding", 30000m, 2)), (2, new(OneHour, "Baptism", 1234.50m, 1)),
+                (3, new(23, "Wedding", 28000m, 2)),
+                (2, new(FourHours, "Other", null, 4)), (2, new(TwelveHours, "Festival", null, 12)),
+                (ExcludedPhotographerId, new(71, "Wedding", 50000m, 2))
             ];
 
         public List<NewBooking> Saved { get; } = [];
