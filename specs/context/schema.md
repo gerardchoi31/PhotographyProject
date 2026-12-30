@@ -11,7 +11,7 @@ Defined in `create_tables.sql`. How to change it is in `CLAUDE.md`. All primary 
 | `QRCodes` | `QRCodeID`, `PhotographerID`, `ImageData`, `PaymentType`, `AccountName` | `Title` |
 | `Portfolio` | `PortfolioID`, `PhotographerID`, `Title` | `Description` |
 | `Questions` | `QuestionID`, `QuestionText`, `DisplayOrder`, `IsRequired` | none |
-| `EventType` | `EventTypeID`, `PhotographerID`, `Name` | none |
+| `EventType` | `EventTypeID`, `PhotographerID`, `Name`, `Hours` | none |
 | `Rates` | `RateID`, `PhotographerID`, `EventTypeID`, `Price` | none |
 
 ## Rules
@@ -33,6 +33,7 @@ Defined in `create_tables.sql`. How to change it is in `CLAUDE.md`. All primary 
 - QR codes are for paying the photographer. `QRCodes.PaymentType` (`NVARCHAR(50)`) names the service, such as GCash, and `AccountName` (`NVARCHAR(100)`) the account that is paid. (Owner request)
 - `Questions` holds what a customer is asked when booking (Owner request). `DisplayOrder` and `IsRequired` default to 0. It is not linked to a photographer.
 - Each event type belongs to one photographer (Owner request), who cannot have the same name twice (`UQ_EventType_PhotographerID_Name`).
+- `EventType.Hours` (`INT`) is how long an event of that type lasts, in whole hours. It defaults to 2 (`DF_EventType_Hours`) and must be from 1 to 12 (`CK_EventType_Hours`). (Owner request) Tests: `Event_type_lasts_two_hours_when_none_are_given`, `Event_type_is_refused_when_the_hours_are_out_of_range`, `Event_type_is_accepted_when_the_hours_are_at_a_limit`.
 - `Rates.Price` (`DECIMAL(10,2)`) is a fixed price for an event of that type, however long it is (Owner request). It cannot be negative (`CK_Rates_Price`), and each event type has at most one (`UQ_Rates_EventTypeID`).
 - A rate and its event type must have the same photographer: `FK_Rates_EventType` covers both columns, using `UQ_EventType_EventTypeID_PhotographerID`.
 
@@ -48,7 +49,7 @@ Defined in `create_tables.sql`. How to change it is in `CLAUDE.md`. All primary 
 - `Picture`: ID, photographer, title and image data. `FilePath` and `UploadedAt` are not mapped.
 - `Customer`: every column.
 - `Schedule`: every column except `Location` and `Notes`.
-- `EventType`: every column, with its `Rate`. The site only reads it.
+- `EventType`: every column, with its `Rate`. The site only reads it, and does not use `Hours` yet.
 - `Rate` (`Rates`): every column. Its foreign key covers both the event type and the photographer, as in the database. The site only reads it.
 - `QRCode` (`QRCodes`): every column except `Title`. The site only reads it, for approval emails.
 - `Portfolio` and `Questions` have no entity, and the site does not use them yet.

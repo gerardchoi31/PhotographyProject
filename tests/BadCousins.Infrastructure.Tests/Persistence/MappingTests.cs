@@ -64,7 +64,7 @@ public sealed class MappingTests(DatabaseFixture fixture) : IAsyncLifetime
         var bookingId = await _rows.AddBookingAsync(
             photographerId, new(2031, 5, 10), new(9, 0), new(11, 0), new(2031, 4, 2, 9, 45, 30),
             new(2031, 4, 1, 8, 30, 15), "Example", "Visitor", "visitor@example.com", "555-0101", "Baptism", 2345.75m);
-        var eventTypeId = await _rows.AddEventTypeAsync(photographerId, "Wedding");
+        var eventTypeId = await _rows.AddEventTypeAsync(photographerId, "Wedding", 5);
         var rateId = await _rows.AddRateAsync(photographerId, eventTypeId, 1234.50m);
         var pictureId = await _rows.AddPictureAsync(photographerId, [1, 2, 3], "Example title");
         var codeId = await _rows.AddQRCodeAsync(photographerId, "Example Pay", "Test Account", [4, 5, 6]);
@@ -107,7 +107,7 @@ public sealed class MappingTests(DatabaseFixture fixture) : IAsyncLifetime
             strict: true);
 
         Assert.Equivalent(
-            new EventType { Id = eventTypeId, PhotographerId = photographerId, Name = "Wedding" },
+            new EventType { Id = eventTypeId, PhotographerId = photographerId, Name = "Wedding", Hours = 5 },
             await ReadOnlyRowAsync<EventType>(),
             strict: true);
         Assert.Equivalent(

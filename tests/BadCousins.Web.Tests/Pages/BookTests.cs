@@ -131,6 +131,18 @@ public sealed class BookTests : IDisposable
         Assert.Equal(_secondsOptions, Html.GetOptions(await GetLinkedPageAsync(), EventTypes));
 
     [Fact]
+    public async Task Event_types_are_between_the_photographer_and_the_times_outside_the_popup()
+    {
+        var page = await ShowTimesAsync(FakePhotographer.Second, FakeEventType.Wedding);
+
+        string[] parts = [Selector, EventTypeSelector, "<section id=\"times\"", "<dialog id=\"details\""];
+        var positions = parts.Select(part => page.IndexOf(part, StringComparison.Ordinal)).ToList();
+
+        Assert.DoesNotContain(-1, positions);
+        Assert.Equal(positions.Order(), positions);
+    }
+
+    [Fact]
     public async Task Event_types_wait_for_a_photographer_when_none_is_chosen()
     {
         var page = await _visitor.GetPageAsync("/Book");
@@ -200,7 +212,7 @@ public sealed class BookTests : IDisposable
 
         Assert.Contains("Too many bookings have been made from your network", refused);
         Assert.Contains("value=\"visitor@example.com\"", refused);
-        Assert.DoesNotMatch("<dialog id=\"details\"[^>]* open=\"open\"", refused);
+        AssertPopupIsClosed(refused);
         Assert.Equal(BookingLimit.Bookings, _site.NewBookings.Saved.Count);
         Assert.Equal(BookingLimit.Bookings * 2, _site.Emails.Sent.Count);
     }
@@ -231,7 +243,7 @@ public sealed class BookTests : IDisposable
             await BookAsync(FakePhotographer.Second, ("EventTypeId", eventTypeId)));
 
         Assert.Contains("Choose an event type.</span>", refused);
-        AssertPopupIsOpen(refused);
+        AssertPopupIsClosed(refused);
         Assert.Empty(_site.NewBookings.Saved);
     }
 
@@ -244,7 +256,7 @@ public sealed class BookTests : IDisposable
         Assert.Contains(
             "That event type isn’t available with this photographer. Please choose another one.</span>", refused);
         Assert.Equal(_secondsOptions, Html.GetOptions(refused, EventTypes));
-        AssertPopupIsOpen(refused);
+        AssertPopupIsClosed(refused);
         Assert.Empty(_site.NewBookings.Saved);
     }
 
@@ -258,6 +270,17 @@ public sealed class BookTests : IDisposable
 
         Assert.Contains("Your booking isn’t saved yet", refused);
         Assert.Contains(SelectedBaptism, refused);
+    }
+
+    [Fact]
+    public async Task Event_type_error_is_repeated_in_the_popup_when_a_detail_has_an_error_too()
+    {
+        var page = await GetLinkedPageAsync();
+
+        var refused = await Visitor.ReadPageAsync(await _visitor.SubmitAsync(page, Html.GetFormAddress(page)));
+
+        AssertPopupIsOpen(refused);
+        Assert.Matches("<div id=\"choice-errors\".*?<li>Choose an event type.</li>.*?</div>", refused.ReplaceLineEndings(""));
     }
 
     private static IEnumerable<string> GetOfferedTimes(string page, string name) =>
@@ -289,6 +312,9 @@ public sealed class BookTests : IDisposable
 
     private static void AssertPopupIsOpen(string page) =>
         Assert.Matches("<dialog id=\"details\"[^>]* open=\"open\"", page);
+
+    private static void AssertPopupIsClosed(string page) =>
+        Assert.DoesNotMatch("<dialog id=\"details\"[^>]* open=\"open\"", page);
 
     private Task<string> GetLinkedPageAsync() =>
         GetPageAsync(_site.Links.Create(LinkKind.Photographer, FakePhotographer.Second.Id));

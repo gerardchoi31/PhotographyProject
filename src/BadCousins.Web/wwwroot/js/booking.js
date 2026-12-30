@@ -1,5 +1,7 @@
 // Shows the hours that are free, and the photographer's event types, as soon as a choice changes. The Show times button does the same without it.
 // Opens the visitor's details in a popup from the Book button. Without it, the details are part of the page.
+
+// The choices that decide which hours are free. The event type does not.
 const choiceNames = ["PhotographerId", "date", "from", "to"];
 const regionIds = ["date-notices", "booking-dates", "time-notices", "booking-hours", "booking-event-types"];
 
@@ -10,6 +12,7 @@ let latestRequest;
 // The same messages as the server's. The photographer's is not on a page locked to one.
 const missingMessages = {
     PhotographerId: ["photographer-error", "Choose a photographer from the list."],
+    EventTypeId: ["event-type-error", "Choose an event type."],
     date: ["date-error", "Choose a date."],
     from: ["from-error", "Choose a from time."],
     to: ["to-error", "Choose a to time."]
@@ -22,14 +25,17 @@ let isMissingShown = false;
 let savingTimer;
 
 form.addEventListener("change", event => {
-    if (choiceNames.includes(event.target.name)) {
-        if (isMissingShown) {
-            showMissing();
-        }
+    const { name } = event.target;
 
+    if (name in missingMessages && isMissingShown) {
+        showMissing();
+    } else if (name === "EventTypeId") {
+        // Clears the server's message about the earlier choice. A refresh does that for the date and times.
+        showError(name, false);
+    }
+
+    if (choiceNames.includes(name)) {
         refresh();
-    } else if (event.target.name === "EventTypeId") {
-        describeChoices();
     }
 });
 
@@ -49,7 +55,7 @@ document.getElementById("enter").addEventListener("click", event => {
 });
 
 save.addEventListener("click", event => {
-    // A refresh can clear a time while the popup is open. The browser can't point to it behind the popup.
+    // A refresh can clear a choice while the popup is open. The browser can't point to it behind the popup.
     if (findMissing().length > 0) {
         event.preventDefault();
         popup.close();
@@ -99,8 +105,7 @@ window.addEventListener("pageshow", event => {
 if (popup.open) {
     // Opened by the server for its messages. Only a script can open it over the page.
     popup.close();
-    // A photographer without event types has no field for an error about one.
-    openPopup(popup.querySelector("[aria-invalid]") ?? document.getElementById("first-name"));
+    openPopup(popup.querySelector("[aria-invalid]"));
 }
 
 function startBooking() {
@@ -151,7 +156,12 @@ function setSaving(isStarting) {
 
 function findMissing() {
     const entered = new FormData(form);
-    return choiceNames.filter(name => document.getElementById(missingMessages[name][0]) && !entered.get(name));
+    return Object.keys(missingMessages).filter(name => isAskedFor(name) && !entered.get(name));
+}
+
+function isAskedFor(name) {
+    // The place for the event type's message is there even when the photographer has none to choose from.
+    return document.getElementById(name === "EventTypeId" ? "event-type" : missingMessages[name][0]) !== null;
 }
 
 // Shows a message beside each choice still to make, clears the others, and returns the names of those missing.
@@ -159,25 +169,30 @@ function showMissing() {
     const missing = findMissing();
     isMissingShown = missing.length > 0;
 
-    for (const [name, [errorId, message]] of Object.entries(missingMessages)) {
-        const error = document.getElementById(errorId);
-
-        if (error) {
-            const isMissing = missing.includes(name);
-            error.textContent = isMissing ? message : "";
-            error.className = isMissing ? "field-validation-error" : "field-validation-valid";
-        }
-    }
-
-    const photographer = document.getElementById("photographer");
-
-    if (missing.includes("PhotographerId")) {
-        photographer.setAttribute("aria-invalid", "true");
-    } else {
-        photographer?.removeAttribute("aria-invalid");
+    for (const name of Object.keys(missingMessages)) {
+        showError(name, missing.includes(name));
     }
 
     return missing;
+}
+
+function showError(name, isMissing) {
+    const [errorId, message] = missingMessages[name];
+    const error = document.getElementById(errorId);
+
+    if (error) {
+        error.textContent = isMissing ? message : "";
+        error.className = isMissing ? "field-validation-error" : "field-validation-valid";
+    }
+
+    // Only the photographer and event type are selectors.
+    const selector = form.querySelector(`select[name="${name}"]`);
+
+    if (isMissing) {
+        selector?.setAttribute("aria-invalid", "true");
+    } else {
+        selector?.removeAttribute("aria-invalid");
+    }
 }
 
 function describeChoices() {
