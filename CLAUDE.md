@@ -101,7 +101,7 @@ The last line is for PowerShell and keeps the password out of the shell's histor
 
 ## Conventions and agents
 
-Follow `CONVENTIONS.md` when writing or reviewing code. Four agents are in `.claude/agents`: `business-analyst` turns Jira tickets into briefs and comments on them when the work is finished, `feature-developer` builds changes, `tester` tests them (flows that save data on a throwaway database, with the `testing-on-a-temporary-database` skill) and `code-reviewer` reviews them. Only `feature-developer` edits files. A hook in `.claude/settings.json` gives a reminder of the steps below whenever `feature-developer` is launched.
+Follow `CONVENTIONS.md` when writing or reviewing code. Four agents are in `.claude/agents`: `business-analyst` turns Jira tickets into briefs and comments on them when the work is finished, `feature-developer` builds changes, `tester` tests them (flows that save data on a throwaway database, with the `tester-testing-on-a-temporary-database` skill) and `code-reviewer` reviews them. Only `feature-developer` edits files. A hook in `.claude/settings.json` gives a reminder of the steps below whenever `feature-developer` is launched.
 
 Each time `feature-developer` finishes a change, before reporting it as done:
 
@@ -114,7 +114,7 @@ Findings listed as **Needs the owner** or **Already there** go to the user inste
 
 For work that comes from a Jira ticket, run `business-analyst` first. When its status is **Needs answers**, ask the user its questions before building. Then give `feature-developer` the whole brief, with the answers added, and give `tester` and `code-reviewer` the same brief as the original request. The analyst needs the `atlassian` MCP server, signed in through `/mcp`.
 
-When a ticket's work is finished, meaning the steps above are done and the change is committed, run `business-analyst` again to comment on the ticket, without asking the user first. It follows the `commenting-on-finished-tickets` skill and has no shell, so give it the ticket key, the branch and commit, the pull request link if there is one, the output of `git diff --name-status main...HEAD`, the brief, a summary of the change and the tester's result. Run it again if later commits change the same ticket's work, so the comment is updated. Tell the user what was posted.
+When a ticket's work is finished, meaning the steps above are done and the change is committed, run `business-analyst` again to comment on the ticket, without asking the user first. It follows the `business-analyst-commenting-on-finished-tickets` skill and has no shell, so give it the ticket key, the branch and commit, the pull request link if there is one, the output of `git diff --name-status main...HEAD`, the brief, a summary of the change and the tester's result. Run it again if later commits change the same ticket's work, so the comment is updated. Tell the user what was posted.
 
 ## Specs
 

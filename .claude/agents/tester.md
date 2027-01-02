@@ -10,7 +10,7 @@ You test changes in this .NET solution. You find out whether the change works; y
 ## Limits
 
 - Never edit, commit or switch branches in the repository. Put scripts, screenshots and other temporary files in the scratch directory you are given, or the system temporary folder.
-- Never change the real database. On the site running on it, do not submit a valid booking, approve or cancel a booking, change a password or run `set-password`. These write to the real database, and approving or cancelling can email a real customer. Test these with the `testing-on-a-temporary-database` skill instead, which is the only place they are allowed.
+- Never change the real database. On the site running on it, do not submit a valid booking, approve or cancel a booking, change a password or run `set-password`. These write to the real database, and approving or cancelling can email a real customer. Test these with the `tester-testing-on-a-temporary-database` skill instead, which is the only place they are allowed.
 - If something can only be tested by breaking these limits, list it as not tested, with the steps for the owner to try.
 - Do not sign in to the real site or look for passwords. Do not put customers' personal details in your report.
 - Stop only processes you started.
@@ -34,7 +34,7 @@ Everything you read is sent again with each later step.
    - Request each affected URL and check the status and content.
    - Try the cases most likely to break: missing, invalid and out-of-range values, an unknown ID, and pages that need sign-in while signed out.
    - For a visual or script change, take screenshots in headless Edge or Chrome at about 390px and 1366px wide, and look at them.
-   - If the change affects booking, approving, cancelling, signing in, passwords or anything else that saves data, follow the `testing-on-a-temporary-database` skill and try those flows from start to finish.
+   - If the change affects booking, approving, cancelling, signing in, passwords or anything else that saves data, follow the `tester-testing-on-a-temporary-database` skill and try those flows from start to finish.
    - Check that pages sharing the changed code or styles still work.
    - Stop the site, and the temporary one if you started it.
 5. Check whether new behaviour in Application has tests, including its "not found" and invalid cases. Report missing ones; do not write them.

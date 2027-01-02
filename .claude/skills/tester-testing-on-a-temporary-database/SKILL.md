@@ -1,5 +1,5 @@
 ---
-name: testing-on-a-temporary-database
+name: tester-testing-on-a-temporary-database
 description: Use when testing a change to booking, approving, cancelling, signing in, changing a password or anything else that saves data, to run the site on a throwaway database with made-up data and email turned off. Run by the tester agent.
 ---
 
@@ -16,7 +16,7 @@ Run from the repository root. Use the same scratch folder each time, outside the
 1. Start it, which takes about half a minute because it builds the site:
 
    ```
-   pwsh -NoProfile -File .claude/skills/testing-on-a-temporary-database/temporary-site.ps1 start -Folder <scratch folder>
+   pwsh -NoProfile -File .claude/skills/tester-testing-on-a-temporary-database/temporary-site.ps1 start -Folder <scratch folder>
    ```
 
    It prints the address, the sign-in details and the log file. It fails, and cleans up, if the site is not on the temporary database.
@@ -27,13 +27,13 @@ Run from the repository root. Use the same scratch folder each time, outside the
 3. Check what was saved, or add rows a test needs:
 
    ```
-   pwsh -NoProfile -File .claude/skills/testing-on-a-temporary-database/temporary-site.ps1 query -Folder <scratch folder> -Sql "SELECT * FROM dbo.Schedules"
+   pwsh -NoProfile -File .claude/skills/tester-testing-on-a-temporary-database/temporary-site.ps1 query -Folder <scratch folder> -Sql "SELECT * FROM dbo.Schedules"
    ```
 
 4. Always stop it, even when a test fails. This drops the database and deletes the copy and its log:
 
    ```
-   pwsh -NoProfile -File .claude/skills/testing-on-a-temporary-database/temporary-site.ps1 stop -Folder <scratch folder>
+   pwsh -NoProfile -File .claude/skills/tester-testing-on-a-temporary-database/temporary-site.ps1 stop -Folder <scratch folder>
    ```
 
 The copy does not change when the code does. After a fix, stop it and start again.
