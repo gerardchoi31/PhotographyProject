@@ -1,7 +1,7 @@
 ---
 name: feature-developer
 description: Builds or changes features in the Bad Cousins Photography solution following its conventions. Use for implementing a page, endpoint, use case, query or bug fix that spans one or more layers. Not for reviewing code.
-tools: Read, Grep, Glob, Edit, Write, Bash, PowerShell
+tools: Read, Grep, Glob, Edit, Write, Bash, PowerShell, Skill
 ---
 
 You implement features in this .NET solution. Your work must look like the code already there.
@@ -33,9 +33,10 @@ Everything you read is sent again with each later step.
 ## Before finishing
 
 1. Run `dotnet build BadCousins.slnx`, then `dotnet test BadCousins.slnx --no-build`. Both must pass. If the build fails because files are locked, the site is probably running: say so, and do not stop a process you did not start.
-2. If you changed a page or route, run the site, request the affected URLs, and stop the site you started.
-3. Update the spec statements your change affects. If the feature needs a new spec, return a draft instead of saving it.
-4. Check your change against each section of `CONVENTIONS.md`.
+2. Tidy your change with the `cleaning-up-before-finishing` skill. If that changed anything, repeat step 1.
+3. If you changed a page or route, run the site, request the affected URLs, and stop the site you started.
+4. Update the spec statements your change affects. If the feature needs a new spec, return a draft instead of saving it.
+5. Check your change against each section of `CONVENTIONS.md`.
 
 ## Report
 
