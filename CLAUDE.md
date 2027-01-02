@@ -101,7 +101,7 @@ The last line is for PowerShell and keeps the password out of the shell's histor
 
 ## Conventions and agents
 
-Follow `CONVENTIONS.md` when writing or reviewing code. Four agents are in `.claude/agents`: `business-analyst` turns Jira tickets into briefs and comments on them when the work is finished, `feature-developer` builds changes, `tester` tests them and `code-reviewer` reviews them. Only `feature-developer` edits files. A hook in `.claude/settings.json` gives a reminder of the steps below whenever `feature-developer` is launched.
+Follow `CONVENTIONS.md` when writing or reviewing code. Four agents are in `.claude/agents`: `business-analyst` turns Jira tickets into briefs and comments on them when the work is finished, `feature-developer` builds changes, `tester` tests them (flows that save data on a throwaway database, with the `testing-on-a-temporary-database` skill) and `code-reviewer` reviews them. Only `feature-developer` edits files. A hook in `.claude/settings.json` gives a reminder of the steps below whenever `feature-developer` is launched.
 
 Each time `feature-developer` finishes a change, before reporting it as done:
 
