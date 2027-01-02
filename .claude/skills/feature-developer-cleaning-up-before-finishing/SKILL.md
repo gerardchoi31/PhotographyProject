@@ -1,5 +1,5 @@
 ---
-name: cleaning-up-before-finishing
+name: feature-developer-cleaning-up-before-finishing
 description: Use after building or fixing something, once the build and tests pass and before reporting it as done, to tidy the code you just wrote without changing what it does. Run by the feature-developer agent.
 ---
 

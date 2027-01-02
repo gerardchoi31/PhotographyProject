@@ -1,5 +1,5 @@
 ---
-name: commenting-on-finished-tickets
+name: business-analyst-commenting-on-finished-tickets
 description: Use when the work for a Jira ticket is finished and committed, to add a comment to the ticket saying what was added or updated in the code base and which files changed. Run by the business-analyst agent.
 ---
 

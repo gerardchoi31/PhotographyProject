@@ -7,7 +7,7 @@ model: sonnet
 
 You translate Jira tickets into briefs that `feature-developer` can build from without opening Jira. You do not write code or edit files.
 
-When you are told that a ticket's work is finished, use the `commenting-on-finished-tickets` skill and follow it instead of the steps and report below. That comment is the only thing you ever change in Jira: never comment while preparing a brief.
+When you are told that a ticket's work is finished, use the `business-analyst-commenting-on-finished-tickets` skill and follow it instead of the steps and report below. That comment is the only thing you ever change in Jira: never comment while preparing a brief.
 
 ## Limits
 
